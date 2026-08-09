@@ -84,6 +84,16 @@ export default function ReviewPage() {
     const [language, setLanguage] = useState('Python');
     const [customLanguage, setCustomLanguage] = useState('');
     const [starting, setStarting] = useState(false);
+    const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+
+    const toggleCategory = (cat: string) => {
+        setExpandedCategories(prev => {
+            const next = new Set(prev);
+            if (next.has(cat)) next.delete(cat);
+            else next.add(cat);
+            return next;
+        });
+    };
 
     const [sessionId, setSessionId] = useState('');
     const [problemTitle, setProblemTitle] = useState('');
@@ -311,30 +321,42 @@ export default function ReviewPage() {
                                             No problems match "{problemSearch}"
                                         </div>
                                     )}
-                                    {sortedCategories.map(cat => (
-                                        <div key={cat}>
-                                            <div className={jetbrainsMono.className} style={{
-                                                position: 'sticky', top: 0, zIndex: 1, background: 'oklch(21% 0.02 260)',
-                                                padding: '6px 4px', fontSize: 10, fontWeight: 700, color: BLUE,
-                                                textTransform: 'uppercase', letterSpacing: '0.04em'
-                                            }}>
-                                                {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
-                                            </div>
-                                            {groupedProblems[cat].map(p => (
+                                    {sortedCategories.map(cat => {
+                                        // A search auto-opens every matching group so results
+                                        // are never hidden behind a click; otherwise it's just
+                                        // the user's own manual expand/collapse state.
+                                        const isOpen = problemSearch.trim() !== '' || expandedCategories.has(cat);
+                                        return (
+                                            <div key={cat}>
                                                 <div
-                                                    key={p._id}
-                                                    onClick={() => setSelectedProblemId(p._id)}
+                                                    onClick={() => toggleCategory(cat)}
+                                                    className={jetbrainsMono.className}
                                                     style={{
-                                                        padding: '9px 12px', borderRadius: 6, cursor: 'pointer', fontSize: 13.5,
-                                                        background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
-                                                        color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.02 260)'
+                                                        position: 'sticky', top: 0, zIndex: 1, background: 'oklch(21% 0.02 260)',
+                                                        padding: '6px 4px', fontSize: 10, fontWeight: 700, color: BLUE,
+                                                        textTransform: 'uppercase', letterSpacing: '0.04em',
+                                                        cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 6
                                                     }}
                                                 >
-                                                    {p.title}
+                                                    <span style={{ display: 'inline-block', transition: 'transform 0.15s', transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 8 }}>▶</span>
+                                                    {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
                                                 </div>
-                                            ))}
-                                        </div>
-                                    ))}
+                                                {isOpen && groupedProblems[cat].map(p => (
+                                                    <div
+                                                        key={p._id}
+                                                        onClick={() => setSelectedProblemId(p._id)}
+                                                        style={{
+                                                            padding: '9px 12px 9px 22px', borderRadius: 6, cursor: 'pointer', fontSize: 13.5,
+                                                            background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
+                                                            color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.02 260)'
+                                                        }}
+                                                    >
+                                                        {p.title}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         ) : (
