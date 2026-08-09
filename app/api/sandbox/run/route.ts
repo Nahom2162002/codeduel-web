@@ -66,7 +66,8 @@ export async function POST(req: NextRequest) {
             expectedOutput: tc.expectedOutput,
             output: results[i].output,
             error: results[i].error,
-            passed: results[i].passed
+            passed: results[i].passed,
+            consoleOutput: results[i].consoleOutput
         }));
 
         return NextResponse.json({

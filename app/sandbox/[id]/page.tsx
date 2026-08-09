@@ -36,6 +36,7 @@ interface TestCaseResult {
     output: unknown;
     error: string | null;
     passed: boolean;
+    consoleOutput?: string | null;
 }
 
 interface RunResult {
@@ -298,6 +299,14 @@ export default function SandboxPage() {
                                                         {tc.error || formatValue(tc.output)}
                                                     </pre>
                                                 </div>
+                                                {tc.consoleOutput && (
+                                                    <div>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 4px' }}>Console Output</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(70% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'oklch(16% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 6, padding: '8px 10px' }}>
+                                                            {tc.consoleOutput}
+                                                        </pre>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     ))}

@@ -119,7 +119,8 @@ export async function POST(req: NextRequest) {
             output: userResults[i].output,
             error: userResults[i].error,
             passed: userResults[i].passed,
-            isHidden: !!tc.isHidden
+            isHidden: !!tc.isHidden,
+            consoleOutput: userResults[i].consoleOutput
         }));
 
         // Terminal: the user solved it, burned through all 3 attempts, or

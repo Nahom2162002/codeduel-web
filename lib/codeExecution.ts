@@ -54,6 +54,19 @@ export async function executeCode(code: string, language: string, testCases: any
             );
             const result = await submitRes.json();
 
+            // Every wrapper (see wrapWithIO below) prints exactly one line at
+            // the very end — the JSON-encoded return value — as its last act.
+            // Anything printed before that (e.g. a user's own debug `print`/
+            // `console.log` statements) shows up as earlier stdout lines, so
+            // only the final non-blank line is the actual result; everything
+            // above it is surfaced separately as consoleOutput instead of
+            // corrupting the JSON parse the way it used to.
+            const rawStdout = (result.stdout || '').replace(/\r\n/g, '\n');
+            const stdoutLines = rawStdout.split('\n');
+            while (stdoutLines.length && stdoutLines[stdoutLines.length - 1].trim() === '') stdoutLines.pop();
+            const resultLine = stdoutLines.pop() || '';
+            const consoleOutput = stdoutLines.join('\n');
+
             // Compare parsed JSON rather than raw stdout — different languages'
             // JSON serializers format output differently (e.g. Python's json.dumps
             // adds spaces after commas), so an exact string match against
@@ -63,7 +76,7 @@ export async function executeCode(code: string, language: string, testCases: any
             let outputsMatch = false;
             if (ran) {
                 try {
-                    actual = JSON.parse((result.stdout || '').trim());
+                    actual = JSON.parse(resultLine.trim());
                     outputsMatch = JSON.stringify(actual) === JSON.stringify(testCase.expectedOutput);
                 } catch {
                     outputsMatch = false;
@@ -77,14 +90,15 @@ export async function executeCode(code: string, language: string, testCases: any
             const error = !ran
                 ? [result.status?.description, result.compile_output, result.stderr].filter(Boolean).join(': ').trim() || 'Execution failed'
                 : actual === undefined
-                    ? `Unparseable output: ${(result.stdout || '').trim().slice(0, 200) || '(empty)'}`
+                    ? `Unparseable output: ${resultLine.trim().slice(0, 200) || '(empty)'}`
                     : null;
 
             return {
                 passed: ran && outputsMatch,
                 time: parseFloat(result.time || '0'),
                 output: actual,
-                error
+                error,
+                consoleOutput: consoleOutput || null
             };
         })
     );
