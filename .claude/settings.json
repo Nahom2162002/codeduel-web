@@ -83,7 +83,8 @@
       "Bash(git rev-list *)",
       "PowerShell(Stop-Process -Id 37316 -Force)",
       "PowerShell(Stop-Process -Id 12688 -Force)",
-      "PowerShell(Stop-Process -Id 40216 -Force)"
+      "PowerShell(Stop-Process -Id 40216 -Force)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\); print\\(json.dumps\\(d.get\\('dependencies',{}\\), indent=2\\)\\)\")"
     ],
     "additionalDirectories": [
       "C:\\Users\\Nahom\\AppData\\Local\\Temp\\claude\\c--Users-Nahom-Programming-codeduel-web\\955dc86d-2162-4224-a09a-e9af1c964121\\scratchpad"
