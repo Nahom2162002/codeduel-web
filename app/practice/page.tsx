@@ -74,6 +74,16 @@ export default function PracticePage() {
     const [problems, setProblems] = useState<ProblemSummary[]>([]);
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
+    const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+
+    const toggleCategory = (cat: string) => {
+        setExpandedCategories(prev => {
+            const next = new Set(prev);
+            if (next.has(cat)) next.delete(cat);
+            else next.add(cat);
+            return next;
+        });
+    };
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -251,41 +261,53 @@ export default function PracticePage() {
                                 No problems match "{search}"
                             </div>
                         )}
-                        {sortedCategories.map((cat, gi) => (
-                            <div key={cat}>
-                                <div className={jetbrainsMono.className} style={{
-                                    position: 'sticky', top: 0, zIndex: 1,
-                                    background: 'oklch(24% 0.02 260)', padding: '7px 16px',
-                                    fontSize: 10.5, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em',
-                                    borderTop: gi === 0 ? 'none' : '1px solid oklch(28% 0.02 260)', borderBottom: '1px solid oklch(28% 0.02 260)'
-                                }}>
-                                    {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
-                                </div>
-                                {groupedProblems[cat].map(p => {
-                                    const locked = p.isPremium && me?.plan !== 'pro';
-                                    const c = diffColors(p.difficulty);
-                                    return (
-                                        <div
-                                            key={p._id}
-                                            onClick={() => router.push(`/practice/${p._id}`)}
-                                            style={{
-                                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                                                padding: '12px 16px', cursor: 'pointer',
-                                                borderTop: '1px solid oklch(28% 0.02 260)'
-                                            }}
-                                        >
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                                                {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
-                                                <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                        {sortedCategories.map((cat, gi) => {
+                            // A search auto-opens every matching group (so results are
+                            // never hidden behind a click), independent of the user's
+                            // own manual expand/collapse toggles.
+                            const isOpen = search.trim() !== '' || expandedCategories.has(cat);
+                            return (
+                                <div key={cat}>
+                                    <div
+                                        onClick={() => toggleCategory(cat)}
+                                        className={jetbrainsMono.className}
+                                        style={{
+                                            position: 'sticky', top: 0, zIndex: 1, cursor: 'pointer', userSelect: 'none',
+                                            display: 'flex', alignItems: 'center', gap: 8,
+                                            background: 'oklch(24% 0.02 260)', padding: '7px 16px',
+                                            fontSize: 10.5, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em',
+                                            borderTop: gi === 0 ? 'none' : '1px solid oklch(28% 0.02 260)', borderBottom: '1px solid oklch(28% 0.02 260)'
+                                        }}
+                                    >
+                                        <span style={{ display: 'inline-block', transition: 'transform 0.15s', transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 9 }}>▶</span>
+                                        {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
+                                    </div>
+                                    {isOpen && groupedProblems[cat].map(p => {
+                                        const locked = p.isPremium && me?.plan !== 'pro';
+                                        const c = diffColors(p.difficulty);
+                                        return (
+                                            <div
+                                                key={p._id}
+                                                onClick={() => router.push(`/practice/${p._id}`)}
+                                                style={{
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                                                    padding: '12px 16px 12px 32px', cursor: 'pointer',
+                                                    borderTop: '1px solid oklch(28% 0.02 260)'
+                                                }}
+                                            >
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                                    {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
+                                                    <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                                                </div>
+                                                <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', borderRadius: 4, background: c.bg, color: c.color, flexShrink: 0 }}>
+                                                    {p.difficulty.toUpperCase()}
+                                                </span>
                                             </div>
-                                            <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', borderRadius: 4, background: c.bg, color: c.color, flexShrink: 0 }}>
-                                                {p.difficulty.toUpperCase()}
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        ))}
+                                        );
+                                    })}
+                                </div>
+                            );
+                        })}
                     </div>
                 </section>
             </main>
