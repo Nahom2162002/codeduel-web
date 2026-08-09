@@ -133,6 +133,18 @@ export default function PracticePage() {
 
     const filteredProblems = problems.filter(p => p.title.toLowerCase().includes(search.trim().toLowerCase()));
 
+    // Grouped by category (alphabetical by label) rather than one long flat
+    // list — with 260+ problems across 36 categories, scanning a flat list
+    // for a specific one was slow; a search still flattens results across
+    // groups automatically since it filters before grouping.
+    const groupedProblems = filteredProblems.reduce((acc, p) => {
+        (acc[p.category] ||= []).push(p);
+        return acc;
+    }, {} as Record<string, ProblemSummary[]>);
+    const sortedCategories = Object.keys(groupedProblems).sort((a, b) =>
+        (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b)
+    );
+
     return (
         <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
             {nav}
@@ -239,34 +251,41 @@ export default function PracticePage() {
                                 No problems match "{search}"
                             </div>
                         )}
-                        {filteredProblems.map((p, i) => {
-                            const locked = p.isPremium && me?.plan !== 'pro';
-                            const c = diffColors(p.difficulty);
-                            return (
-                                <div
-                                    key={p._id}
-                                    onClick={() => router.push(`/practice/${p._id}`)}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                                        padding: '12px 16px', cursor: 'pointer',
-                                        borderTop: i === 0 ? 'none' : '1px solid oklch(28% 0.02 260)'
-                                    }}
-                                >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                                        {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
-                                        <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)' }}>
-                                            {CATEGORY_LABELS[p.category] || p.category}
-                                        </span>
-                                        <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', borderRadius: 4, background: c.bg, color: c.color }}>
-                                            {p.difficulty.toUpperCase()}
-                                        </span>
-                                    </div>
+                        {sortedCategories.map((cat, gi) => (
+                            <div key={cat}>
+                                <div className={jetbrainsMono.className} style={{
+                                    position: 'sticky', top: 0, zIndex: 1,
+                                    background: 'oklch(24% 0.02 260)', padding: '7px 16px',
+                                    fontSize: 10.5, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em',
+                                    borderTop: gi === 0 ? 'none' : '1px solid oklch(28% 0.02 260)', borderBottom: '1px solid oklch(28% 0.02 260)'
+                                }}>
+                                    {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
                                 </div>
-                            );
-                        })}
+                                {groupedProblems[cat].map(p => {
+                                    const locked = p.isPremium && me?.plan !== 'pro';
+                                    const c = diffColors(p.difficulty);
+                                    return (
+                                        <div
+                                            key={p._id}
+                                            onClick={() => router.push(`/practice/${p._id}`)}
+                                            style={{
+                                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                                                padding: '12px 16px', cursor: 'pointer',
+                                                borderTop: '1px solid oklch(28% 0.02 260)'
+                                            }}
+                                        >
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                                {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
+                                                <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                                            </div>
+                                            <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', borderRadius: 4, background: c.bg, color: c.color, flexShrink: 0 }}>
+                                                {p.difficulty.toUpperCase()}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ))}
                     </div>
                 </section>
             </main>

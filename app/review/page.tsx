@@ -24,8 +24,22 @@ const MONACO_LANG: Record<string, string> = {
     'C++': 'cpp', C: 'c', Go: 'go', Rust: 'rust', 'C#': 'csharp'
 };
 
+const CATEGORY_LABELS: Record<string, string> = {
+    arrays: 'Arrays', strings: 'Strings', trees: 'Trees', graphs: 'Graphs',
+    'dynamic-programming': 'Dynamic Programming', 'system-design': 'System Design',
+    'binary-search': 'Binary Search', stacks: 'Stacks & Queues', greedy: 'Greedy',
+    'bit-manipulation': 'Bit Manipulation', 'hash-table': 'Hash Table', 'two-pointers': 'Two Pointers',
+    heap: 'Heap (Priority Queue)', 'sliding-window': 'Sliding Window', matrix: 'Matrix', sorting: 'Sorting',
+    'union-find': 'Union-Find', 'topological-sort': 'Topological Sort', simulation: 'Simulation',
+    counting: 'Counting', 'shortest-path': 'Shortest Path', 'number-theory': 'Number Theory',
+    bitmask: 'Bitmask', recursion: 'Recursion', geometry: 'Geometry',
+    'divide-and-conquer': 'Divide and Conquer', 'game-theory': 'Game Theory', 'linked-list': 'Linked List',
+    trie: 'Trie', iterator: 'Iterator', interactive: 'Interactive', concurrency: 'Concurrency',
+    queue: 'Queue', deque: 'Deque', backtracking: 'Backtracking', intervals: 'Intervals'
+};
+
 interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
-interface ProblemSummary { _id: string; title: string; difficulty: string; }
+interface ProblemSummary { _id: string; title: string; difficulty: string; category: string; }
 interface SessionSummary { _id: string; problemTitle: string; language: string; roundCount: number; updatedAt: string; }
 interface Round { code: string; review: string; submittedAt: string; }
 
@@ -182,7 +196,19 @@ export default function ReviewPage() {
         }
     };
 
-    const filteredProblems = problems.filter(p => p.title.toLowerCase().includes(problemSearch.toLowerCase())).slice(0, 30);
+    const filteredProblems = problems.filter(p => p.title.toLowerCase().includes(problemSearch.toLowerCase()));
+
+    // Grouped by category rather than one flat (and previously 30-capped)
+    // list — the cap used to hide entire categories from search results
+    // once there were 260+ problems; grouping lets everything stay
+    // reachable while still being easy to scan.
+    const groupedProblems = filteredProblems.reduce((acc, p) => {
+        (acc[p.category] ||= []).push(p);
+        return acc;
+    }, {} as Record<string, ProblemSummary[]>);
+    const sortedCategories = Object.keys(groupedProblems).sort((a, b) =>
+        (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b)
+    );
 
     const nav = (
         <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', maxWidth: 1280, margin: '0 auto' }}>
@@ -279,18 +305,34 @@ export default function ReviewPage() {
                                     className={jetbrainsMono.className}
                                     style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6, padding: '10px 12px', color: 'oklch(90% 0.02 260)', fontSize: 13, marginBottom: 10 }}
                                 />
-                                <div style={{ maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                    {filteredProblems.map(p => (
-                                        <div
-                                            key={p._id}
-                                            onClick={() => setSelectedProblemId(p._id)}
-                                            style={{
-                                                padding: '9px 12px', borderRadius: 6, cursor: 'pointer', fontSize: 13.5,
-                                                background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
-                                                color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.02 260)'
-                                            }}
-                                        >
-                                            {p.title}
+                                <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+                                    {filteredProblems.length === 0 && (
+                                        <div style={{ padding: '12px 4px', textAlign: 'center', color: 'oklch(55% 0.02 260)', fontSize: 13 }}>
+                                            No problems match "{problemSearch}"
+                                        </div>
+                                    )}
+                                    {sortedCategories.map(cat => (
+                                        <div key={cat}>
+                                            <div className={jetbrainsMono.className} style={{
+                                                position: 'sticky', top: 0, zIndex: 1, background: 'oklch(21% 0.02 260)',
+                                                padding: '6px 4px', fontSize: 10, fontWeight: 700, color: BLUE,
+                                                textTransform: 'uppercase', letterSpacing: '0.04em'
+                                            }}>
+                                                {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
+                                            </div>
+                                            {groupedProblems[cat].map(p => (
+                                                <div
+                                                    key={p._id}
+                                                    onClick={() => setSelectedProblemId(p._id)}
+                                                    style={{
+                                                        padding: '9px 12px', borderRadius: 6, cursor: 'pointer', fontSize: 13.5,
+                                                        background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
+                                                        color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.02 260)'
+                                                    }}
+                                                >
+                                                    {p.title}
+                                                </div>
+                                            ))}
                                         </div>
                                     ))}
                                 </div>
