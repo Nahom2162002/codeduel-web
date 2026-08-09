@@ -9,7 +9,7 @@ Live at [duelai.dev](https://duelai.dev).
 1. **Pick a problem** from 300+ problems across 36 categories (Arrays, Trees, Graphs, Dynamic Programming, Backtracking, Concurrency, System Design, and more) and three difficulties.
 2. **Start coding** in a full Monaco editor, in any of 9 languages (Python, JavaScript, TypeScript, Java, C++, C, C#, Rust, Go). The moment you type your first character, your timer starts — and so does Claude's. A second, read-only editor pane shows Claude typing live alongside you, in sync with its real pace. That pane never reveals actual code (it streams only character-count deltas from the server and renders obfuscated placeholder text), so there's nothing to read or copy mid-duel — it's there for the competitive pressure, not as a hint.
 3. **Submit**, and both solutions run against the same hidden test cases via [Judge0](https://judge0.com/).
-4. **Get scored** out of 100 points: 50 for correctness (% of tests passed), 30 for speed (relative to your opponent's time — beating a slow solution is worth less than beating a fast one), and 20 for code quality (Claude reviews both solutions for complexity, readability, and edge-case handling). A margin of more than 5 points decides a win or loss; anything closer is a draw.
+4. **Get scored** out of 100 points: 50 for correctness (% of tests passed), 10 for speed (relative to your opponent's time — beating a slow solution is worth less than beating a fast one), and 40 for code quality (Claude reviews both solutions for complexity, readability, and edge-case handling). 
 5. **See the results**: side-by-side scores, your ELO change (bigger swings on Hard problems), and Claude's own explanation of its approach so every duel teaches you something.
 
 ## Features
