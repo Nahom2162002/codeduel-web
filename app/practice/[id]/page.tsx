@@ -92,7 +92,19 @@ function defineMonacoTheme(monaco: any) {
     });
 }
 
-const formatValue = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
+// Large-N stress-test cases can carry arrays with tens of thousands of
+// elements — dumping those raw into a <pre> block is unreadable and makes
+// the page sluggish, so anything past a modest length gets truncated with
+// a count instead. Truncating loses no grading information; it's display-only.
+const formatValue = (v: unknown): string => {
+    if (v === undefined) return '—';
+    if (Array.isArray(v) && v.length > 40) {
+        const preview = v.slice(0, 25).map(x => JSON.stringify(x)).join(', ');
+        return `[${preview}, … +${v.length - 25} more] (${v.length} items total)`;
+    }
+    const s = JSON.stringify(v);
+    return s.length > 3000 ? `${s.slice(0, 3000)}… (truncated, ${s.length} chars total)` : s;
+};
 
 function ScoreBar({ label, value, max }: { label: string; value: number; max: number }) {
     return (
