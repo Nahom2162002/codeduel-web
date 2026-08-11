@@ -1,10 +1,30 @@
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import fs from 'fs';
+import path from 'path';
 import Problem from '../models/Problem';
 
 dotenv.config({ path: '.env.local' });
 
 const MONGODB_URI = process.env.MONGODB_URI!;
+
+// Each problem's testCases live in scripts/testCaseData/<category>.json (keyed by
+// title) rather than inline here — some problems' large/small-N test cases run into
+// the hundreds of KB each, and having ~300 of them as literal array text in one file
+// made this file large enough to crash tsx/esbuild's default heap. Splitting them out
+// keeps this file (the readable problem definitions) small and diff-friendly, while the
+// generated test data lives in plain JSON that any tool can parse cheaply.
+const testCaseDataDir = path.join(process.cwd(), 'scripts', 'testCaseData');
+const testCaseCache = new Map<string, Record<string, any[]>>();
+function loadTestCases(category: string, title: string): any[] {
+    if (!testCaseCache.has(category)) {
+        const filePath = path.join(testCaseDataDir, `${category}.json`);
+        testCaseCache.set(category, JSON.parse(fs.readFileSync(filePath, 'utf-8')));
+    }
+    const forCategory = testCaseCache.get(category)!;
+    if (!forCategory[title]) throw new Error(`No test cases found for "${title}" in testCaseData/${category}.json`);
+    return forCategory[title];
+}
 
 export const problems = [
     // ARRAYS
@@ -24,12 +44,6 @@ You can return the answer in any order.`,
             { input: 'nums = [3,2,4], target = 6', output: '[1,2]', explanation: '' },
         ],
         constraints: ['2 <= nums.length <= 10^4', '-10^9 <= nums[i] <= 10^9', '-10^9 <= target <= 10^9', 'Only one valid answer exists.'],
-        testCases: [
-            { input: { nums: [2, 7, 11, 15], target: 9 }, expectedOutput: [0, 1] },
-            { input: { nums: [3, 2, 4], target: 6 }, expectedOutput: [1, 2] },
-            { input: { nums: [3, 3], target: 6 }, expectedOutput: [0, 1] },
-            { input: { nums: [1, 2, 3, 4, 5], target: 9 }, expectedOutput: [3, 4], isHidden: true },
-        ],
         starterCode: {
             python: `def two_sum(nums: list[int], target: int) -> list[int]:
     # Write your solution here
@@ -57,12 +71,6 @@ You can return the answer in any order.`,
             { input: 'nums = [1]', output: '1', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-10^4 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { nums: [-2, 1, -3, 4, -1, 2, 1, -5, 4] }, expectedOutput: 6 },
-            { input: { nums: [1] }, expectedOutput: 1 },
-            { input: { nums: [5, 4, -1, 7, 8] }, expectedOutput: 23 },
-            { input: { nums: [-1, -2, -3] }, expectedOutput: -1, isHidden: true },
-        ],
         starterCode: {
             python: `def max_subarray(nums: list[int]) -> int:
     # Write your solution here
@@ -89,11 +97,6 @@ You can return the answer in any order.`,
             { input: 'intervals = [[1,3],[2,6],[8,10],[15,18]]', output: '[[1,6],[8,10],[15,18]]', explanation: 'Since intervals [1,3] and [2,6] overlap, merge them into [1,6].' },
         ],
         constraints: ['1 <= intervals.length <= 10^4', 'intervals[i].length == 2', '0 <= starti <= endi <= 10^4'],
-        testCases: [
-            { input: { intervals: [[1, 3], [2, 6], [8, 10], [15, 18]] }, expectedOutput: [[1, 6], [8, 10], [15, 18]] },
-            { input: { intervals: [[1, 4], [4, 5]] }, expectedOutput: [[1, 5]] },
-            { input: { intervals: [[1, 4], [0, 4]] }, expectedOutput: [[0, 4]], isHidden: true },
-        ],
         starterCode: {
             python: `def merge(intervals: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -120,11 +123,6 @@ You can return the answer in any order.`,
             { input: 'height = [0,1,0,2,1,0,1,3,2,1,2,1]', output: '6', explanation: 'The above elevation map is represented by array [0,1,0,2,1,0,1,3,2,1,2,1]. In this case, 6 units of rain water are being trapped.' },
         ],
         constraints: ['n == height.length', '1 <= n <= 2 * 10^4', '0 <= height[i] <= 10^5'],
-        testCases: [
-            { input: { height: [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1] }, expectedOutput: 6 },
-            { input: { height: [4, 2, 0, 3, 2, 5] }, expectedOutput: 9 },
-            { input: { height: [3, 0, 2, 0, 4] }, expectedOutput: 7, isHidden: true },
-        ],
         starterCode: {
             python: `def trap(height: list[int]) -> int:
     # Write your solution here
@@ -156,12 +154,6 @@ Given a string \`s\`, return \`true\` if it is a palindrome, or \`false\` otherw
             { input: 's = "race a car"', output: 'false', explanation: '"raceacar" is not a palindrome.' },
         ],
         constraints: ['1 <= s.length <= 2 * 10^5', 's consists only of printable ASCII characters.'],
-        testCases: [
-            { input: { s: 'A man, a plan, a canal: Panama' }, expectedOutput: true },
-            { input: { s: 'race a car' }, expectedOutput: false },
-            { input: { s: ' ' }, expectedOutput: true },
-            { input: { s: 'Was it a car or a cat I saw?' }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_palindrome(s: str) -> bool:
     # Write your solution here
@@ -189,12 +181,6 @@ Given a string \`s\`, return \`true\` if it is a palindrome, or \`false\` otherw
             { input: 's = "bbbbb"', output: '1', explanation: 'The answer is "b", with the length of 1.' },
         ],
         constraints: ['0 <= s.length <= 5 * 10^4', 's consists of English letters, digits, symbols and spaces.'],
-        testCases: [
-            { input: { s: 'abcabcbb' }, expectedOutput: 3 },
-            { input: { s: 'bbbbb' }, expectedOutput: 1 },
-            { input: { s: 'pwwkew' }, expectedOutput: 3 },
-            { input: { s: '' }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def length_of_longest_substring(s: str) -> int:
     # Write your solution here
@@ -221,12 +207,6 @@ Given a string \`s\`, return \`true\` if it is a palindrome, or \`false\` otherw
             { input: 's = "ADOBECODEBANC", t = "ABC"', output: '"BANC"', explanation: 'The minimum window substring "BANC" includes A, B, and C from string t.' },
         ],
         constraints: ['m == s.length', 'n == t.length', '1 <= m, n <= 10^5', 's and t consist of uppercase and lowercase English letters.'],
-        testCases: [
-            { input: { s: 'ADOBECODEBANC', t: 'ABC' }, expectedOutput: 'BANC' },
-            { input: { s: 'a', t: 'a' }, expectedOutput: 'a' },
-            { input: { s: 'a', t: 'aa' }, expectedOutput: '' },
-            { input: { s: 'cabwefgewcwaefgcf', t: 'cae' }, expectedOutput: 'cwae', isHidden: true },
-        ],
         starterCode: {
             python: `def min_window(s: str, t: str) -> str:
     # Write your solution here
@@ -259,12 +239,6 @@ A binary tree's maximum depth is the number of nodes along the longest path from
             { input: 'root = [1,null,2]', output: '2', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [0, 10^4].', '-100 <= Node.val <= 100'],
-        testCases: [
-            { input: { root: [3, 9, 20, null, null, 15, 7] }, expectedOutput: 3 },
-            { input: { root: [1, null, 2] }, expectedOutput: 2 },
-            { input: { root: [] }, expectedOutput: 0 },
-            { input: { root: [1, 2, 3, 4, 5] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -319,12 +293,6 @@ A valid BST is defined as follows:
             { input: 'root = [5,1,4,null,null,3,6]', output: 'false', explanation: 'The root node\'s value is 5 but its right child\'s value is 4.' },
         ],
         constraints: ['The number of nodes in the tree is in the range [1, 10^4].', '-2^31 <= Node.val <= 2^31 - 1'],
-        testCases: [
-            { input: { root: [2, 1, 3] }, expectedOutput: true },
-            { input: { root: [5, 1, 4, null, null, 3, 6] }, expectedOutput: false },
-            { input: { root: [1] }, expectedOutput: true },
-            { input: { root: [5, 4, 6, null, null, 3, 7] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -378,12 +346,6 @@ Given the \`root\` of a binary tree, return the maximum path sum of any non-empt
             { input: 'root = [-10,9,20,null,null,15,7]', output: '42', explanation: 'The optimal path is 15 -> 20 -> 7 with a path sum of 15 + 20 + 7 = 42.' },
         ],
         constraints: ['The number of nodes in the tree is in the range [1, 3 * 10^4].', '-1000 <= Node.val <= 1000'],
-        testCases: [
-            { input: { root: [1, 2, 3] }, expectedOutput: 6 },
-            { input: { root: [-10, 9, 20, null, null, 15, 7] }, expectedOutput: 42 },
-            { input: { root: [-3] }, expectedOutput: -3 },
-            { input: { root: [2, -1] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -436,11 +398,6 @@ An island is surrounded by water and is formed by connecting adjacent lands hori
             { input: 'grid = [["1","1","0","0","0"],["1","1","0","0","0"],["0","0","1","0","0"],["0","0","0","1","1"]]', output: '3', explanation: '' },
         ],
         constraints: ['m == grid.length', 'n == grid[i].length', '1 <= m, n <= 300', 'grid[i][j] is "0" or "1".'],
-        testCases: [
-            { input: { grid: [['1','1','1','1','0'],['1','1','0','1','0'],['1','1','0','0','0'],['0','0','0','0','0']] }, expectedOutput: 1 },
-            { input: { grid: [['1','1','0','0','0'],['1','1','0','0','0'],['0','0','1','0','0'],['0','0','0','1','1']] }, expectedOutput: 3 },
-            { input: { grid: [['1']] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def num_islands(grid: list[list[str]]) -> int:
     # Write your solution here
@@ -469,11 +426,6 @@ Each node in the graph contains a value (int) and a list (List[Node]) of its nei
             { input: 'adjList = [[2,4],[1,3],[2,4],[1,3]]', output: '[[2,4],[1,3],[2,4],[1,3]]', explanation: 'There are 4 nodes in the graph. Node 1\'s neighbors are 2 and 4. Node 2\'s neighbors are 1 and 3. Node 3\'s neighbors are 2 and 4. Node 4\'s neighbors are 1 and 3.' },
         ],
         constraints: ['The number of nodes in the graph is in the range [0, 100].', '1 <= Node.val <= 100', 'Node.val is unique for each node.'],
-        testCases: [
-            { input: { adjList: [[2, 4], [1, 3], [2, 4], [1, 3]] }, expectedOutput: [[2, 4], [1, 3], [2, 4], [1, 3]] },
-            { input: { adjList: [[]] }, expectedOutput: [[]] },
-            { input: { adjList: [] }, expectedOutput: [] },
-        ],
         starterCode: {
             python: `class Node:
     def __init__(self, val = 0, neighbors = None):
@@ -507,10 +459,6 @@ Given \`beginWord\`, \`endWord\`, and \`wordList\`, return the number of words i
             { input: 'beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log","cog"]', output: '5', explanation: 'One shortest transformation sequence is "hit" -> "hot" -> "dot" -> "dog" -> cog", which is 5 words long.' },
         ],
         constraints: ['1 <= beginWord.length <= 10', 'endWord.length == beginWord.length', '1 <= wordList.length <= 5000', 'wordList[i].length == beginWord.length'],
-        testCases: [
-            { input: { beginWord: 'hit', endWord: 'cog', wordList: ['hot', 'dot', 'dog', 'lot', 'log', 'cog'] }, expectedOutput: 5 },
-            { input: { beginWord: 'hit', endWord: 'cog', wordList: ['hot', 'dot', 'dog', 'lot', 'log'] }, expectedOutput: 0 },
-        ],
         starterCode: {
             python: `def ladder_length(beginWord: str, endWord: str, wordList: list[str]) -> int:
     # Write your solution here
@@ -542,12 +490,6 @@ Each time you can either climb \`1\` or \`2\` steps. In how many distinct ways c
             { input: 'n = 3', output: '3', explanation: 'There are three ways to climb to the top. 1. 1 step + 1 step + 1 step 2. 1 step + 2 steps 3. 2 steps + 1 step' },
         ],
         constraints: ['1 <= n <= 45'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: 2 },
-            { input: { n: 3 }, expectedOutput: 3 },
-            { input: { n: 5 }, expectedOutput: 8 },
-            { input: { n: 10 }, expectedOutput: 89, isHidden: true },
-        ],
         starterCode: {
             python: `def climb_stairs(n: int) -> int:
     # Write your solution here
@@ -579,12 +521,6 @@ You may assume that you have an infinite number of each kind of coin.`,
             { input: 'coins = [2], amount = 3', output: '-1', explanation: '' },
         ],
         constraints: ['1 <= coins.length <= 12', '1 <= coins[i] <= 2^31 - 1', '0 <= amount <= 10^4'],
-        testCases: [
-            { input: { coins: [1, 2, 5], amount: 11 }, expectedOutput: 3 },
-            { input: { coins: [2], amount: 3 }, expectedOutput: -1 },
-            { input: { coins: [1], amount: 0 }, expectedOutput: 0 },
-            { input: { coins: [1, 5, 10, 25], amount: 41 }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def coin_change(coins: list[int], amount: int) -> int:
     # Write your solution here
@@ -614,12 +550,6 @@ A subsequence of a string is a new string generated from the original string wit
             { input: 'text1 = "abc", text2 = "abc"', output: '3', explanation: 'The longest common subsequence is "abc" and its length is 3.' },
         ],
         constraints: ['1 <= text1.length, text2.length <= 1000', 'text1 and text2 consist of only lowercase English characters.'],
-        testCases: [
-            { input: { text1: 'abcde', text2: 'ace' }, expectedOutput: 3 },
-            { input: { text1: 'abc', text2: 'abc' }, expectedOutput: 3 },
-            { input: { text1: 'abc', text2: 'def' }, expectedOutput: 0 },
-            { input: { text1: 'ezupkr', text2: 'ubmrapg' }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def longest_common_subsequence(text1: str, text2: str) -> int:
     # Write your solution here
@@ -652,12 +582,6 @@ You have the following three operations permitted on a word:
             { input: 'word1 = "intention", word2 = "execution"', output: '5', explanation: '' },
         ],
         constraints: ['0 <= word1.length, word2.length <= 500', 'word1 and word2 consist of lowercase English letters.'],
-        testCases: [
-            { input: { word1: 'horse', word2: 'ros' }, expectedOutput: 3 },
-            { input: { word1: 'intention', word2: 'execution' }, expectedOutput: 5 },
-            { input: { word1: '', word2: 'a' }, expectedOutput: 1 },
-            { input: { word1: 'abc', word2: 'abc' }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def min_distance(word1: str, word2: str) -> int:
     # Write your solution here
@@ -694,15 +618,6 @@ Both \`get\` and \`put\` must run in \`O(1)\` average time complexity.`,
             { input: '["LRUCache","put","put","get","put","get","put","get","get","get"]\n[[2],[1,1],[2,2],[1],[3,3],[2],[4,4],[1],[3],[4]]', output: '[null,null,null,1,null,-1,null,-1,3,4]', explanation: 'Capacity 2. Putting a 3rd key evicts the least recently used one.' },
         ],
         constraints: ['1 <= capacity <= 3000', '0 <= key <= 10^4', '0 <= value <= 10^5', 'At most 2 * 10^5 calls will be made to get and put.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['LRUCache', 'put', 'put', 'get', 'put', 'get', 'put', 'get', 'get', 'get'],
-                    args: [[2], [1, 1], [2, 2], [1], [3, 3], [2], [4, 4], [1], [3], [4]]
-                },
-                expectedOutput: [null, null, null, 1, null, -1, null, -1, 3, 4]
-            },
-        ],
         starterCode: {
             python: `class LRUCache:
     def __init__(self, capacity: int):
@@ -764,15 +679,6 @@ Implement the \`HitCounter\` class:
             { input: '["HitCounter","hit","hit","hit","getHits","hit","getHits","getHits"]\n[[],[1],[2],[3],[4],[300],[300],[301]]', output: '[null,null,null,null,3,null,4,3]', explanation: 'At timestamp 301, the hit at timestamp 1 (300 seconds ago) has fallen out of the window.' },
         ],
         constraints: ['1 <= timestamp <= 2 * 10^9', 'All calls are made in chronological order (timestamp is monotonically increasing).', 'At most 300 calls will be made to hit and getHits.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['HitCounter', 'hit', 'hit', 'hit', 'getHits', 'hit', 'getHits', 'getHits'],
-                    args: [[], [1], [2], [3], [4], [300], [300], [301]]
-                },
-                expectedOutput: [null, null, null, null, 3, null, 4, 3]
-            },
-        ],
         starterCode: {
             python: `class HitCounter:
     def __init__(self):
@@ -835,15 +741,6 @@ Implement the \`Twitter\` class:
             { input: '["Twitter","postTweet","getNewsFeed","follow","postTweet","getNewsFeed","unfollow","getNewsFeed"]\n[[],[1,5],[1],[1,2],[2,6],[1],[1,2],[1]]', output: '[null,null,[5],null,null,[6,5],null,[5]]', explanation: 'User 1 posts, follows user 2 (who also posts), then unfollows — the feed reflects each state.' },
         ],
         constraints: ['1 <= userId, tweetId <= 500', 'All the tweets have unique IDs.', 'At most 3 * 10^4 calls will be made to postTweet, getNewsFeed, follow, and unfollow.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['Twitter', 'postTweet', 'getNewsFeed', 'follow', 'postTweet', 'getNewsFeed', 'unfollow', 'getNewsFeed'],
-                    args: [[], [1, 5], [1], [1, 2], [2, 6], [1], [1, 2], [1]]
-                },
-                expectedOutput: [null, null, [5], null, null, [6, 5], null, [5]]
-            },
-        ],
         starterCode: {
             python: `class Twitter:
     def __init__(self):
@@ -927,12 +824,6 @@ You must write an algorithm with \`O(log n)\` runtime complexity.`,
             { input: 'nums = [-1,0,3,5,9,12], target = 2', output: '-1', explanation: '2 does not exist in nums so return -1.' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '-10^4 < nums[i], target < 10^4', 'All the integers in nums are unique.', 'nums is sorted in ascending order.'],
-        testCases: [
-            { input: { nums: [-1, 0, 3, 5, 9, 12], target: 9 }, expectedOutput: 4 },
-            { input: { nums: [-1, 0, 3, 5, 9, 12], target: 2 }, expectedOutput: -1 },
-            { input: { nums: [5], target: 5 }, expectedOutput: 0 },
-            { input: { nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], target: 1 }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def search(nums: list[int], target: int) -> int:
     # Write your solution here
@@ -964,12 +855,6 @@ You must write an algorithm with \`O(log n)\` runtime complexity.`,
             { input: 'nums = [4,5,6,7,0,1,2], target = 3', output: '-1', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 5000', '-10^4 <= nums[i] <= 10^4', 'All values of nums are unique.', 'nums is an ascending array that is possibly rotated.', '-10^4 <= target <= 10^4'],
-        testCases: [
-            { input: { nums: [4, 5, 6, 7, 0, 1, 2], target: 0 }, expectedOutput: 4 },
-            { input: { nums: [4, 5, 6, 7, 0, 1, 2], target: 3 }, expectedOutput: -1 },
-            { input: { nums: [1], target: 0 }, expectedOutput: -1 },
-            { input: { nums: [5, 1, 3], target: 5 }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def search_rotated(nums: list[int], target: int) -> int:
     # Write your solution here
@@ -999,12 +884,6 @@ You must write an algorithm that runs in \`O(log n)\` time.`,
             { input: 'nums = [4,5,6,7,0,1,2]', output: '0', explanation: 'The original array was [0,1,2,4,5,6,7] rotated 4 times.' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 5000', '-5000 <= nums[i] <= 5000', 'All the integers of nums are unique.', 'nums is sorted and rotated between 1 and n times.'],
-        testCases: [
-            { input: { nums: [3, 4, 5, 1, 2] }, expectedOutput: 1 },
-            { input: { nums: [4, 5, 6, 7, 0, 1, 2] }, expectedOutput: 0 },
-            { input: { nums: [11, 13, 15, 17] }, expectedOutput: 11 },
-            { input: { nums: [2, 1] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def find_min(nums: list[int]) -> int:
     # Write your solution here
@@ -1036,12 +915,6 @@ Koko likes to eat slowly but still wants to finish eating all the bananas before
             { input: 'piles = [30,11,23,4,20], h = 5', output: '30', explanation: '' },
         ],
         constraints: ['1 <= piles.length <= 10^4', 'piles.length <= h <= 10^9', '1 <= piles[i] <= 10^9'],
-        testCases: [
-            { input: { piles: [3, 6, 7, 11], h: 8 }, expectedOutput: 4 },
-            { input: { piles: [30, 11, 23, 4, 20], h: 5 }, expectedOutput: 30 },
-            { input: { piles: [30, 11, 23, 4, 20], h: 6 }, expectedOutput: 23 },
-            { input: { piles: [312884470], h: 968709470 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def min_eating_speed(piles: list[int], h: int) -> int:
     # Write your solution here
@@ -1077,12 +950,6 @@ An input string is valid if:
             { input: 's = "(]"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 10^4', "s consists of parentheses only '()[]{}'."],
-        testCases: [
-            { input: { s: '()' }, expectedOutput: true },
-            { input: { s: '()[]{}' }, expectedOutput: true },
-            { input: { s: '(]' }, expectedOutput: false },
-            { input: { s: '([)]' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def is_valid(s: str) -> bool:
     # Write your solution here
@@ -1110,12 +977,6 @@ An input string is valid if:
             { input: 'temperatures = [30,40,50,60]', output: '[1,1,1,0]', explanation: '' },
         ],
         constraints: ['1 <= temperatures.length <= 10^5', '30 <= temperatures[i] <= 100'],
-        testCases: [
-            { input: { temperatures: [73, 74, 75, 71, 69, 72, 76, 73] }, expectedOutput: [1, 1, 4, 2, 1, 1, 0, 0] },
-            { input: { temperatures: [30, 40, 50, 60] }, expectedOutput: [1, 1, 1, 0] },
-            { input: { temperatures: [30, 60, 90] }, expectedOutput: [1, 1, 0] },
-            { input: { temperatures: [89, 62, 70, 58, 47, 47, 46, 76, 100, 70] }, expectedOutput: [8, 1, 5, 4, 3, 2, 1, 1, 0, 0], isHidden: true },
-        ],
         starterCode: {
             python: `def daily_temperatures(temperatures: list[int]) -> list[int]:
     # Write your solution here
@@ -1147,12 +1008,6 @@ Valid operators are \`'+'\`, \`'-'\`, \`'*'\`, and \`'/'\`. Division between two
             { input: 'tokens = ["4","13","5","/","+"]', output: '6', explanation: '(4 + (13 / 5)) = 6' },
         ],
         constraints: ['1 <= tokens.length <= 10^4', "tokens[i] is either an operator: '+', '-', '*', or '/', or an integer in the range [-200, 200]."],
-        testCases: [
-            { input: { tokens: ['2', '1', '+', '3', '*'] }, expectedOutput: 9 },
-            { input: { tokens: ['4', '13', '5', '/', '+'] }, expectedOutput: 6 },
-            { input: { tokens: ['10', '6', '9', '3', '+', '-11', '*', '/', '*', '17', '+', '5', '+'] }, expectedOutput: 22 },
-            { input: { tokens: ['4', '3', '-'] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def eval_rpn(tokens: list[str]) -> int:
     # Write your solution here
@@ -1180,12 +1035,6 @@ Valid operators are \`'+'\`, \`'-'\`, \`'*'\`, and \`'/'\`. Division between two
             { input: 'heights = [2,4]', output: '4', explanation: '' },
         ],
         constraints: ['1 <= heights.length <= 10^5', '0 <= heights[i] <= 10^4'],
-        testCases: [
-            { input: { heights: [2, 1, 5, 6, 2, 3] }, expectedOutput: 10 },
-            { input: { heights: [2, 4] }, expectedOutput: 4 },
-            { input: { heights: [1, 1] }, expectedOutput: 2 },
-            { input: { heights: [6, 2, 5, 4, 5, 1, 6] }, expectedOutput: 12, isHidden: true },
-        ],
         starterCode: {
             python: `def largest_rectangle_area(heights: list[int]) -> int:
     # Write your solution here
@@ -1217,12 +1066,6 @@ You want to maximize your profit by choosing a single day to buy one stock and c
             { input: 'prices = [7,6,4,3,1]', output: '0', explanation: 'Prices only go down, no transactions are done and the max profit is 0.' },
         ],
         constraints: ['1 <= prices.length <= 10^5', '0 <= prices[i] <= 10^4'],
-        testCases: [
-            { input: { prices: [7, 1, 5, 3, 6, 4] }, expectedOutput: 5 },
-            { input: { prices: [7, 6, 4, 3, 1] }, expectedOutput: 0 },
-            { input: { prices: [2, 4, 1] }, expectedOutput: 2 },
-            { input: { prices: [3, 2, 6, 5, 0, 3] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def max_profit(prices: list[int]) -> int:
     # Write your solution here
@@ -1252,12 +1095,6 @@ Return \`true\` if you can reach the last index, or \`false\` otherwise.`,
             { input: 'nums = [3,2,1,0,4]', output: 'false', explanation: 'You will always arrive at index 3 no matter what. Its maximum jump length is 0, so you can never reach the last index.' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '0 <= nums[i] <= 10^5'],
-        testCases: [
-            { input: { nums: [2, 3, 1, 1, 4] }, expectedOutput: true },
-            { input: { nums: [3, 2, 1, 0, 4] }, expectedOutput: false },
-            { input: { nums: [0] }, expectedOutput: true },
-            { input: { nums: [2, 0, 0] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def can_jump(nums: list[int]) -> bool:
     # Write your solution here
@@ -1289,11 +1126,6 @@ Given two integer arrays \`gas\` and \`cost\`, return the starting gas station's
             { input: 'gas = [2,3,4], cost = [3,4,3]', output: '-1', explanation: 'You cannot travel around the circuit once no matter where you start.' },
         ],
         constraints: ['n == gas.length == cost.length', '1 <= n <= 10^5', '0 <= gas[i], cost[i] <= 10^4'],
-        testCases: [
-            { input: { gas: [1, 2, 3, 4, 5], cost: [3, 4, 5, 1, 2] }, expectedOutput: 3 },
-            { input: { gas: [2, 3, 4], cost: [3, 4, 3] }, expectedOutput: -1 },
-            { input: { gas: [5, 1, 2, 3, 4], cost: [4, 4, 1, 5, 1] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def can_complete_circuit(gas: list[int], cost: list[int]) -> int:
     # Write your solution here
@@ -1323,12 +1155,6 @@ Return the minimum number of CPU intervals required to complete all tasks.`,
             { input: 'tasks = ["A","C","A","B","D","B"], n = 1', output: '6', explanation: 'A -> B -> C -> A -> D -> B' },
         ],
         constraints: ['1 <= tasks.length <= 10^4', 'tasks[i] is an uppercase English letter.', '0 <= n <= 100'],
-        testCases: [
-            { input: { tasks: ['A', 'A', 'A', 'B', 'B', 'B'], n: 2 }, expectedOutput: 8 },
-            { input: { tasks: ['A', 'C', 'A', 'B', 'D', 'B'], n: 1 }, expectedOutput: 6 },
-            { input: { tasks: ['A', 'A', 'A', 'B', 'B', 'B'], n: 0 }, expectedOutput: 6 },
-            { input: { tasks: ['A', 'A', 'A', 'A', 'A', 'A', 'B', 'C', 'D', 'E', 'F', 'G'], n: 2 }, expectedOutput: 16, isHidden: true },
-        ],
         starterCode: {
             python: `def least_interval(tasks: list[str], n: int) -> int:
     # Write your solution here
@@ -1360,12 +1186,6 @@ You must implement a solution with a linear runtime complexity and use only cons
             { input: 'nums = [4,1,2,1,2]', output: '4', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 3 * 10^4', '-3 * 10^4 <= nums[i] <= 3 * 10^4', 'Each element in the array appears twice except for one element which appears only once.'],
-        testCases: [
-            { input: { nums: [2, 2, 1] }, expectedOutput: 1 },
-            { input: { nums: [4, 1, 2, 1, 2] }, expectedOutput: 4 },
-            { input: { nums: [1] }, expectedOutput: 1 },
-            { input: { nums: [7, 3, 7] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def single_number(nums: list[int]) -> int:
     # Write your solution here
@@ -1393,12 +1213,6 @@ You must implement a solution with a linear runtime complexity and use only cons
             { input: 'n = 5', output: '[0,1,1,2,1,2]', explanation: '' },
         ],
         constraints: ['0 <= n <= 10^5'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: [0, 1, 1] },
-            { input: { n: 5 }, expectedOutput: [0, 1, 1, 2, 1, 2] },
-            { input: { n: 0 }, expectedOutput: [0] },
-            { input: { n: 8 }, expectedOutput: [0, 1, 1, 2, 1, 2, 2, 3, 1], isHidden: true },
-        ],
         starterCode: {
             python: `def count_bits(n: int) -> list[int]:
     # Write your solution here
@@ -1426,12 +1240,6 @@ You must implement a solution with a linear runtime complexity and use only cons
             { input: 'n = 4294967293 (11111111111111111111111111111101)', output: '3221225471 (10111111111111111111111111111111)', explanation: '' },
         ],
         constraints: ['0 <= n <= 2^32 - 1'],
-        testCases: [
-            { input: { n: 43261596 }, expectedOutput: 964176192 },
-            { input: { n: 4294967293 }, expectedOutput: 3221225471 },
-            { input: { n: 0 }, expectedOutput: 0 },
-            { input: { n: 1 }, expectedOutput: 2147483648, isHidden: true },
-        ],
         starterCode: {
             python: `def reverse_bits(n: int) -> int:
     # Write your solution here
@@ -1459,12 +1267,6 @@ You must implement a solution with a linear runtime complexity and use only cons
             { input: 'a = 2, b = 3', output: '5', explanation: '' },
         ],
         constraints: ['-1000 <= a, b <= 1000'],
-        testCases: [
-            { input: { a: 1, b: 2 }, expectedOutput: 3 },
-            { input: { a: 2, b: 3 }, expectedOutput: 5 },
-            { input: { a: -5, b: 7 }, expectedOutput: 2 },
-            { input: { a: -10, b: -20 }, expectedOutput: -30, isHidden: true },
-        ],
         starterCode: {
             python: `def get_sum(a: int, b: int) -> int:
     # Write your solution here
@@ -1494,12 +1296,6 @@ You must implement a solution with a linear runtime complexity and use only cons
             { input: 'nums = [1,2,3,4]', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-10^9 <= nums[i] <= 10^9'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 1] }, expectedOutput: true },
-            { input: { nums: [1, 2, 3, 4] }, expectedOutput: false },
-            { input: { nums: [1, 1, 1, 3, 3, 4, 3, 2, 4, 2] }, expectedOutput: true },
-            { input: { nums: [7] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def contains_duplicate(nums: list[int]) -> bool:
     # Write your solution here
@@ -1529,12 +1325,6 @@ You must write an algorithm that runs in \`O(n)\` time.`,
             { input: 'nums = [0,3,7,2,5,8,4,6,0,1]', output: '9', explanation: '' },
         ],
         constraints: ['0 <= nums.length <= 10^5', '-10^9 <= nums[i] <= 10^9'],
-        testCases: [
-            { input: { nums: [100, 4, 200, 1, 3, 2] }, expectedOutput: 4 },
-            { input: { nums: [0, 3, 7, 2, 5, 8, 4, 6, 0, 1] }, expectedOutput: 9 },
-            { input: { nums: [] }, expectedOutput: 0 },
-            { input: { nums: [1, 2, 0, 1] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def longest_consecutive(nums: list[int]) -> int:
     # Write your solution here
@@ -1563,11 +1353,6 @@ You must write an algorithm that runs in \`O(n)\` time.`,
             { input: 'nums1 = [1,2], nums2 = [-2,-1], nums3 = [-1,2], nums4 = [0,2]', output: '2', explanation: '' },
         ],
         constraints: ['n == nums1.length == nums2.length == nums3.length == nums4.length', '1 <= n <= 200', '-2^28 <= nums1[i], nums2[i], nums3[i], nums4[i] <= 2^28'],
-        testCases: [
-            { input: { nums1: [1, 2], nums2: [-2, -1], nums3: [-1, 2], nums4: [0, 2] }, expectedOutput: 2 },
-            { input: { nums1: [0], nums2: [0], nums3: [0], nums4: [0] }, expectedOutput: 1 },
-            { input: { nums1: [0, 0], nums2: [0, 0], nums3: [0, 0], nums4: [0, 0] }, expectedOutput: 16, isHidden: true },
-        ],
         starterCode: {
             python: `def four_sum_count(nums1: list[int], nums2: list[int], nums3: list[int], nums4: list[int]) -> int:
     # Write your solution here
@@ -1595,12 +1380,6 @@ You must write an algorithm that runs in \`O(n)\` time.`,
             { input: 'nums = [1,2,3], k = 3', output: '2', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 2 * 10^4', '-1000 <= nums[i] <= 1000', '-10^7 <= k <= 10^7'],
-        testCases: [
-            { input: { nums: [1, 1, 1], k: 2 }, expectedOutput: 2 },
-            { input: { nums: [1, 2, 3], k: 3 }, expectedOutput: 2 },
-            { input: { nums: [1], k: 0 }, expectedOutput: 0 },
-            { input: { nums: [1, -1, 0], k: 0 }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def subarray_sum(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -1631,12 +1410,6 @@ You must write an algorithm that runs in \`O(n)\` time.`,
             { input: 's = "abc"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 10^5', 's consists of lowercase English letters.'],
-        testCases: [
-            { input: { s: 'aba' }, expectedOutput: true },
-            { input: { s: 'abca' }, expectedOutput: true },
-            { input: { s: 'abc' }, expectedOutput: false },
-            { input: { s: 'deeee' }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def valid_palindrome(s: str) -> bool:
     # Write your solution here
@@ -1666,12 +1439,6 @@ Find two lines that together with the x-axis form a container that contains the 
             { input: 'height = [1,1]', output: '1', explanation: '' },
         ],
         constraints: ['n == height.length', '2 <= n <= 10^5', '0 <= height[i] <= 10^4'],
-        testCases: [
-            { input: { height: [1, 8, 6, 2, 5, 4, 8, 3, 7] }, expectedOutput: 49 },
-            { input: { height: [1, 1] }, expectedOutput: 1 },
-            { input: { height: [4, 3, 2, 1, 4] }, expectedOutput: 16 },
-            { input: { height: [1, 2, 1] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def max_area(height: list[int]) -> int:
     # Write your solution here
@@ -1699,12 +1466,6 @@ Find two lines that together with the x-axis form a container that contains the 
             { input: 'nums = [2,0,1]', output: '[0,1,2]', explanation: '' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 300', 'nums[i] is 0, 1, or 2.'],
-        testCases: [
-            { input: { nums: [2, 0, 2, 1, 1, 0] }, expectedOutput: [0, 0, 1, 1, 2, 2] },
-            { input: { nums: [2, 0, 1] }, expectedOutput: [0, 1, 2] },
-            { input: { nums: [0] }, expectedOutput: [0] },
-            { input: { nums: [1, 2, 0, 2, 1, 0] }, expectedOutput: [0, 0, 1, 1, 2, 2], isHidden: true },
-        ],
         starterCode: {
             python: `def sort_colors(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -1732,12 +1493,6 @@ Find two lines that together with the x-axis form a container that contains the 
             { input: 'nums = [0,0,1,1,1,1,2,3,3]', output: '[0,0,1,1,2,3,3]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 3 * 10^4', '-10^4 <= nums[i] <= 10^4', 'nums is sorted in non-decreasing order.'],
-        testCases: [
-            { input: { nums: [1, 1, 1, 2, 2, 3] }, expectedOutput: [1, 1, 2, 2, 3] },
-            { input: { nums: [0, 0, 1, 1, 1, 1, 2, 3, 3] }, expectedOutput: [0, 0, 1, 1, 2, 3, 3] },
-            { input: { nums: [1, 1] }, expectedOutput: [1, 1] },
-            { input: { nums: [1, 1, 1, 1] }, expectedOutput: [1, 1], isHidden: true },
-        ],
         starterCode: {
             python: `def remove_duplicates(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -1773,12 +1528,6 @@ At the end of the game, there is at most one stone left. Return the weight of th
             { input: 'stones = [1]', output: '1', explanation: '' },
         ],
         constraints: ['1 <= stones.length <= 30', '1 <= stones[i] <= 1000'],
-        testCases: [
-            { input: { stones: [2, 7, 4, 1, 8, 1] }, expectedOutput: 1 },
-            { input: { stones: [1] }, expectedOutput: 1 },
-            { input: { stones: [1, 3] }, expectedOutput: 2 },
-            { input: { stones: [2, 2] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def last_stone_weight(stones: list[int]) -> int:
     # Write your solution here
@@ -1808,12 +1557,6 @@ Note that it is the \`kth\` largest element in sorted order, not the \`kth\` dis
             { input: 'nums = [3,2,3,1,2,4,5,5,6], k = 4', output: '4', explanation: '' },
         ],
         constraints: ['1 <= k <= nums.length <= 10^5', '-10^4 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { nums: [3, 2, 1, 5, 6, 4], k: 2 }, expectedOutput: 5 },
-            { input: { nums: [3, 2, 3, 1, 2, 4, 5, 5, 6], k: 4 }, expectedOutput: 4 },
-            { input: { nums: [1], k: 1 }, expectedOutput: 1 },
-            { input: { nums: [7, 6, 5, 4, 3, 2, 1], k: 5 }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def find_kth_largest(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -1842,11 +1585,6 @@ Note that it is the \`kth\` smallest element in sorted order, not the \`kth\` di
             { input: 'matrix = [[1,5,9],[10,11,13],[12,13,15]], k = 8', output: '13', explanation: '' },
         ],
         constraints: ['n == matrix.length == matrix[i].length', '1 <= n <= 300', '-10^9 <= matrix[i][j] <= 10^9', 'All the rows and columns of matrix are guaranteed to be sorted in non-decreasing order.', '1 <= k <= n^2'],
-        testCases: [
-            { input: { matrix: [[1, 5, 9], [10, 11, 13], [12, 13, 15]], k: 8 }, expectedOutput: 13 },
-            { input: { matrix: [[-5]], k: 1 }, expectedOutput: -5 },
-            { input: { matrix: [[1, 2], [1, 3]], k: 2 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def kth_smallest(matrix: list[list[int]], k: int) -> int:
     # Write your solution here
@@ -1874,11 +1612,6 @@ Note that it is the \`kth\` smallest element in sorted order, not the \`kth\` di
             { input: 'intervals = [[7,10],[2,4]]', output: '1', explanation: '' },
         ],
         constraints: ['1 <= intervals.length <= 10^4', '0 <= starti < endi <= 10^6'],
-        testCases: [
-            { input: { intervals: [[0, 30], [5, 10], [15, 20]] }, expectedOutput: 2 },
-            { input: { intervals: [[7, 10], [2, 4]] }, expectedOutput: 1 },
-            { input: { intervals: [[1, 5], [8, 9], [8, 9]] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def min_meeting_rooms(intervals: list[list[int]]) -> int:
     # Write your solution here
@@ -1910,12 +1643,6 @@ In other words, return \`true\` if one of \`s1\`'s permutations is the substring
             { input: 's1 = "ab", s2 = "eidboaoo"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s1.length, s2.length <= 10^4', 's1 and s2 consist of lowercase English letters.'],
-        testCases: [
-            { input: { s1: 'ab', s2: 'eidbaooo' }, expectedOutput: true },
-            { input: { s1: 'ab', s2: 'eidboaoo' }, expectedOutput: false },
-            { input: { s1: 'adc', s2: 'dcda' }, expectedOutput: true },
-            { input: { s1: 'hello', s2: 'ooolleoooleh' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def check_inclusion(s1: str, s2: str) -> bool:
     # Write your solution here
@@ -1943,12 +1670,6 @@ In other words, return \`true\` if one of \`s1\`'s permutations is the substring
             { input: 'target = 11, nums = [1,1,1,1,1,1,1,1]', output: '0', explanation: '' },
         ],
         constraints: ['1 <= target <= 10^9', '1 <= nums.length <= 10^5', '1 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { target: 7, nums: [2, 3, 1, 2, 4, 3] }, expectedOutput: 2 },
-            { input: { target: 4, nums: [1, 4, 4] }, expectedOutput: 1 },
-            { input: { target: 11, nums: [1, 1, 1, 1, 1, 1, 1, 1] }, expectedOutput: 0 },
-            { input: { target: 15, nums: [1, 2, 3, 4, 5] }, expectedOutput: 5, isHidden: true },
-        ],
         starterCode: {
             python: `def min_sub_array_len(target: int, nums: list[int]) -> int:
     # Write your solution here
@@ -1978,12 +1699,6 @@ Return the length of the longest substring containing the same letter you can ge
             { input: 's = "AABABBA", k = 1', output: '4', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 10^5', 's consists of only uppercase English letters.', '0 <= k <= s.length'],
-        testCases: [
-            { input: { s: 'ABAB', k: 2 }, expectedOutput: 4 },
-            { input: { s: 'AABABBA', k: 1 }, expectedOutput: 4 },
-            { input: { s: 'ABBB', k: 2 }, expectedOutput: 4 },
-            { input: { s: 'AAAA', k: 0 }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def character_replacement(s: str, k: int) -> int:
     # Write your solution here
@@ -2013,12 +1728,6 @@ Return the max sliding window.`,
             { input: 'nums = [1], k = 1', output: '[1]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-10^4 <= nums[i] <= 10^4', '1 <= k <= nums.length'],
-        testCases: [
-            { input: { nums: [1, 3, -1, -3, 5, 3, 6, 7], k: 3 }, expectedOutput: [3, 3, 5, 5, 6, 7] },
-            { input: { nums: [1], k: 1 }, expectedOutput: [1] },
-            { input: { nums: [9, 11], k: 2 }, expectedOutput: [11] },
-            { input: { nums: [4, -2], k: 2 }, expectedOutput: [4], isHidden: true },
-        ],
         starterCode: {
             python: `def max_sliding_window(nums: list[int], k: int) -> list[int]:
     # Write your solution here
@@ -2051,11 +1760,6 @@ Return the modified image after performing the flood fill.`,
             { input: 'image = [[1,1,1],[1,1,0],[1,0,1]], sr = 1, sc = 1, color = 2', output: '[[2,2,2],[2,2,0],[2,0,1]]', explanation: 'All pixels connected to the starting pixel with the same color as the starting pixel are colored with the new color.' },
         ],
         constraints: ['m == image.length', 'n == image[i].length', '1 <= m, n <= 50', '0 <= image[i][j], color < 2^16', '0 <= sr < m', '0 <= sc < n'],
-        testCases: [
-            { input: { image: [[1, 1, 1], [1, 1, 0], [1, 0, 1]], sr: 1, sc: 1, color: 2 }, expectedOutput: [[2, 2, 2], [2, 2, 0], [2, 0, 1]] },
-            { input: { image: [[0, 0, 0], [0, 0, 0]], sr: 0, sc: 0, color: 0 }, expectedOutput: [[0, 0, 0], [0, 0, 0]] },
-            { input: { image: [[1]], sr: 0, sc: 0, color: 1 }, expectedOutput: [[1]], isHidden: true },
-        ],
         starterCode: {
             python: `def flood_fill(image: list[list[int]], sr: int, sc: int, color: int) -> list[list[int]]:
     # Write your solution here
@@ -2082,11 +1786,6 @@ Return the modified image after performing the flood fill.`,
             { input: 'matrix = [[1,2,3],[4,5,6],[7,8,9]]', output: '[[7,4,1],[8,5,2],[9,6,3]]', explanation: '' },
         ],
         constraints: ['n == matrix.length == matrix[i].length', '1 <= n <= 20', '-1000 <= matrix[i][j] <= 1000'],
-        testCases: [
-            { input: { matrix: [[1, 2, 3], [4, 5, 6], [7, 8, 9]] }, expectedOutput: [[7, 4, 1], [8, 5, 2], [9, 6, 3]] },
-            { input: { matrix: [[5, 1, 9, 11], [2, 4, 8, 10], [13, 3, 6, 7], [15, 14, 12, 16]] }, expectedOutput: [[15, 13, 2, 5], [14, 3, 4, 1], [12, 6, 8, 9], [16, 7, 10, 11]] },
-            { input: { matrix: [[1]] }, expectedOutput: [[1]], isHidden: true },
-        ],
         starterCode: {
             python: `def rotate(matrix: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -2113,11 +1812,6 @@ Return the modified image after performing the flood fill.`,
             { input: 'matrix = [[1,2,3],[4,5,6],[7,8,9]]', output: '[1,2,3,6,9,8,7,4,5]', explanation: '' },
         ],
         constraints: ['m == matrix.length', 'n == matrix[i].length', '1 <= m, n <= 10', '-100 <= matrix[i][j] <= 100'],
-        testCases: [
-            { input: { matrix: [[1, 2, 3], [4, 5, 6], [7, 8, 9]] }, expectedOutput: [1, 2, 3, 6, 9, 8, 7, 4, 5] },
-            { input: { matrix: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]] }, expectedOutput: [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7] },
-            { input: { matrix: [[1]] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def spiral_order(matrix: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -2144,11 +1838,6 @@ Return the modified image after performing the flood fill.`,
             { input: 'matrix = [[1,1,1],[1,0,1],[1,1,1]]', output: '[[1,0,1],[0,0,0],[1,0,1]]', explanation: '' },
         ],
         constraints: ['m == matrix.length', 'n == matrix[0].length', '1 <= m, n <= 200', '-2^31 <= matrix[i][j] <= 2^31 - 1'],
-        testCases: [
-            { input: { matrix: [[1, 1, 1], [1, 0, 1], [1, 1, 1]] }, expectedOutput: [[1, 0, 1], [0, 0, 0], [1, 0, 1]] },
-            { input: { matrix: [[0, 1, 2, 0], [3, 4, 5, 2], [1, 3, 1, 5]] }, expectedOutput: [[0, 0, 0, 0], [0, 4, 5, 0], [0, 3, 1, 0]] },
-            { input: { matrix: [[1]] }, expectedOutput: [[1]], isHidden: true },
-        ],
         starterCode: {
             python: `def set_zeroes(matrix: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -2177,12 +1866,6 @@ Return the modified image after performing the flood fill.`,
             { input: 'nums1 = [1,2,3], nums2 = [2,5,6]', output: '[1,2,2,3,5,6]', explanation: '' },
         ],
         constraints: ['0 <= nums1.length, nums2.length <= 200', '-10^9 <= nums1[i], nums2[i] <= 10^9'],
-        testCases: [
-            { input: { nums1: [1, 2, 3], nums2: [2, 5, 6] }, expectedOutput: [1, 2, 2, 3, 5, 6] },
-            { input: { nums1: [], nums2: [1] }, expectedOutput: [1] },
-            { input: { nums1: [1], nums2: [] }, expectedOutput: [1] },
-            { input: { nums1: [4, 5, 6], nums2: [1, 2, 3] }, expectedOutput: [1, 2, 3, 4, 5, 6], isHidden: true },
-        ],
         starterCode: {
             python: `def merge_sorted_array(nums1: list[int], nums2: list[int]) -> list[int]:
     # Write your solution here
@@ -2210,12 +1893,6 @@ Return the modified image after performing the flood fill.`,
             { input: 'nums = [5,1,1,2,0,0]', output: '[0,0,1,1,2,5]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 5 * 10^4', '-5 * 10^4 <= nums[i] <= 5 * 10^4'],
-        testCases: [
-            { input: { nums: [5, 2, 3, 1] }, expectedOutput: [1, 2, 3, 5] },
-            { input: { nums: [5, 1, 1, 2, 0, 0] }, expectedOutput: [0, 0, 1, 1, 2, 5] },
-            { input: { nums: [1] }, expectedOutput: [1] },
-            { input: { nums: [3, 3, 3, 1] }, expectedOutput: [1, 3, 3, 3], isHidden: true },
-        ],
         starterCode: {
             python: `def sort_array(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -2245,12 +1922,6 @@ The h-index is defined as the maximum value of \`h\` such that the given researc
             { input: 'citations = [1,3,1]', output: '1', explanation: '' },
         ],
         constraints: ['n == citations.length', '1 <= n <= 5000', '0 <= citations[i] <= 1000'],
-        testCases: [
-            { input: { citations: [3, 0, 6, 1, 5] }, expectedOutput: 3 },
-            { input: { citations: [1, 3, 1] }, expectedOutput: 1 },
-            { input: { citations: [0, 0, 0] }, expectedOutput: 0 },
-            { input: { citations: [10, 8, 5, 4, 3] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def h_index(citations: list[int]) -> int:
     # Write your solution here
@@ -2278,12 +1949,6 @@ The h-index is defined as the maximum value of \`h\` such that the given researc
             { input: 'nums = [3,30,34,5,9]', output: '"9534330"', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 100', '0 <= nums[i] <= 10^9'],
-        testCases: [
-            { input: { nums: [10, 2] }, expectedOutput: '210' },
-            { input: { nums: [3, 30, 34, 5, 9] }, expectedOutput: '9534330' },
-            { input: { nums: [0, 0] }, expectedOutput: '0' },
-            { input: { nums: [1] }, expectedOutput: '1', isHidden: true },
-        ],
         starterCode: {
             python: `def largest_number(nums: list[int]) -> str:
     # Write your solution here
@@ -2319,11 +1984,6 @@ Return the total number of provinces.`,
             { input: 'isConnected = [[1,0,0],[0,1,0],[0,0,1]]', output: '3', explanation: '' },
         ],
         constraints: ['1 <= n <= 200', 'n == isConnected.length == isConnected[i].length', 'isConnected[i][j] is 1 or 0.', 'isConnected[i][i] == 1', 'isConnected[i][j] == isConnected[j][i]'],
-        testCases: [
-            { input: { isConnected: [[1, 1, 0], [1, 1, 0], [0, 0, 1]] }, expectedOutput: 2 },
-            { input: { isConnected: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }, expectedOutput: 3 },
-            { input: { isConnected: [[1, 1, 1], [1, 1, 1], [1, 1, 1]] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def find_circle_num(isConnected: list[list[int]]) -> int:
     # Write your solution here
@@ -2353,11 +2013,6 @@ Return the number of connected components in the graph.`,
             { input: 'n = 5, edges = [[0,1],[1,2],[2,3],[3,4]]', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 2000', '1 <= edges.length <= 5000', 'edges[i].length == 2', '0 <= ai, bi < n', 'ai != bi', 'There are no repeated edges.'],
-        testCases: [
-            { input: { n: 5, edges: [[0, 1], [1, 2], [3, 4]] }, expectedOutput: 2 },
-            { input: { n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 4]] }, expectedOutput: 1 },
-            { input: { n: 4, edges: [] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def count_components(n: int, edges: list[list[int]]) -> int:
     # Write your solution here
@@ -2389,11 +2044,6 @@ Return an edge that can be removed so that the resulting graph is a tree of \`n\
             { input: 'edges = [[1,2],[2,3],[3,4],[1,4],[1,5]]', output: '[1,4]', explanation: '' },
         ],
         constraints: ['n == edges.length', '3 <= n <= 1000', 'edges[i].length == 2', '1 <= ai < bi <= edges.length', 'ai != bi', 'There are no repeated edges.', 'The given graph is connected.'],
-        testCases: [
-            { input: { edges: [[1, 2], [1, 3], [2, 3]] }, expectedOutput: [2, 3] },
-            { input: { edges: [[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]] }, expectedOutput: [1, 4] },
-            { input: { edges: [[1, 2], [2, 3], [1, 3]] }, expectedOutput: [1, 3], isHidden: true },
-        ],
         starterCode: {
             python: `def find_redundant_connection(edges: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -2423,12 +2073,6 @@ Return \`true\` if the edges of the given graph make up a valid tree, and \`fals
             { input: 'n = 5, edges = [[0,1],[1,2],[2,3],[1,3],[1,4]]', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= n <= 2000', '0 <= edges.length <= 5000', 'edges[i].length == 2', '0 <= ai, bi < n', 'ai != bi', 'There are no self-loops or repeated edges.'],
-        testCases: [
-            { input: { n: 5, edges: [[0, 1], [0, 2], [0, 3], [1, 4]] }, expectedOutput: true },
-            { input: { n: 5, edges: [[0, 1], [1, 2], [2, 3], [1, 3], [1, 4]] }, expectedOutput: false },
-            { input: { n: 1, edges: [] }, expectedOutput: true },
-            { input: { n: 4, edges: [[0, 1], [2, 3]] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def valid_tree(n: int, edges: list[list[int]]) -> bool:
     # Write your solution here
@@ -2460,11 +2104,6 @@ Return \`true\` if you can finish all courses. Otherwise, return \`false\`.`,
             { input: 'numCourses = 2, prerequisites = [[1,0],[0,1]]', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= numCourses <= 2000', '0 <= prerequisites.length <= 5000', 'prerequisites[i].length == 2', '0 <= ai, bi < numCourses', 'All the pairs prerequisites[i] are unique.'],
-        testCases: [
-            { input: { numCourses: 2, prerequisites: [[1, 0]] }, expectedOutput: true },
-            { input: { numCourses: 2, prerequisites: [[1, 0], [0, 1]] }, expectedOutput: false },
-            { input: { numCourses: 5, prerequisites: [[1, 0], [2, 1], [3, 2], [4, 3]] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def can_finish(numCourses: int, prerequisites: list[list[int]]) -> bool:
     # Write your solution here
@@ -2494,12 +2133,6 @@ Return the ordering of courses you should take to finish all courses. If there a
             { input: 'numCourses = 4, prerequisites = [[1,0],[2,0],[3,1],[3,2]]', output: '[0,1,2,3]', explanation: 'Among valid orderings, this is the lexicographically smallest.' },
         ],
         constraints: ['1 <= numCourses <= 2000', '0 <= prerequisites.length <= numCourses * (numCourses - 1)', 'prerequisites[i].length == 2', '0 <= ai, bi < numCourses', 'ai != bi', 'All the pairs [ai, bi] are distinct.'],
-        testCases: [
-            { input: { numCourses: 2, prerequisites: [[1, 0]] }, expectedOutput: [0, 1] },
-            { input: { numCourses: 4, prerequisites: [[1, 0], [2, 0], [3, 1], [3, 2]] }, expectedOutput: [0, 1, 2, 3] },
-            { input: { numCourses: 1, prerequisites: [] }, expectedOutput: [0] },
-            { input: { numCourses: 2, prerequisites: [[1, 0], [0, 1]] }, expectedOutput: [], isHidden: true },
-        ],
         starterCode: {
             python: `def find_order(numCourses: int, prerequisites: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -2529,12 +2162,6 @@ Return a list of all MHTs' root labels, sorted in ascending order.`,
             { input: 'n = 6, edges = [[3,0],[3,1],[3,2],[3,4],[5,4]]', output: '[3,4]', explanation: '' },
         ],
         constraints: ['1 <= n <= 2 * 10^4', 'edges.length == n - 1', '0 <= ai, bi < n', 'ai != bi', 'All the pairs (ai, bi) are distinct.', 'The given input is guaranteed to be a tree and there will be no repeated edges.'],
-        testCases: [
-            { input: { n: 4, edges: [[1, 0], [1, 2], [1, 3]] }, expectedOutput: [1] },
-            { input: { n: 6, edges: [[3, 0], [3, 1], [3, 2], [3, 4], [5, 4]] }, expectedOutput: [3, 4] },
-            { input: { n: 1, edges: [] }, expectedOutput: [0] },
-            { input: { n: 2, edges: [[0, 1]] }, expectedOutput: [0, 1], isHidden: true },
-        ],
         starterCode: {
             python: `def find_min_height_trees(n: int, edges: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -2565,11 +2192,6 @@ Return an array containing all the safe nodes of the graph, sorted in ascending 
             { input: 'graph = [[1,2],[2,3],[5],[0],[5],[],[]]', output: '[2,4,5,6]', explanation: '' },
         ],
         constraints: ['n == graph.length', '1 <= n <= 10^4', '0 <= graph[i].length <= n', '0 <= graph[i][j] <= n - 1', 'graph[i] is sorted in a strictly increasing order.', 'The graph may contain self-loops.'],
-        testCases: [
-            { input: { graph: [[1, 2], [2, 3], [5], [0], [5], [], []] }, expectedOutput: [2, 4, 5, 6] },
-            { input: { graph: [[1, 2, 3, 4], [1, 2], [3, 4], [0, 4], []] }, expectedOutput: [4] },
-            { input: { graph: [[]] }, expectedOutput: [0], isHidden: true },
-        ],
         starterCode: {
             python: `def eventual_safe_nodes(graph: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -2603,12 +2225,6 @@ Return \`true\` if the robot returns to the origin after it finishes all of its 
             { input: 'moves = "LL"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= moves.length <= 2 * 10^4', "moves only contains the characters 'U', 'D', 'L' and 'R'."],
-        testCases: [
-            { input: { moves: 'UD' }, expectedOutput: true },
-            { input: { moves: 'LL' }, expectedOutput: false },
-            { input: { moves: 'UDLR' }, expectedOutput: true },
-            { input: { moves: 'RRDD' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def judge_circle(moves: str) -> bool:
     # Write your solution here
@@ -2643,11 +2259,6 @@ Neighbors are the eight cells horizontally, vertically, or diagonally adjacent.`
             { input: 'board = [[0,1,0],[0,0,1],[1,1,1],[0,0,0]]', output: '[[0,0,0],[1,0,1],[0,1,1],[0,1,0]]', explanation: '' },
         ],
         constraints: ['m == board.length', 'n == board[i].length', '1 <= m, n <= 25', 'board[i][j] is 0 or 1.'],
-        testCases: [
-            { input: { board: [[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]] }, expectedOutput: [[0, 0, 0], [1, 0, 1], [0, 1, 1], [0, 1, 0]] },
-            { input: { board: [[1, 1], [1, 0]] }, expectedOutput: [[1, 1], [1, 1]] },
-            { input: { board: [[0, 0], [0, 0]] }, expectedOutput: [[0, 0], [0, 0]], isHidden: true },
-        ],
         starterCode: {
             python: `def game_of_life(board: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -2676,12 +2287,6 @@ Neighbors are the eight cells horizontally, vertically, or diagonally adjacent.`
             { input: 's = "A", numRows = 1', output: '"A"', explanation: '' },
         ],
         constraints: ["1 <= s.length <= 1000", 's consists of English letters, commas, and periods.', '1 <= numRows <= 1000'],
-        testCases: [
-            { input: { s: 'PAYPALISHIRING', numRows: 3 }, expectedOutput: 'PAHNAPLSIIGYIR' },
-            { input: { s: 'PAYPALISHIRING', numRows: 4 }, expectedOutput: 'PINALSIGYAHRPI' },
-            { input: { s: 'A', numRows: 1 }, expectedOutput: 'A' },
-            { input: { s: 'AB', numRows: 1 }, expectedOutput: 'AB', isHidden: true },
-        ],
         starterCode: {
             python: `def convert(s: str, numRows: int) -> str:
     # Write your solution here
@@ -2709,11 +2314,6 @@ Neighbors are the eight cells horizontally, vertically, or diagonally adjacent.`
             { input: 'n = 1', output: '[[1]]', explanation: '' },
         ],
         constraints: ['1 <= n <= 20'],
-        testCases: [
-            { input: { n: 3 }, expectedOutput: [[1, 2, 3], [8, 9, 4], [7, 6, 5]] },
-            { input: { n: 1 }, expectedOutput: [[1]] },
-            { input: { n: 2 }, expectedOutput: [[1, 2], [4, 3]], isHidden: true },
-        ],
         starterCode: {
             python: `def generate_matrix(n: int) -> list[list[int]]:
     # Write your solution here
@@ -2745,12 +2345,6 @@ The majority element is the element that appears more than \`⌊n / 2⌋\` times
             { input: 'nums = [2,2,1,1,1,2,2]', output: '2', explanation: '' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 5 * 10^4', '-10^9 <= nums[i] <= 10^9'],
-        testCases: [
-            { input: { nums: [3, 2, 3] }, expectedOutput: 3 },
-            { input: { nums: [2, 2, 1, 1, 1, 2, 2] }, expectedOutput: 2 },
-            { input: { nums: [1] }, expectedOutput: 1 },
-            { input: { nums: [6, 5, 5] }, expectedOutput: 5, isHidden: true },
-        ],
         starterCode: {
             python: `def majority_element(nums: list[int]) -> int:
     # Write your solution here
@@ -2780,12 +2374,6 @@ A pair \`(i, j)\` is called good if \`nums[i] == nums[j]\` and \`i < j\`.`,
             { input: 'nums = [1,1,1,1]', output: '6', explanation: 'Each pair in the array is good.' },
         ],
         constraints: ['1 <= nums.length <= 100', '1 <= nums[i] <= 100'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 1, 1, 3] }, expectedOutput: 4 },
-            { input: { nums: [1, 1, 1, 1] }, expectedOutput: 6 },
-            { input: { nums: [1, 2, 3] }, expectedOutput: 0 },
-            { input: { nums: [1, 2, 1, 1, 2] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def num_identical_pairs(nums: list[int]) -> int:
     # Write your solution here
@@ -2813,11 +2401,6 @@ A pair \`(i, j)\` is called good if \`nums[i] == nums[j]\` and \`i < j\`.`,
             { input: 'nums = [0,1,0,1,0,1,99]', output: '99', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 3 * 10^4', '-2^31 <= nums[i] <= 2^31 - 1', 'Each element in nums appears exactly three times except for one element which appears once.'],
-        testCases: [
-            { input: { nums: [2, 2, 3, 2] }, expectedOutput: 3 },
-            { input: { nums: [0, 1, 0, 1, 0, 1, 99] }, expectedOutput: 99 },
-            { input: { nums: [30000, 500, 100, 30000, 100, 30000, 100] }, expectedOutput: 500, isHidden: true },
-        ],
         starterCode: {
             python: `def single_number_ii(nums: list[int]) -> int:
     # Write your solution here
@@ -2845,12 +2428,6 @@ A pair \`(i, j)\` is called good if \`nums[i] == nums[j]\` and \`i < j\`.`,
             { input: 'nums = [1,1]', output: '[2]', explanation: '' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 10^5', '1 <= nums[i] <= n'],
-        testCases: [
-            { input: { nums: [4, 3, 2, 7, 8, 2, 3, 1] }, expectedOutput: [5, 6] },
-            { input: { nums: [1, 1] }, expectedOutput: [2] },
-            { input: { nums: [1, 2, 3] }, expectedOutput: [] },
-            { input: { nums: [2, 2] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def find_disappeared_numbers(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -2882,11 +2459,6 @@ We will send a signal from a given node \`k\`. Return the minimum time it takes 
             { input: 'times = [[1,2,1]], n = 2, k = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= k <= n <= 100', '1 <= times.length <= 6000', 'times[i].length == 3', '1 <= ui, vi <= n', 'ui != vi', '0 <= wi <= 100', 'All the pairs (ui, vi) are unique.'],
-        testCases: [
-            { input: { times: [[2, 1, 1], [2, 3, 1], [3, 4, 1]], n: 4, k: 2 }, expectedOutput: 2 },
-            { input: { times: [[1, 2, 1]], n: 2, k: 1 }, expectedOutput: 1 },
-            { input: { times: [[1, 2, 1]], n: 2, k: 2 }, expectedOutput: -1, isHidden: true },
-        ],
         starterCode: {
             python: `def network_delay_time(times: list[list[int]], n: int, k: int) -> int:
     # Write your solution here
@@ -2916,11 +2488,6 @@ You are also given three integers \`src\`, \`dst\`, and \`k\`, return the cheape
             { input: 'n = 3, flights = [[0,1,100],[1,2,100],[0,2,500]], src = 0, dst = 2, k = 1', output: '200', explanation: '' },
         ],
         constraints: ['1 <= n <= 100', '0 <= flights.length <= (n * (n - 1) / 2)', 'flights[i].length == 3', '0 <= fromi, toi < n', 'fromi != toi', '1 <= pricei <= 10^4', '0 <= src, dst, k < n', 'src != dst'],
-        testCases: [
-            { input: { n: 4, flights: [[0, 1, 100], [1, 2, 100], [2, 0, 100], [1, 3, 600], [2, 3, 200]], src: 0, dst: 3, k: 1 }, expectedOutput: 700 },
-            { input: { n: 3, flights: [[0, 1, 100], [1, 2, 100], [0, 2, 500]], src: 0, dst: 2, k: 1 }, expectedOutput: 200 },
-            { input: { n: 3, flights: [[0, 1, 100], [1, 2, 100], [0, 2, 500]], src: 0, dst: 2, k: 0 }, expectedOutput: 500, isHidden: true },
-        ],
         starterCode: {
             python: `def find_cheapest_price(n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:
     # Write your solution here
@@ -2952,11 +2519,6 @@ Return the minimum effort required to travel from the top-left cell to the botto
             { input: 'heights = [[1,2,3],[3,8,4],[5,3,5]]', output: '1', explanation: '' },
         ],
         constraints: ['rows == heights.length', 'columns == heights[i].length', '1 <= rows, columns <= 100', '1 <= heights[i][j] <= 10^6'],
-        testCases: [
-            { input: { heights: [[1, 2, 2], [3, 8, 2], [5, 3, 5]] }, expectedOutput: 2 },
-            { input: { heights: [[1, 2, 3], [3, 8, 4], [5, 3, 5]] }, expectedOutput: 1 },
-            { input: { heights: [[1, 2, 1, 1, 1], [1, 2, 1, 2, 1], [1, 2, 1, 2, 1], [1, 2, 1, 2, 1], [1, 1, 1, 2, 1]] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def minimum_effort_path(heights: list[list[int]]) -> int:
     # Write your solution here
@@ -2987,11 +2549,6 @@ Return the least time until you can reach the bottom right square \`(n-1, n-1)\`
             { input: 'grid = [[0,2],[1,3]]', output: '3', explanation: '' },
         ],
         constraints: ['n == grid.length', 'n == grid[i].length', '1 <= n <= 50', '0 <= grid[i][j] < n^2', 'Each value grid[i][j] is unique.'],
-        testCases: [
-            { input: { grid: [[0, 2], [1, 3]] }, expectedOutput: 3 },
-            { input: { grid: [[0, 1], [2, 3]] }, expectedOutput: 3 },
-            { input: { grid: [[3, 2], [0, 1]] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def swim_in_water(grid: list[list[int]]) -> int:
     # Write your solution here
@@ -3025,12 +2582,6 @@ Return \`true\` if \`n\` is a happy number, and \`false\` if not.`,
             { input: 'n = 2', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= n <= 2^31 - 1'],
-        testCases: [
-            { input: { n: 19 }, expectedOutput: true },
-            { input: { n: 2 }, expectedOutput: false },
-            { input: { n: 1 }, expectedOutput: true },
-            { input: { n: 7 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_happy(n: int) -> bool:
     # Write your solution here
@@ -3058,12 +2609,6 @@ Return \`true\` if \`n\` is a happy number, and \`false\` if not.`,
             { input: 'n = 0', output: '0', explanation: '' },
         ],
         constraints: ['0 <= n <= 5 * 10^6'],
-        testCases: [
-            { input: { n: 10 }, expectedOutput: 4 },
-            { input: { n: 0 }, expectedOutput: 0 },
-            { input: { n: 1 }, expectedOutput: 0 },
-            { input: { n: 100 }, expectedOutput: 25, isHidden: true },
-        ],
         starterCode: {
             python: `def count_primes(n: int) -> int:
     # Write your solution here
@@ -3093,11 +2638,6 @@ Given an integer \`n\`, return the \`nth\` ugly number.`,
             { input: 'n = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 1690'],
-        testCases: [
-            { input: { n: 10 }, expectedOutput: 12 },
-            { input: { n: 1 }, expectedOutput: 1 },
-            { input: { n: 15 }, expectedOutput: 24, isHidden: true },
-        ],
         starterCode: {
             python: `def nth_ugly_number(n: int) -> int:
     # Write your solution here
@@ -3126,12 +2666,6 @@ Given an integer \`n\`, return the \`nth\` ugly number.`,
             { input: 'num = 1234567', output: '"One Million Two Hundred Thirty Four Thousand Five Hundred Sixty Seven"', explanation: '' },
         ],
         constraints: ['0 <= num <= 2^31 - 1'],
-        testCases: [
-            { input: { num: 123 }, expectedOutput: 'One Hundred Twenty Three' },
-            { input: { num: 12345 }, expectedOutput: 'Twelve Thousand Three Hundred Forty Five' },
-            { input: { num: 1234567 }, expectedOutput: 'One Million Two Hundred Thirty Four Thousand Five Hundred Sixty Seven' },
-            { input: { num: 0 }, expectedOutput: 'Zero', isHidden: true },
-        ],
         starterCode: {
             python: `def number_to_words(num: int) -> str:
     # Write your solution here
@@ -3161,12 +2695,6 @@ Given an integer \`n\`, return the \`nth\` ugly number.`,
             { input: 'nums = [-1,0]', output: '[-1,0]', explanation: '' },
         ],
         constraints: ['2 <= nums.length <= 3 * 10^4', '-2^31 <= nums[i] <= 2^31 - 1', 'Each integer in nums will appear twice, only two integers will appear once.'],
-        testCases: [
-            { input: { nums: [1, 2, 1, 3, 2, 5] }, expectedOutput: [3, 5] },
-            { input: { nums: [-1, 0] }, expectedOutput: [-1, 0] },
-            { input: { nums: [0, 1] }, expectedOutput: [0, 1] },
-            { input: { nums: [4, 1, 4, 2] }, expectedOutput: [1, 2], isHidden: true },
-        ],
         starterCode: {
             python: `def single_number_iii(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -3194,12 +2722,6 @@ Given an integer \`n\`, return the \`nth\` ugly number.`,
             { input: 'nums = [1,2,3,4], k = 3', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= k <= nums.length <= 16', '1 <= nums[i] <= 10^4', 'The frequency of each element is in the range [1, 4].'],
-        testCases: [
-            { input: { nums: [4, 3, 2, 3, 5, 2, 1], k: 4 }, expectedOutput: true },
-            { input: { nums: [1, 2, 3, 4], k: 3 }, expectedOutput: false },
-            { input: { nums: [2, 2, 2, 2, 3, 4, 5], k: 4 }, expectedOutput: false },
-            { input: { nums: [1, 1, 1, 1, 2, 2, 2, 2], k: 4 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def can_partition_k_subsets(nums: list[int], k: int) -> bool:
     # Write your solution here
@@ -3229,11 +2751,6 @@ Return the length of the shortest path that visits every node. You may start and
             { input: 'graph = [[1],[0,2,4],[1,3,4],[2],[1,2]]', output: '4', explanation: 'One possible path is [0,1,4,2,3]' },
         ],
         constraints: ['n == graph.length', '1 <= n <= 12', '0 <= graph[i].length < n', 'graph[i] does not contain i.', 'If graph[a] contains b, then graph[b] contains a.', 'The input graph is always connected.'],
-        testCases: [
-            { input: { graph: [[1, 2, 3], [0], [0], [0]] }, expectedOutput: 4 },
-            { input: { graph: [[1], [0, 2, 4], [1, 3, 4], [2], [1, 2]] }, expectedOutput: 4 },
-            { input: { graph: [[1], [0]] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def shortest_path_length(graph: list[list[int]]) -> int:
     # Write your solution here
@@ -3263,11 +2780,6 @@ Rearrange the elements of \`nums2\` such that the resulting XOR sum is minimized
             { input: 'nums1 = [1,0,3], nums2 = [5,3,4]', output: '8', explanation: '' },
         ],
         constraints: ['n == nums1.length == nums2.length', '1 <= n <= 14', '0 <= nums1[i], nums2[i] <= 10^7'],
-        testCases: [
-            { input: { nums1: [1, 2], nums2: [2, 3] }, expectedOutput: 2 },
-            { input: { nums1: [1, 0, 3], nums2: [5, 3, 4] }, expectedOutput: 8 },
-            { input: { nums1: [0], nums2: [0] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def minimum_xor_sum(nums1: list[int], nums2: list[int]) -> int:
     # Write your solution here
@@ -3299,12 +2811,6 @@ Given \`n\`, calculate \`F(n)\`.`,
             { input: 'n = 4', output: '3', explanation: 'F(4) = F(3) + F(2) = 2 + 1 = 3.' },
         ],
         constraints: ['0 <= n <= 30'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: 1 },
-            { input: { n: 3 }, expectedOutput: 2 },
-            { input: { n: 4 }, expectedOutput: 3 },
-            { input: { n: 10 }, expectedOutput: 55, isHidden: true },
-        ],
         starterCode: {
             python: `def fib(n: int) -> int:
     # Write your solution here
@@ -3335,12 +2841,6 @@ An integer \`n\` is a power of four, if there exists an integer \`x\` such that 
             { input: 'n = 1', output: 'true', explanation: '' },
         ],
         constraints: ['-2^31 <= n <= 2^31 - 1'],
-        testCases: [
-            { input: { n: 16 }, expectedOutput: true },
-            { input: { n: 5 }, expectedOutput: false },
-            { input: { n: 1 }, expectedOutput: true },
-            { input: { n: 64 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_power_of_four(n: int) -> bool:
     # Write your solution here
@@ -3368,11 +2868,6 @@ An integer \`n\` is a power of four, if there exists an integer \`x\` such that 
             { input: 'n = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 19'],
-        testCases: [
-            { input: { n: 3 }, expectedOutput: 5 },
-            { input: { n: 1 }, expectedOutput: 1 },
-            { input: { n: 4 }, expectedOutput: 14, isHidden: true },
-        ],
         starterCode: {
             python: `def num_trees(n: int) -> int:
     # Write your solution here
@@ -3403,12 +2898,6 @@ Given two integers \`n\` and \`k\`, return the \`kth\` (1-indexed) symbol in the
             { input: 'n = 2, k = 2', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 30', '1 <= k <= 2^(n - 1)'],
-        testCases: [
-            { input: { n: 1, k: 1 }, expectedOutput: 0 },
-            { input: { n: 2, k: 1 }, expectedOutput: 0 },
-            { input: { n: 2, k: 2 }, expectedOutput: 1 },
-            { input: { n: 4, k: 5 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def kth_grammar(n: int, k: int) -> int:
     # Write your solution here
@@ -3438,11 +2927,6 @@ Given two integers \`n\` and \`k\`, return the \`kth\` (1-indexed) symbol in the
             { input: 'p1 = [0,0], p2 = [1,1], p3 = [1,0], p4 = [0,12]', output: 'false', explanation: '' },
         ],
         constraints: ['p1.length == p2.length == p3.length == p4.length == 2', '-10^4 <= xi, yi <= 10^4'],
-        testCases: [
-            { input: { p1: [0, 0], p2: [1, 1], p3: [1, 0], p4: [0, 1] }, expectedOutput: true },
-            { input: { p1: [0, 0], p2: [1, 1], p3: [1, 0], p4: [0, 12] }, expectedOutput: false },
-            { input: { p1: [0, 0], p2: [0, 0], p3: [0, 0], p4: [0, 0] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def valid_square(p1: list[int], p2: list[int], p3: list[int], p4: list[int]) -> bool:
     # Write your solution here
@@ -3470,11 +2954,6 @@ Given two integers \`n\` and \`k\`, return the \`kth\` (1-indexed) symbol in the
             { input: 'points = [[1,1],[3,2],[5,3],[4,1],[2,3],[1,4]]', output: '4', explanation: '' },
         ],
         constraints: ['1 <= points.length <= 300', 'points[i].length == 2', '-10^4 <= xi, yi <= 10^4', 'All the points are unique.'],
-        testCases: [
-            { input: { points: [[1, 1], [2, 2], [3, 3]] }, expectedOutput: 3 },
-            { input: { points: [[1, 1], [3, 2], [5, 3], [4, 1], [2, 3], [1, 4]] }, expectedOutput: 4 },
-            { input: { points: [[0, 0]] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def max_points(points: list[list[int]]) -> int:
     # Write your solution here
@@ -3504,11 +2983,6 @@ If there are ties in distance, break ties by smaller \`x\` first, then by smalle
             { input: 'points = [[3,3],[5,-1],[-2,4]], k = 2', output: '[[3,3],[-2,4]]', explanation: '' },
         ],
         constraints: ['1 <= k <= points.length <= 10^4', '-10^4 <= xi, yi <= 10^4'],
-        testCases: [
-            { input: { points: [[1, 3], [-2, 2]], k: 1 }, expectedOutput: [[-2, 2]] },
-            { input: { points: [[3, 3], [5, -1], [-2, 4]], k: 2 }, expectedOutput: [[3, 3], [-2, 4]] },
-            { input: { points: [[0, 1], [1, 0]], k: 2 }, expectedOutput: [[0, 1], [1, 0]], isHidden: true },
-        ],
         starterCode: {
             python: `def k_closest(points: list[list[int]], k: int) -> list[list[int]]:
     # Write your solution here
@@ -3536,11 +3010,6 @@ If there are ties in distance, break ties by smaller \`x\` first, then by smalle
             { input: 'points = [[1,1],[1,3],[3,1],[3,3],[4,1],[4,3]]', output: '2', explanation: '' },
         ],
         constraints: ['1 <= points.length <= 500', '0 <= xi, yi <= 4 * 10^4', 'All the given points are unique.'],
-        testCases: [
-            { input: { points: [[1, 1], [1, 3], [3, 1], [3, 3], [2, 2]] }, expectedOutput: 4 },
-            { input: { points: [[1, 1], [1, 3], [3, 1], [3, 3], [4, 1], [4, 3]] }, expectedOutput: 2 },
-            { input: { points: [[1, 1], [1, 3], [3, 1]] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def min_area_rect(points: list[list[int]]) -> int:
     # Write your solution here
@@ -3570,11 +3039,6 @@ If there are ties in distance, break ties by smaller \`x\` first, then by smalle
             { input: 'expression = "2*3-4*5"', output: '[-34,-14,-10,-10,10]', explanation: '' },
         ],
         constraints: ['1 <= expression.length <= 20', 'expression consists of digits and the operators (+, -, *).', 'All the integer values in the input expression are in the range [0, 99].'],
-        testCases: [
-            { input: { expression: '2-1-1' }, expectedOutput: [0, 2] },
-            { input: { expression: '2*3-4*5' }, expectedOutput: [-34, -14, -10, -10, 10] },
-            { input: { expression: '1' }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def diff_ways_to_compute(expression: str) -> list[int]:
     # Write your solution here
@@ -3604,11 +3068,6 @@ Return \`true\` if \`target\` is in the matrix, \`false\` otherwise.`,
             { input: 'matrix = [[1,4,7,11,15],[2,5,8,12,19],[3,6,9,16,22],[10,13,14,17,24],[18,21,23,26,30]], target = 20', output: 'false', explanation: '' },
         ],
         constraints: ['m == matrix.length', 'n == matrix[i].length', '1 <= n, m <= 300', '-10^9 <= matrix[i][j] <= 10^9', 'All the integers in each row are sorted in ascending order.', 'All the integers in each column are sorted in ascending order.', '-10^9 <= target <= 10^9'],
-        testCases: [
-            { input: { matrix: [[1, 4, 7, 11, 15], [2, 5, 8, 12, 19], [3, 6, 9, 16, 22], [10, 13, 14, 17, 24], [18, 21, 23, 26, 30]], target: 5 }, expectedOutput: true },
-            { input: { matrix: [[1, 4, 7, 11, 15], [2, 5, 8, 12, 19], [3, 6, 9, 16, 22], [10, 13, 14, 17, 24], [18, 21, 23, 26, 30]], target: 20 }, expectedOutput: false },
-            { input: { matrix: [[1]], target: 1 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def search_matrix(matrix: list[list[int]], target: int) -> bool:
     # Write your solution here
@@ -3636,12 +3095,6 @@ Return \`true\` if \`target\` is in the matrix, \`false\` otherwise.`,
             { input: 'nums = [-1]', output: '[0]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-10^4 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { nums: [5, 2, 6, 1] }, expectedOutput: [2, 1, 1, 0] },
-            { input: { nums: [-1] }, expectedOutput: [0] },
-            { input: { nums: [-1, -1] }, expectedOutput: [0, 0] },
-            { input: { nums: [2, 0, 1] }, expectedOutput: [2, 0, 0], isHidden: true },
-        ],
         starterCode: {
             python: `def count_smaller(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -3670,11 +3123,6 @@ Each building is given as \`buildings[i] = [lefti, righti, heighti]\` where \`le
             { input: 'buildings = [[2,9,10],[3,7,15],[5,12,12],[15,20,10],[19,24,8]]', output: '[[2,10],[3,15],[7,12],[12,0],[15,10],[20,8],[24,0]]', explanation: '' },
         ],
         constraints: ['1 <= buildings.length <= 10^4', '0 <= lefti < righti <= 2^31 - 1', '1 <= heighti <= 2^31 - 1', 'buildings is sorted by lefti in non-decreasing order.'],
-        testCases: [
-            { input: { buildings: [[2, 9, 10], [3, 7, 15], [5, 12, 12], [15, 20, 10], [19, 24, 8]] }, expectedOutput: [[2, 10], [3, 15], [7, 12], [12, 0], [15, 10], [20, 8], [24, 0]] },
-            { input: { buildings: [[0, 2, 3], [2, 5, 3]] }, expectedOutput: [[0, 3], [5, 0]] },
-            { input: { buildings: [[0, 1, 1]] }, expectedOutput: [[0, 1], [1, 0]], isHidden: true },
-        ],
         starterCode: {
             python: `def get_skyline(buildings: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -3706,12 +3154,6 @@ Given \`n\`, the number of stones in the heap, return \`true\` if you can win th
             { input: 'n = 1', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= n <= 2^31 - 1'],
-        testCases: [
-            { input: { n: 4 }, expectedOutput: false },
-            { input: { n: 1 }, expectedOutput: true },
-            { input: { n: 2 }, expectedOutput: true },
-            { input: { n: 8 }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def can_win_nim(n: int) -> bool:
     # Write your solution here
@@ -3741,12 +3183,6 @@ Return \`true\` if Player 1 can win the game. If the scores of both players are 
             { input: 'nums = [1,5,233,7]', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 20', '0 <= nums[i] <= 10^7'],
-        testCases: [
-            { input: { nums: [1, 5, 2] }, expectedOutput: false },
-            { input: { nums: [1, 5, 233, 7] }, expectedOutput: true },
-            { input: { nums: [1] }, expectedOutput: true },
-            { input: { nums: [20, 30, 1] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def predict_the_winner(nums: list[int]) -> bool:
     # Write your solution here
@@ -3776,12 +3212,6 @@ Return \`true\` if the starting player can guarantee a win, and \`false\` otherw
             { input: 'currentState = "+"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= currentState.length <= 60', "currentState[i] is either '+' or '-'."],
-        testCases: [
-            { input: { currentState: '++++' }, expectedOutput: true },
-            { input: { currentState: '+' }, expectedOutput: false },
-            { input: { currentState: '+++' }, expectedOutput: true },
-            { input: { currentState: '--' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def can_win(currentState: str) -> bool:
     # Write your solution here
@@ -3812,12 +3242,6 @@ Given two integers \`maxChoosableInteger\` and \`desiredTotal\`, return \`true\`
             { input: 'maxChoosableInteger = 10, desiredTotal = 1', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= maxChoosableInteger <= 20', '0 <= desiredTotal <= 300'],
-        testCases: [
-            { input: { maxChoosableInteger: 10, desiredTotal: 11 }, expectedOutput: false },
-            { input: { maxChoosableInteger: 10, desiredTotal: 0 }, expectedOutput: true },
-            { input: { maxChoosableInteger: 10, desiredTotal: 1 }, expectedOutput: true },
-            { input: { maxChoosableInteger: 5, desiredTotal: 50 }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def can_i_win(maxChoosableInteger: int, desiredTotal: int) -> bool:
     # Write your solution here
@@ -3848,12 +3272,6 @@ Given two integers \`maxChoosableInteger\` and \`desiredTotal\`, return \`true\`
             { input: 'head = []', output: '[]', explanation: '' },
         ],
         constraints: ['The number of nodes in the list is in the range [0, 5000].', '-5000 <= Node.val <= 5000'],
-        testCases: [
-            { input: { head: [1, 2, 3, 4, 5] }, expectedOutput: [5, 4, 3, 2, 1] },
-            { input: { head: [1, 2] }, expectedOutput: [2, 1] },
-            { input: { head: [] }, expectedOutput: [] },
-            { input: { head: [1] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -3906,12 +3324,6 @@ Return the head of the merged linked list.`,
             { input: 'list1 = [], list2 = [0]', output: '[0]', explanation: '' },
         ],
         constraints: ['The number of nodes in both lists is in the range [0, 50].', '-100 <= Node.val <= 100', 'Both list1 and list2 are sorted in non-decreasing order.'],
-        testCases: [
-            { input: { list1: [1, 2, 4], list2: [1, 3, 4] }, expectedOutput: [1, 1, 2, 3, 4, 4] },
-            { input: { list1: [], list2: [] }, expectedOutput: [] },
-            { input: { list1: [], list2: [0] }, expectedOutput: [0] },
-            { input: { list1: [1, 2, 3], list2: [] }, expectedOutput: [1, 2, 3], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -3960,12 +3372,6 @@ class Solution {
             { input: 'head = [1,2], n = 1', output: '[1]', explanation: '' },
         ],
         constraints: ['The number of nodes in the list is sz.', '1 <= sz <= 30', '0 <= Node.val <= 100', '1 <= n <= sz'],
-        testCases: [
-            { input: { head: [1, 2, 3, 4, 5], n: 2 }, expectedOutput: [1, 2, 3, 5] },
-            { input: { head: [1], n: 1 }, expectedOutput: [] },
-            { input: { head: [1, 2], n: 1 }, expectedOutput: [1] },
-            { input: { head: [1, 2, 3, 4, 5], n: 5 }, expectedOutput: [2, 3, 4, 5], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -4021,12 +3427,6 @@ You may not modify the values in the list's nodes. Only nodes themselves may be 
             { input: 'head = [1,2,3,4,5]', output: '[1,5,2,4,3]', explanation: '' },
         ],
         constraints: ['The number of nodes in the list is in the range [1, 5 * 10^4].', '1 <= Node.val <= 1000'],
-        testCases: [
-            { input: { head: [1, 2, 3, 4] }, expectedOutput: [1, 4, 2, 3] },
-            { input: { head: [1, 2, 3, 4, 5] }, expectedOutput: [1, 5, 2, 4, 3] },
-            { input: { head: [1, 2] }, expectedOutput: [1, 2], isHidden: true },
-            { input: { head: [1] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -4078,15 +3478,6 @@ Implement the \`Trie\` class:
             { input: '["Trie","insert","search","search","startsWith","insert","search"]\n[[],["apple"],["apple"],["app"],["app"],["app"],["app"]]', output: '[null,null,true,false,true,null,true]', explanation: '' },
         ],
         constraints: ['1 <= word.length, prefix.length <= 2000', 'word and prefix consist only of lowercase English letters.', 'At most 3 * 10^4 calls in total will be made to insert, search, and startsWith.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['Trie', 'insert', 'search', 'search', 'startsWith', 'insert', 'search'],
-                    args: [[], ['apple'], ['apple'], ['app'], ['app'], ['app'], ['app']]
-                },
-                expectedOutput: [null, null, true, false, true, null, true]
-            },
-        ],
         starterCode: {
             python: `class Trie:
     def __init__(self):
@@ -4158,12 +3549,6 @@ Note that the word should be built from left to right, with each additional char
             { input: 'words = ["a","banana","app","appl","ap","apply","apple"]', output: '"apple"', explanation: '' },
         ],
         constraints: ['1 <= words.length <= 1000', '1 <= words[i].length <= 30', 'words[i] consists of lowercase English letters.'],
-        testCases: [
-            { input: { words: ['w', 'wo', 'wor', 'worl', 'world'] }, expectedOutput: 'world' },
-            { input: { words: ['a', 'banana', 'app', 'appl', 'ap', 'apply', 'apple'] }, expectedOutput: 'apple' },
-            { input: { words: ['yo', 'ew', 'fc', 'zrc', 'yodn', 'fcm', 'qm', 'qmo', 'fcmz', 'z', 'ewq', 'yod', 'ewqz', 'y'] }, expectedOutput: 'yodn' },
-            { input: { words: ['a'] }, expectedOutput: 'a', isHidden: true },
-        ],
         starterCode: {
             python: `def longest_word(words: list[str]) -> str:
     # Write your solution here
@@ -4196,15 +3581,6 @@ Implement the \`WordDictionary\` class:
             { input: '["WordDictionary","addWord","addWord","addWord","search","search","search","search"]\n[[],["bad"],["dad"],["mad"],["pad"],["bad"],[".ad"],["b.."]]', output: '[null,null,null,null,false,true,true,true]', explanation: '' },
         ],
         constraints: ['1 <= word.length <= 25', 'word in addWord consists of lowercase English letters.', 'word in search consists of "." or lowercase English letters.', 'At most 10^4 calls will be made to addWord and search.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['WordDictionary', 'addWord', 'addWord', 'addWord', 'search', 'search', 'search', 'search'],
-                    args: [[], ['bad'], ['dad'], ['mad'], ['pad'], ['bad'], ['.ad'], ['b..']]
-                },
-                expectedOutput: [null, null, null, null, false, true, true, true]
-            },
-        ],
         starterCode: {
             python: `class WordDictionary:
     def __init__(self):
@@ -4263,11 +3639,6 @@ Return the \`sentence\` after the replacement.`,
             { input: 'dictionary = ["a","b","c"], sentence = "aadsfasf absbs bbab cadsfafs"', output: '"a a b c"', explanation: '' },
         ],
         constraints: ['1 <= dictionary.length <= 1000', '1 <= dictionary[i].length <= 100', 'dictionary[i] consists of only lowercase letters.', '1 <= sentence.length <= 10^6', 'sentence consists of only lowercase letters and spaces.'],
-        testCases: [
-            { input: { dictionary: ['cat', 'bat', 'rat'], sentence: 'the cattle was rattled by the battery' }, expectedOutput: 'the cat was rat by the bat' },
-            { input: { dictionary: ['a', 'b', 'c'], sentence: 'aadsfasf absbs bbab cadsfafs' }, expectedOutput: 'a a b c' },
-            { input: { dictionary: ['a', 'aa', 'aaa', 'aaaa'], sentence: 'a aa a aaaa aaa aaa aaa aaaaaa bbb baba ababa' }, expectedOutput: 'a a a a a a a a bbb baba a', isHidden: true },
-        ],
         starterCode: {
             python: `def replace_words(dictionary: list[str], sentence: str) -> str:
     # Write your solution here
@@ -4300,15 +3671,6 @@ Implement the \`Vector2D\` class:
             { input: '["Vector2D","next","next","next","hasNext","hasNext","next","hasNext"]\n[[[[1,2],[3],[4]]],[],[],[],[],[],[],[]]', output: '[null,1,2,3,true,true,4,false]', explanation: '' },
         ],
         constraints: ['0 <= vec.length <= 200', '0 <= vec[i].length <= 500', '-500 <= vec[i][j] <= 500', 'At most 10^5 calls will be made to next and hasNext.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['Vector2D', 'next', 'next', 'next', 'hasNext', 'hasNext', 'next', 'hasNext'],
-                    args: [[[[1, 2], [3], [4]]], [], [], [], [], [], [], []]
-                },
-                expectedOutput: [null, 1, 2, 3, true, true, 4, false]
-            },
-        ],
         starterCode: {
             python: `class Vector2D:
     def __init__(self, vec: list[list[int]]):
@@ -4370,15 +3732,6 @@ Implement the \`PeekingIterator\` class:
             { input: '["PeekingIterator","peek","next","next","hasNext","next","hasNext"]\n[[[1,2,3]],[],[],[],[],[],[]]', output: '[null,1,1,2,true,3,false]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 1000', '1 <= nums[i] <= 1000', 'All calls to next and peek are valid.', 'At most 1000 calls will be made to next, hasNext, and peek.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['PeekingIterator', 'peek', 'next', 'next', 'hasNext', 'next', 'hasNext'],
-                    args: [[[1, 2, 3]], [], [], [], [], [], []]
-                },
-                expectedOutput: [null, 1, 1, 2, true, 3, false]
-            },
-        ],
         starterCode: {
             python: `class PeekingIterator:
     def __init__(self, nums: list[int]):
@@ -4454,15 +3807,6 @@ If both arrays are non-empty, the returned sequence should alternate between an 
             { input: 'v1 = [1,2], v2 = [3,4,5,6]', output: '[1,3,2,4,5,6]', explanation: 'By calling next repeatedly until hasNext returns false.' },
         ],
         constraints: ['0 <= v1.length, v2.length <= 1000', '1 <= v1.length + v2.length <= 2000', '-2^31 <= v1[i], v2[i] <= 2^31 - 1'],
-        testCases: [
-            {
-                input: {
-                    operations: ['ZigzagIterator', 'next', 'next', 'next', 'next', 'next', 'next', 'hasNext'],
-                    args: [[[1, 2], [3, 4, 5, 6]], [], [], [], [], [], [], []]
-                },
-                expectedOutput: [null, 1, 3, 2, 4, 5, 6, false]
-            },
-        ],
         starterCode: {
             python: `class ZigzagIterator:
     def __init__(self, v1: list[int], v2: list[int]):
@@ -4526,23 +3870,6 @@ Implement the \`NestedIterator\` class:
             { input: 'nestedList = [1,[4,[6]]]', output: '[1,4,6]', explanation: '' },
         ],
         constraints: ['1 <= nestedList.length <= 500', 'The values of the integers in the nested list is in the range [-10^6, 10^6].'],
-        testCases: [
-            {
-                input: {
-                    operations: ['NestedIterator', 'next', 'next', 'next', 'next', 'next', 'hasNext'],
-                    args: [[[[1, 1], 2, [1, 1]]], [], [], [], [], [], []]
-                },
-                expectedOutput: [null, 1, 1, 2, 1, 1, false]
-            },
-            {
-                input: {
-                    operations: ['NestedIterator', 'next', 'next', 'next', 'hasNext'],
-                    args: [[[1, [4, [6]]]], [], [], [], []]
-                },
-                expectedOutput: [null, 1, 4, 6, false],
-                isHidden: true
-            },
-        ],
         starterCode: {
             python: `class NestedIterator:
     def __init__(self, nestedList: list):
@@ -4614,12 +3941,6 @@ Return the number that I picked.`,
             { input: 'n = 1, pick = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 2^31 - 1', '1 <= pick <= n'],
-        testCases: [
-            { input: { n: 10, secret: 6 }, expectedOutput: 6 },
-            { input: { n: 1, secret: 1 }, expectedOutput: 1 },
-            { input: { n: 2126753390, secret: 1702766719 }, expectedOutput: 1702766719 },
-            { input: { n: 100, secret: 1 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def guess_number(n: int) -> int:
     # You may call guess(num) to compare num against the secretly picked number.
@@ -4679,12 +4000,6 @@ You are given an API \`bool isBadVersion(version)\` which returns whether \`vers
             { input: 'n = 1, bad = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= bad <= n <= 2^31 - 1'],
-        testCases: [
-            { input: { n: 5, bad: 4 }, expectedOutput: 4 },
-            { input: { n: 1, bad: 1 }, expectedOutput: 1 },
-            { input: { n: 2126753390, bad: 1702766719 }, expectedOutput: 1702766719 },
-            { input: { n: 10, bad: 1 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def first_bad_version(n: int) -> int:
     # You may call is_bad_version(version) to check whether a version is bad.
@@ -4733,11 +4048,6 @@ Return the pairs sorted in **ascending order of x** as a list of \`[x, y]\` pair
             { input: 'z = 2 (f(x,y) = x + y)', output: '[[1,1]]', explanation: '' },
         ],
         constraints: ['1 <= function_id <= 9', '1 <= z <= 100', 'It is guaranteed that the values of x and y are in the range [1, 1000].'],
-        testCases: [
-            { input: { z: 5 }, expectedOutput: [[1, 4], [2, 3], [3, 2], [4, 1]] },
-            { input: { z: 2 }, expectedOutput: [[1, 1]] },
-            { input: { z: 3 }, expectedOutput: [[1, 2], [2, 1]], isHidden: true },
-        ],
         starterCode: {
             python: `def find_solution(z: int) -> list[list[int]]:
     # You may call f(x, y) to evaluate the black-box function.
@@ -4792,12 +4102,6 @@ You should minimize the number of calls to \`get\` and \`dimensions\`.`,
             { input: 'mat = [[0,0],[0,0]]', output: '-1', explanation: '' },
         ],
         constraints: ['rows == mat.length', 'cols == mat[i].length', '1 <= rows, cols <= 100', 'mat[i][j] is either 0 or 1.', 'mat[i] is sorted in non-decreasing order.'],
-        testCases: [
-            { input: { mat: [[0, 0], [1, 1]] }, expectedOutput: 0 },
-            { input: { mat: [[0, 0], [0, 1]] }, expectedOutput: 1 },
-            { input: { mat: [[0, 0], [0, 0]] }, expectedOutput: -1 },
-            { input: { mat: [[1]] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def leftmost_column_with_one() -> int:
     # You may call get(row, col) and dimensions() to inspect the hidden matrix.
@@ -4858,9 +4162,6 @@ function dimensions() {
             { input: 'threads = [1,2,3] (call order: second, first, third)', output: '"firstsecondthird"', explanation: 'Regardless of the order the threads are started in, first() must run before second(), and second() before third().' },
         ],
         constraints: ['The input is only used to initialize the three threads.', 'You may modify the class as you see fit, but the three methods must get invoked as described.'],
-        testCases: [
-            { input: {}, expectedOutput: 'firstsecondthird' },
-        ],
         starterCode: {
             python: `class Foo:
     def __init__(self):
@@ -4999,11 +4300,6 @@ Modify the given program to output \`"foobar"\` \`n\` times, with the two thread
             { input: 'n = 2', output: '"foobarfoobar"', explanation: '"foobar" is being repeated 2 times.' },
         ],
         constraints: ['1 <= n <= 1000'],
-        testCases: [
-            { input: { n: 1 }, expectedOutput: 'foobar' },
-            { input: { n: 2 }, expectedOutput: 'foobarfoobar' },
-            { input: { n: 5 }, expectedOutput: 'foobarfoobarfoobarfoobarfoobar', isHidden: true },
-        ],
         starterCode: {
             python: `class FooBar:
     def __init__(self, n):
@@ -5132,11 +4428,6 @@ Return the printed sequence as an array of integers.`,
             { input: 'n = 5', output: '[0,1,0,2,0,3,0,4,0,5]', explanation: '' },
         ],
         constraints: ['1 <= n <= 1000'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: [0, 1, 0, 2] },
-            { input: { n: 1 }, expectedOutput: [0, 1] },
-            { input: { n: 5 }, expectedOutput: [0, 1, 0, 2, 0, 3, 0, 4, 0, 5], isHidden: true },
-        ],
         starterCode: {
             python: `class ZeroEvenOdd:
     def __init__(self, n):
@@ -5283,11 +4574,6 @@ Modify the class so that, together, the four threads produce the standard FizzBu
             { input: 'n = 15', output: '["1","2","fizz","4","buzz","fizz","7","8","fizz","buzz","11","fizz","13","14","fizzbuzz"]', explanation: '' },
         ],
         constraints: ['1 <= n <= 50'],
-        testCases: [
-            { input: { n: 15 }, expectedOutput: ['1', '2', 'fizz', '4', 'buzz', 'fizz', '7', '8', 'fizz', 'buzz', '11', 'fizz', '13', '14', 'fizzbuzz'] },
-            { input: { n: 5 }, expectedOutput: ['1', '2', 'fizz', '4', 'buzz'] },
-            { input: { n: 1 }, expectedOutput: ['1'], isHidden: true },
-        ],
         starterCode: {
             python: `class FizzBuzz:
     def __init__(self, n):
@@ -5450,12 +4736,6 @@ You must write an algorithm that runs in \`O(n)\` time without using the divisio
             { input: 'nums = [-1,1,0,-3,3]', output: '[0,0,9,0,0]', explanation: '' },
         ],
         constraints: ['2 <= nums.length <= 10^5', '-30 <= nums[i] <= 30'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 4] }, expectedOutput: [24, 12, 8, 6] },
-            { input: { nums: [-1, 1, 0, -3, 3] }, expectedOutput: [0, 0, 9, 0, 0] },
-            { input: { nums: [2, 3] }, expectedOutput: [3, 2] },
-            { input: { nums: [1, 1, 1, 1] }, expectedOutput: [1, 1, 1, 1], isHidden: true },
-        ],
         starterCode: {
             python: `def product_except_self(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -5483,12 +4763,6 @@ You must write an algorithm that runs in \`O(n)\` time without using the divisio
             { input: 'nums = [-1,-100,3,99], k = 2', output: '[3,99,-1,-100]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-2^31 <= nums[i] <= 2^31 - 1', '0 <= k <= 10^5'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 4, 5, 6, 7], k: 3 }, expectedOutput: [5, 6, 7, 1, 2, 3, 4] },
-            { input: { nums: [-1, -100, 3, 99], k: 2 }, expectedOutput: [3, 99, -1, -100] },
-            { input: { nums: [1, 2], k: 3 }, expectedOutput: [2, 1] },
-            { input: { nums: [1], k: 0 }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def rotate_array(nums: list[int], k: int) -> list[int]:
     # Write your solution here
@@ -5518,12 +4792,6 @@ You must solve the problem without modifying the array \`nums\` and using only c
             { input: 'nums = [3,1,3,4,2]', output: '3', explanation: '' },
         ],
         constraints: ['1 <= n <= 10^5', 'nums.length == n + 1', '1 <= nums[i] <= n', 'All the integers in nums appear only once except for precisely one integer which appears two or more times.'],
-        testCases: [
-            { input: { nums: [1, 3, 4, 2, 2] }, expectedOutput: 2 },
-            { input: { nums: [3, 1, 3, 4, 2] }, expectedOutput: 3 },
-            { input: { nums: [1, 1] }, expectedOutput: 1 },
-            { input: { nums: [2, 2, 2, 2, 2] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def find_duplicate(nums: list[int]) -> int:
     # Write your solution here
@@ -5553,12 +4821,6 @@ You must write an algorithm that runs in \`O(n)\` time and uses only constant ex
             { input: 'nums = [1,1,2]', output: '[1]', explanation: '' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 10^5', '1 <= nums[i] <= n', 'Each element in nums appears once or twice.'],
-        testCases: [
-            { input: { nums: [4, 3, 2, 7, 8, 2, 3, 1] }, expectedOutput: [2, 3] },
-            { input: { nums: [1, 1, 2] }, expectedOutput: [1] },
-            { input: { nums: [1] }, expectedOutput: [] },
-            { input: { nums: [1, 2, 3, 4, 4] }, expectedOutput: [4], isHidden: true },
-        ],
         starterCode: {
             python: `def find_duplicates(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -5590,12 +4852,6 @@ If no next permutation exists (the array is sorted in descending order), return 
             { input: 'nums = [3,2,1]', output: '[1,2,3]', explanation: 'Descending order wraps around to the lowest order.' },
         ],
         constraints: ['1 <= nums.length <= 100', '0 <= nums[i] <= 100'],
-        testCases: [
-            { input: { nums: [1, 2, 3] }, expectedOutput: [1, 3, 2] },
-            { input: { nums: [3, 2, 1] }, expectedOutput: [1, 2, 3] },
-            { input: { nums: [1, 1, 5] }, expectedOutput: [1, 5, 1] },
-            { input: { nums: [1] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def next_permutation(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -5627,12 +4883,6 @@ Every test case in this problem has a **unique** longest palindromic substring, 
             { input: 's = "racecar"', output: '"racecar"', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 1000', 's consists of only digits and English letters.'],
-        testCases: [
-            { input: { s: 'cbbd' }, expectedOutput: 'bb' },
-            { input: { s: 'racecar' }, expectedOutput: 'racecar' },
-            { input: { s: 'abccba' }, expectedOutput: 'abccba' },
-            { input: { s: 'z' }, expectedOutput: 'z', isHidden: true },
-        ],
         starterCode: {
             python: `def longest_palindrome(s: str) -> str:
     # Write your solution here
@@ -5660,12 +4910,6 @@ Every test case in this problem has a **unique** longest palindromic substring, 
             { input: 's = "rat", t = "car"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s.length, t.length <= 5 * 10^4', 's and t consist of lowercase English letters.'],
-        testCases: [
-            { input: { s: 'anagram', t: 'nagaram' }, expectedOutput: true },
-            { input: { s: 'rat', t: 'car' }, expectedOutput: false },
-            { input: { s: 'a', t: 'a' }, expectedOutput: true },
-            { input: { s: 'ab', t: 'a' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def is_anagram(s: str, t: str) -> bool:
     # Write your solution here
@@ -5702,13 +4946,6 @@ The algorithm:
             { input: 's = "1337c0d3"', output: '1337', explanation: '' },
         ],
         constraints: ['0 <= s.length <= 200', 's consists of English letters, digits, spaces, +, -, and .'],
-        testCases: [
-            { input: { s: '42' }, expectedOutput: 42 },
-            { input: { s: '   -042' }, expectedOutput: -42 },
-            { input: { s: '1337c0d3' }, expectedOutput: 1337 },
-            { input: { s: 'words and 987' }, expectedOutput: 0, isHidden: true },
-            { input: { s: '-91283472332' }, expectedOutput: -2147483648, isHidden: true },
-        ],
         starterCode: {
             python: `def my_atoi(s: str) -> int:
     # Write your solution here
@@ -5738,12 +4975,6 @@ If there is no common prefix, return an empty string \`""\`.`,
             { input: 'strs = ["dog","racecar","car"]', output: '""', explanation: 'There is no common prefix among the input strings.' },
         ],
         constraints: ['1 <= strs.length <= 200', '0 <= strs[i].length <= 200', 'strs[i] consists of only lowercase English letters.'],
-        testCases: [
-            { input: { strs: ['flower', 'flow', 'flight'] }, expectedOutput: 'fl' },
-            { input: { strs: ['dog', 'racecar', 'car'] }, expectedOutput: '' },
-            { input: { strs: ['single'] }, expectedOutput: 'single' },
-            { input: { strs: ['ab', 'a'] }, expectedOutput: 'a', isHidden: true },
-        ],
         starterCode: {
             python: `def longest_common_prefix(strs: list[str]) -> str:
     # Write your solution here
@@ -5776,12 +5007,6 @@ The matching should cover the **entire** input string (not partial).`,
             { input: 's = "ab", p = ".*"', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 20', '1 <= p.length <= 30', 's contains only lowercase English letters.', 'p contains only lowercase English letters, ., and *.'],
-        testCases: [
-            { input: { s: 'aa', p: 'a' }, expectedOutput: false },
-            { input: { s: 'aa', p: 'a*' }, expectedOutput: true },
-            { input: { s: 'ab', p: '.*' }, expectedOutput: true },
-            { input: { s: 'mississippi', p: 'mis*is*p*.' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def is_match(s: str, p: str) -> bool:
     # Write your solution here
@@ -5813,12 +5038,6 @@ The matching should cover the **entire** input string (not partial).`,
             { input: 'root = [2,1,3]', output: '[2,3,1]', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [0, 100].', '-100 <= Node.val <= 100'],
-        testCases: [
-            { input: { root: [4, 2, 7, 1, 3, 6, 9] }, expectedOutput: [4, 7, 2, 9, 6, 3, 1] },
-            { input: { root: [2, 1, 3] }, expectedOutput: [2, 3, 1] },
-            { input: { root: [] }, expectedOutput: [] },
-            { input: { root: [1] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -5868,12 +5087,6 @@ class Solution {
             { input: 'root = [1]', output: '[[1]]', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [0, 2000].', '-1000 <= Node.val <= 1000'],
-        testCases: [
-            { input: { root: [3, 9, 20, null, null, 15, 7] }, expectedOutput: [[3], [9, 20], [15, 7]] },
-            { input: { root: [1] }, expectedOutput: [[1]] },
-            { input: { root: [] }, expectedOutput: [] },
-            { input: { root: [1, 2, 3, 4] }, expectedOutput: [[1], [2, 3], [4]], isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -5925,12 +5138,6 @@ The lowest common ancestor is defined as the lowest node in the tree that has bo
             { input: 'root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 4', output: '2', explanation: 'A node can be a descendant of itself.' },
         ],
         constraints: ['The number of nodes in the tree is in the range [2, 10^5].', '-10^9 <= Node.val <= 10^9', 'All Node.val are unique.', 'p and q both exist in the BST.'],
-        testCases: [
-            { input: { root: [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], p: 2, q: 8 }, expectedOutput: 6 },
-            { input: { root: [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], p: 2, q: 4 }, expectedOutput: 2 },
-            { input: { root: [2, 1], p: 2, q: 1 }, expectedOutput: 2 },
-            { input: { root: [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], p: 3, q: 5 }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -5980,12 +5187,6 @@ class Solution {
             { input: 'root = [1,2,2,null,3,null,3]', output: 'false', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [1, 1000].', '-100 <= Node.val <= 100'],
-        testCases: [
-            { input: { root: [1, 2, 2, 3, 4, 4, 3] }, expectedOutput: true },
-            { input: { root: [1, 2, 2, null, 3, null, 3] }, expectedOutput: false },
-            { input: { root: [1] }, expectedOutput: true },
-            { input: { root: [1, 2, 2] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -6037,12 +5238,6 @@ The path does not need to start or end at the root or a leaf, but it must go dow
             { input: 'root = [5,4,8,11,null,13,4,7,2,null,null,5,1], targetSum = 22', output: '3', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [0, 1000].', '-10^9 <= Node.val <= 10^9', '-1000 <= targetSum <= 1000'],
-        testCases: [
-            { input: { root: [10, 5, -3, 3, 2, null, 11, 3, -2, null, 1], targetSum: 8 }, expectedOutput: 3 },
-            { input: { root: [5, 4, 8, 11, null, 13, 4, 7, 2, null, null, 5, 1], targetSum: 22 }, expectedOutput: 3 },
-            { input: { root: [], targetSum: 0 }, expectedOutput: 0 },
-            { input: { root: [1, 2], targetSum: 1 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -6097,12 +5292,6 @@ Given \`edges\` and the integers \`n\`, \`source\`, and \`destination\`, return 
             { input: 'n = 6, edges = [[0,1],[0,2],[3,5],[5,4],[4,3]], source = 0, destination = 5', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= n <= 2 * 10^5', '0 <= edges.length <= 2 * 10^5', 'edges[i].length == 2', '0 <= ui, vi <= n - 1', 'ui != vi'],
-        testCases: [
-            { input: { n: 3, edges: [[0, 1], [1, 2], [2, 0]], source: 0, destination: 2 }, expectedOutput: true },
-            { input: { n: 6, edges: [[0, 1], [0, 2], [3, 5], [5, 4], [4, 3]], source: 0, destination: 5 }, expectedOutput: false },
-            { input: { n: 1, edges: [], source: 0, destination: 0 }, expectedOutput: true },
-            { input: { n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 4]], source: 0, destination: 4 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def valid_path(n: int, edges: list[list[int]], source: int, destination: int) -> bool:
     # Write your solution here
@@ -6134,12 +5323,6 @@ Return \`true\` if and only if it is bipartite.`,
             { input: 'graph = [[1,3],[0,2],[1,3],[0,2]]', output: 'true', explanation: '' },
         ],
         constraints: ['graph.length == n', '1 <= n <= 100', '0 <= graph[u].length < n', 'graph[u] does not contain u.', 'All the values of graph[u] are unique.', 'If graph[u] contains v, then graph[v] contains u.'],
-        testCases: [
-            { input: { graph: [[1, 2, 3], [0, 2], [0, 1, 3], [0, 2]] }, expectedOutput: false },
-            { input: { graph: [[1, 3], [0, 2], [1, 3], [0, 2]] }, expectedOutput: true },
-            { input: { graph: [[]] }, expectedOutput: true },
-            { input: { graph: [[1], [0]] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_bipartite(graph: list[list[int]]) -> bool:
     # Write your solution here
@@ -6169,12 +5352,6 @@ The area of an island is the number of cells with a value \`1\` in the island. R
             { input: 'grid = [[0,0,0]]', output: '0', explanation: '' },
         ],
         constraints: ['m == grid.length', 'n == grid[i].length', '1 <= m, n <= 50', 'grid[i][j] is either 0 or 1.'],
-        testCases: [
-            { input: { grid: [[0, 0, 0, 0, 0], [0, 1, 1, 0, 0], [0, 1, 1, 0, 0], [0, 0, 0, 0, 0]] }, expectedOutput: 4 },
-            { input: { grid: [[1, 1, 0, 0, 0], [1, 1, 0, 0, 0], [0, 0, 0, 1, 1]] }, expectedOutput: 4 },
-            { input: { grid: [[0]] }, expectedOutput: 0 },
-            { input: { grid: [[0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0], [0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0], [0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0]] }, expectedOutput: 6, isHidden: true },
-        ],
         starterCode: {
             python: `def max_area_of_island(grid: list[list[int]]) -> int:
     # Write your solution here
@@ -6209,12 +5386,6 @@ Return the minimum number of minutes that must elapse until no cell has a fresh 
             { input: 'grid = [[2,1,1],[0,1,1],[1,0,1]]', output: '-1', explanation: 'The orange in the bottom left corner never rots because rotting only spreads 4-directionally.' },
         ],
         constraints: ['m == grid.length', 'n == grid[i].length', '1 <= m, n <= 10', 'grid[i][j] is 0, 1, or 2.'],
-        testCases: [
-            { input: { grid: [[2, 1, 1], [1, 1, 0], [0, 1, 1]] }, expectedOutput: 4 },
-            { input: { grid: [[2, 1, 1], [0, 1, 1], [1, 0, 1]] }, expectedOutput: -1 },
-            { input: { grid: [[0, 2]] }, expectedOutput: 0 },
-            { input: { grid: [[0]] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def oranges_rotting(grid: list[list[int]]) -> int:
     # Write your solution here
@@ -6246,12 +5417,6 @@ You must use all the tickets once and only once.`,
             { input: 'froms = ["JFK","JFK","SFO","ATL","ATL"], tos = ["SFO","ATL","ATL","JFK","SFO"]', output: '["JFK","ATL","JFK","SFO","ATL","SFO"]', explanation: '' },
         ],
         constraints: ['1 <= froms.length <= 300', 'froms.length == tos.length', 'froms[i].length == 3', 'tos[i].length == 3', 'froms[i] and tos[i] consist of uppercase English letters.', 'froms[i] != tos[i]'],
-        testCases: [
-            { input: { froms: ['MUC', 'JFK', 'SFO', 'LHR'], tos: ['LHR', 'MUC', 'SJC', 'SFO'] }, expectedOutput: ['JFK', 'MUC', 'LHR', 'SFO', 'SJC'] },
-            { input: { froms: ['JFK', 'JFK', 'SFO', 'ATL', 'ATL'], tos: ['SFO', 'ATL', 'ATL', 'JFK', 'SFO'] }, expectedOutput: ['JFK', 'ATL', 'JFK', 'SFO', 'ATL', 'SFO'] },
-            { input: { froms: ['JFK'], tos: ['A'] }, expectedOutput: ['JFK', 'A'] },
-            { input: { froms: ['JFK', 'A', 'B'], tos: ['A', 'B', 'JFK'] }, expectedOutput: ['JFK', 'A', 'B', 'JFK'], isHidden: true },
-        ],
         starterCode: {
             python: `def find_itinerary(froms: list[str], tos: list[str]) -> list[str]:
     # Write your solution here
@@ -6283,12 +5448,6 @@ Given an integer array \`nums\` representing the amount of money of each house, 
             { input: 'nums = [2,7,9,3,1]', output: '12', explanation: 'Rob house 1, 3 and 5. Total = 2 + 9 + 1 = 12.' },
         ],
         constraints: ['1 <= nums.length <= 100', '0 <= nums[i] <= 400'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 1] }, expectedOutput: 4 },
-            { input: { nums: [2, 7, 9, 3, 1] }, expectedOutput: 12 },
-            { input: { nums: [5] }, expectedOutput: 5 },
-            { input: { nums: [2, 1, 1, 2] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def house_robber(nums: list[int]) -> int:
     # Write your solution here
@@ -6316,12 +5475,6 @@ Given an integer array \`nums\` representing the amount of money of each house, 
             { input: 'nums = [0,1,0,3,2,3]', output: '4', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 2500', '-10^4 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { nums: [10, 9, 2, 5, 3, 7, 101, 18] }, expectedOutput: 4 },
-            { input: { nums: [0, 1, 0, 3, 2, 3] }, expectedOutput: 4 },
-            { input: { nums: [7, 7, 7, 7] }, expectedOutput: 1 },
-            { input: { nums: [1, 3, 6, 7, 9, 4, 10, 5, 6] }, expectedOutput: 6, isHidden: true },
-        ],
         starterCode: {
             python: `def length_of_lis(nums: list[int]) -> int:
     # Write your solution here
@@ -6351,12 +5504,6 @@ Note that the same word in the dictionary may be reused multiple times in the se
             { input: 's = "catsandog", wordDict = ["cats","dog","sand","and","cat"]', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 300', '1 <= wordDict.length <= 1000', '1 <= wordDict[i].length <= 20', 's and wordDict[i] consist of only lowercase English letters.'],
-        testCases: [
-            { input: { s: 'leetcode', wordDict: ['leet', 'code'] }, expectedOutput: true },
-            { input: { s: 'applepenapple', wordDict: ['apple', 'pen'] }, expectedOutput: true },
-            { input: { s: 'catsandog', wordDict: ['cats', 'dog', 'sand', 'and', 'cat'] }, expectedOutput: false },
-            { input: { s: 'a', wordDict: ['b'] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def word_break(s: str, wordDict: list[str]) -> bool:
     # Write your solution here
@@ -6386,12 +5533,6 @@ Given the two integers \`m\` and \`n\`, return the number of possible unique pat
             { input: 'm = 3, n = 2', output: '3', explanation: '' },
         ],
         constraints: ['1 <= m, n <= 100'],
-        testCases: [
-            { input: { m: 3, n: 7 }, expectedOutput: 28 },
-            { input: { m: 3, n: 2 }, expectedOutput: 3 },
-            { input: { m: 1, n: 1 }, expectedOutput: 1 },
-            { input: { m: 7, n: 3 }, expectedOutput: 28, isHidden: true },
-        ],
         starterCode: {
             python: `def unique_paths(m: int, n: int) -> int:
     # Write your solution here
@@ -6419,12 +5560,6 @@ Given the two integers \`m\` and \`n\`, return the number of possible unique pat
             { input: 'nums = [1,2,3,5]', output: 'false', explanation: 'The array cannot be partitioned into equal sum subsets.' },
         ],
         constraints: ['1 <= nums.length <= 200', '1 <= nums[i] <= 100'],
-        testCases: [
-            { input: { nums: [1, 5, 11, 5] }, expectedOutput: true },
-            { input: { nums: [1, 2, 3, 5] }, expectedOutput: false },
-            { input: { nums: [1, 1] }, expectedOutput: true },
-            { input: { nums: [2, 2, 3, 5] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def can_partition(nums: list[int]) -> bool:
     # Write your solution here
@@ -6463,15 +5598,6 @@ You must implement a solution with \`O(1)\` time complexity for each function.`,
             { input: '["MinStack","push","push","push","getMin","pop","top","getMin"]\n[[],[-2],[0],[-3],[],[],[],[]]', output: '[null,null,null,null,-3,null,0,-2]', explanation: '' },
         ],
         constraints: ['-2^31 <= val <= 2^31 - 1', 'Methods pop, top and getMin operations will always be called on non-empty stacks.', 'At most 3 * 10^4 calls will be made.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MinStack', 'push', 'push', 'push', 'getMin', 'pop', 'top', 'getMin'],
-                    args: [[], [-2], [0], [-3], [], [], [], []]
-                },
-                expectedOutput: [null, null, null, null, -3, null, 0, -2]
-            },
-        ],
         starterCode: {
             python: `class MinStack:
     def __init__(self):
@@ -6557,12 +5683,6 @@ You must write an algorithm that runs in \`O(log n)\` time.`,
             { input: 'nums = [1,2,4,8,5,3,1]', output: '3', explanation: '8 is the unique peak element.' },
         ],
         constraints: ['1 <= nums.length <= 1000', '-2^31 <= nums[i] <= 2^31 - 1', 'nums[i] != nums[i + 1] for all valid i.', 'Every test case has exactly one peak.'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 1] }, expectedOutput: 2 },
-            { input: { nums: [1, 2, 4, 8, 5, 3, 1] }, expectedOutput: 3 },
-            { input: { nums: [1] }, expectedOutput: 0 },
-            { input: { nums: [1, 2] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def find_peak_element(nums: list[int]) -> int:
     # Write your solution here
@@ -6592,12 +5712,6 @@ You must write an algorithm with \`O(log n)\` runtime complexity.`,
             { input: 'nums = [1,3,5,6], target = 2', output: '1', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '-10^4 <= nums[i] <= 10^4', 'nums contains distinct values sorted in ascending order.', '-10^4 <= target <= 10^4'],
-        testCases: [
-            { input: { nums: [1, 3, 5, 6], target: 5 }, expectedOutput: 2 },
-            { input: { nums: [1, 3, 5, 6], target: 2 }, expectedOutput: 1 },
-            { input: { nums: [1, 3, 5, 6], target: 7 }, expectedOutput: 4 },
-            { input: { nums: [1, 3, 5, 6], target: 0 }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def search_insert(nums: list[int], target: int) -> int:
     # Write your solution here
@@ -6629,12 +5743,6 @@ You must write an algorithm with \`O(log n)\` runtime complexity.`,
             { input: 'nums = [5,7,7,8,8,10], target = 6', output: '[-1,-1]', explanation: '' },
         ],
         constraints: ['0 <= nums.length <= 10^5', '-10^9 <= nums[i] <= 10^9', 'nums is a non-decreasing array.', '-10^9 <= target <= 10^9'],
-        testCases: [
-            { input: { nums: [5, 7, 7, 8, 8, 10], target: 8 }, expectedOutput: [3, 4] },
-            { input: { nums: [5, 7, 7, 8, 8, 10], target: 6 }, expectedOutput: [-1, -1] },
-            { input: { nums: [], target: 0 }, expectedOutput: [-1, -1] },
-            { input: { nums: [1], target: 1 }, expectedOutput: [0, 0], isHidden: true },
-        ],
         starterCode: {
             python: `def search_range(nums: list[int], target: int) -> list[int]:
     # Write your solution here
@@ -6666,12 +5774,6 @@ Return the least weight capacity of the ship that will result in all the package
             { input: 'weights = [3,2,2,4,1,4], days = 3', output: '6', explanation: '' },
         ],
         constraints: ['1 <= days <= weights.length <= 5 * 10^4', '1 <= weights[i] <= 500'],
-        testCases: [
-            { input: { weights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], days: 5 }, expectedOutput: 15 },
-            { input: { weights: [3, 2, 2, 4, 1, 4], days: 3 }, expectedOutput: 6 },
-            { input: { weights: [1, 2, 3, 1, 1], days: 4 }, expectedOutput: 3 },
-            { input: { weights: [5], days: 1 }, expectedOutput: 5, isHidden: true },
-        ],
         starterCode: {
             python: `def ship_within_days(weights: list[int], days: int) -> int:
     # Write your solution here
@@ -6703,12 +5805,6 @@ An integer \`a\` is closer to \`x\` than an integer \`b\` if:
             { input: 'arr = [1,2,3,4,5], k = 4, x = -1', output: '[1,2,3,4]', explanation: '' },
         ],
         constraints: ['1 <= k <= arr.length', '1 <= arr.length <= 10^4', 'arr is sorted in ascending order.', '-10^4 <= arr[i], x <= 10^4'],
-        testCases: [
-            { input: { arr: [1, 2, 3, 4, 5], k: 4, x: 3 }, expectedOutput: [1, 2, 3, 4] },
-            { input: { arr: [1, 2, 3, 4, 5], k: 4, x: -1 }, expectedOutput: [1, 2, 3, 4] },
-            { input: { arr: [1, 2, 3, 4, 5], k: 1, x: 3 }, expectedOutput: [3] },
-            { input: { arr: [1, 3], k: 1, x: 2 }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def find_closest_elements(arr: list[int], k: int, x: int) -> list[int]:
     # Write your solution here
@@ -6740,12 +5836,6 @@ We repeatedly make duplicate removals on \`s\` until we no longer can. Return th
             { input: 's = "azxxzy"', output: '"ay"', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 10^5', 's consists of lowercase English letters.'],
-        testCases: [
-            { input: { s: 'abbaca' }, expectedOutput: 'ca' },
-            { input: { s: 'azxxzy' }, expectedOutput: 'ay' },
-            { input: { s: 'a' }, expectedOutput: 'a' },
-            { input: { s: 'aa' }, expectedOutput: '', isHidden: true },
-        ],
         starterCode: {
             python: `def remove_duplicates(s: str) -> str:
     # Write your solution here
@@ -6778,12 +5868,6 @@ You may assume that the input string is always valid; there are no extra white s
             { input: 's = "2[abc]3[cd]ef"', output: '"abcabccdcdcdef"', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 30', 's consists of lowercase English letters, digits, and square brackets.', 's is guaranteed to be a valid input.'],
-        testCases: [
-            { input: { s: '3[a]2[bc]' }, expectedOutput: 'aaabcbc' },
-            { input: { s: '3[a2[c]]' }, expectedOutput: 'accaccacc' },
-            { input: { s: '2[abc]3[cd]ef' }, expectedOutput: 'abcabccdcdcdef' },
-            { input: { s: 'abc' }, expectedOutput: 'abc', isHidden: true },
-        ],
         starterCode: {
             python: `def decode_string(s: str) -> str:
     # Write your solution here
@@ -6814,12 +5898,6 @@ Find out the state of the asteroids after all collisions. If two asteroids meet,
             { input: 'asteroids = [10,2,-5]', output: '[10]', explanation: 'The 2 and -5 collide resulting in -5. The 10 and -5 collide resulting in 10.' },
         ],
         constraints: ['2 <= asteroids.length <= 10^4', '-1000 <= asteroids[i] <= 1000', 'asteroids[i] != 0'],
-        testCases: [
-            { input: { asteroids: [5, 10, -5] }, expectedOutput: [5, 10] },
-            { input: { asteroids: [8, -8] }, expectedOutput: [] },
-            { input: { asteroids: [10, 2, -5] }, expectedOutput: [10] },
-            { input: { asteroids: [-2, -1, 1, 2] }, expectedOutput: [-2, -1, 1, 2], isHidden: true },
-        ],
         starterCode: {
             python: `def asteroid_collision(asteroids: list[int]) -> list[int]:
     # Write your solution here
@@ -6852,12 +5930,6 @@ The expression contains only non-negative integers, \`+\`, \`-\`, \`*\`, \`/\` o
             { input: 's = " 3+5 / 2 "', output: '5', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 3 * 10^5', 's consists of integers and operators (+, -, *, /) separated by some number of spaces.', 's represents a valid expression.'],
-        testCases: [
-            { input: { s: '3+2*2' }, expectedOutput: 7 },
-            { input: { s: ' 3/2 ' }, expectedOutput: 1 },
-            { input: { s: ' 3+5 / 2 ' }, expectedOutput: 5 },
-            { input: { s: '14-3/2' }, expectedOutput: 13, isHidden: true },
-        ],
         starterCode: {
             python: `def calculate(s: str) -> int:
     # Write your solution here
@@ -6891,12 +5963,6 @@ Return an array \`ans\` of length \`nums1.length\` such that \`ans[i]\` is the n
             { input: 'nums1 = [2,4], nums2 = [1,2,3,4]', output: '[3,-1]', explanation: '' },
         ],
         constraints: ['1 <= nums1.length <= nums2.length <= 1000', '0 <= nums1[i], nums2[i] <= 10^4', 'All integers in nums1 and nums2 are unique.', 'All the integers of nums1 also appear in nums2.'],
-        testCases: [
-            { input: { nums1: [4, 1, 2], nums2: [1, 3, 4, 2] }, expectedOutput: [-1, 3, -1] },
-            { input: { nums1: [2, 4], nums2: [1, 2, 3, 4] }, expectedOutput: [3, -1] },
-            { input: { nums1: [1], nums2: [1] }, expectedOutput: [-1] },
-            { input: { nums1: [3, 1], nums2: [3, 1, 2] }, expectedOutput: [-1, 2], isHidden: true },
-        ],
         starterCode: {
             python: `def next_greater_element(nums1: list[int], nums2: list[int]) -> list[int]:
     # Write your solution here
@@ -6930,12 +5996,6 @@ Return the minimum number of jumps to reach \`nums[n - 1]\`. It is guaranteed th
             { input: 'nums = [2,3,0,1,4]', output: '2', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '0 <= nums[i] <= 1000', 'It is guaranteed that you can reach nums[n - 1].'],
-        testCases: [
-            { input: { nums: [2, 3, 1, 1, 4] }, expectedOutput: 2 },
-            { input: { nums: [2, 3, 0, 1, 4] }, expectedOutput: 2 },
-            { input: { nums: [1] }, expectedOutput: 0 },
-            { input: { nums: [1, 2, 3] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def min_jumps(nums: list[int]) -> int:
     # Write your solution here
@@ -6965,12 +6025,6 @@ Return a list of integers representing the size of these parts.`,
             { input: 's = "eccbbbbdec"', output: '[10]', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 500', 's consists of lowercase English letters.'],
-        testCases: [
-            { input: { s: 'ababcbacadefegdehijhklij' }, expectedOutput: [9, 7, 8] },
-            { input: { s: 'eccbbbbdec' }, expectedOutput: [10] },
-            { input: { s: 'abc' }, expectedOutput: [1, 1, 1] },
-            { input: { s: 'aaa' }, expectedOutput: [3], isHidden: true },
-        ],
         starterCode: {
             python: `def partition_labels(s: str) -> list[int]:
     # Write your solution here
@@ -6998,12 +6052,6 @@ Return a list of integers representing the size of these parts.`,
             { input: 'intervals = [[1,2],[1,2],[1,2]]', output: '2', explanation: '' },
         ],
         constraints: ['1 <= intervals.length <= 10^5', 'intervals[i].length == 2', '-5 * 10^4 <= starti < endi <= 5 * 10^4'],
-        testCases: [
-            { input: { intervals: [[1, 2], [2, 3], [3, 4], [1, 3]] }, expectedOutput: 1 },
-            { input: { intervals: [[1, 2], [1, 2], [1, 2]] }, expectedOutput: 2 },
-            { input: { intervals: [[1, 2], [2, 3]] }, expectedOutput: 0 },
-            { input: { intervals: [[1, 100], [11, 22], [1, 11], [2, 12]] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def erase_overlap_intervals(intervals: list[list[int]]) -> int:
     # Write your solution here
@@ -7037,12 +6085,6 @@ Return the minimum number of candies you need to have to distribute the candies 
             { input: 'ratings = [1,2,2]', output: '4', explanation: 'You can allocate to the first, second and third child with 1, 2, 1 candies respectively. The third child gets 1 candy because it satisfies the above two conditions.' },
         ],
         constraints: ['n == ratings.length', '1 <= n <= 2 * 10^4', '0 <= ratings[i] <= 2 * 10^4'],
-        testCases: [
-            { input: { ratings: [1, 0, 2] }, expectedOutput: 5 },
-            { input: { ratings: [1, 2, 2] }, expectedOutput: 4 },
-            { input: { ratings: [1] }, expectedOutput: 1 },
-            { input: { ratings: [1, 3, 2, 2, 1] }, expectedOutput: 7, isHidden: true },
-        ],
         starterCode: {
             python: `def candy(ratings: list[int]) -> int:
     # Write your solution here
@@ -7074,12 +6116,6 @@ Given the array \`points\`, return the minimum number of arrows that must be sho
             { input: 'points = [[1,2],[3,4],[5,6],[7,8]]', output: '4', explanation: '' },
         ],
         constraints: ['1 <= points.length <= 10^5', 'points[i].length == 2', '-2^31 <= xstart < xend <= 2^31 - 1'],
-        testCases: [
-            { input: { points: [[10, 16], [2, 8], [1, 6], [7, 12]] }, expectedOutput: 2 },
-            { input: { points: [[1, 2], [3, 4], [5, 6], [7, 8]] }, expectedOutput: 4 },
-            { input: { points: [[1, 2], [2, 3], [3, 4], [4, 5]] }, expectedOutput: 2 },
-            { input: { points: [[1, 10]] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def find_min_arrow_shots(points: list[list[int]]) -> int:
     # Write your solution here
@@ -7109,12 +6145,6 @@ Given the array \`points\`, return the minimum number of arrows that must be sho
             { input: 'n = 128', output: '1', explanation: 'The input binary string 10000000 has a total of one set bit.' },
         ],
         constraints: ['1 <= n <= 2^31 - 1'],
-        testCases: [
-            { input: { n: 11 }, expectedOutput: 3 },
-            { input: { n: 128 }, expectedOutput: 1 },
-            { input: { n: 2147483645 }, expectedOutput: 30 },
-            { input: { n: 1 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def hamming_weight(n: int) -> int:
     # Write your solution here
@@ -7142,12 +6172,6 @@ Given the array \`points\`, return the minimum number of arrows that must be sho
             { input: 'nums = [9,6,4,2,3,5,7,0,1]', output: '8', explanation: '' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 10^4', '0 <= nums[i] <= n', 'All the numbers of nums are unique.'],
-        testCases: [
-            { input: { nums: [3, 0, 1] }, expectedOutput: 2 },
-            { input: { nums: [9, 6, 4, 2, 3, 5, 7, 0, 1] }, expectedOutput: 8 },
-            { input: { nums: [0, 1] }, expectedOutput: 2 },
-            { input: { nums: [0] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def missing_number(nums: list[int]) -> int:
     # Write your solution here
@@ -7175,12 +6199,6 @@ Given the array \`points\`, return the minimum number of arrows that must be sho
             { input: 'left = 0, right = 0', output: '0', explanation: '' },
         ],
         constraints: ['0 <= left <= right <= 2^31 - 1'],
-        testCases: [
-            { input: { left: 5, right: 7 }, expectedOutput: 4 },
-            { input: { left: 0, right: 0 }, expectedOutput: 0 },
-            { input: { left: 1, right: 2147483647 }, expectedOutput: 0 },
-            { input: { left: 8, right: 8 }, expectedOutput: 8, isHidden: true },
-        ],
         starterCode: {
             python: `def range_bitwise_and(left: int, right: int) -> int:
     # Write your solution here
@@ -7210,12 +6228,6 @@ Return the quotient after dividing \`dividend\` by \`divisor\`. If the quotient 
             { input: 'dividend = 7, divisor = -3', output: '-2', explanation: '7/-3 = -2.33333... which is truncated to -2.' },
         ],
         constraints: ['-2^31 <= dividend, divisor <= 2^31 - 1', 'divisor != 0'],
-        testCases: [
-            { input: { dividend: 10, divisor: 3 }, expectedOutput: 3 },
-            { input: { dividend: 7, divisor: -3 }, expectedOutput: -2 },
-            { input: { dividend: 0, divisor: 1 }, expectedOutput: 0 },
-            { input: { dividend: -2147483648, divisor: 1 }, expectedOutput: 2147483647, isHidden: true },
-        ],
         starterCode: {
             python: `def divide(dividend: int, divisor: int) -> int:
     # Write your solution here
@@ -7243,12 +6255,6 @@ Return the quotient after dividing \`dividend\` by \`divisor\`. If the quotient 
             { input: 'nums = [14,70,53,83,49,91,36,80,92,51,66,70]', output: '127', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 2 * 10^5', '0 <= nums[i] <= 2^31 - 1'],
-        testCases: [
-            { input: { nums: [3, 10, 5, 25, 2, 8] }, expectedOutput: 28 },
-            { input: { nums: [14, 70, 53, 83, 49, 91, 36, 80, 92, 51, 66, 70] }, expectedOutput: 127 },
-            { input: { nums: [0, 0] }, expectedOutput: 0 },
-            { input: { nums: [2, 4] }, expectedOutput: 6, isHidden: true },
-        ],
         starterCode: {
             python: `def find_maximum_xor(nums: list[int]) -> int:
     # Write your solution here
@@ -7282,12 +6288,6 @@ All occurrences of a character must be replaced with another character while pre
             { input: 's = "foo", t = "bar"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 5 * 10^4', 't.length == s.length', 's and t consist of any valid ascii character.'],
-        testCases: [
-            { input: { s: 'egg', t: 'add' }, expectedOutput: true },
-            { input: { s: 'foo', t: 'bar' }, expectedOutput: false },
-            { input: { s: 'paper', t: 'title' }, expectedOutput: true },
-            { input: { s: 'badc', t: 'baba' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def is_isomorphic(s: str, t: str) -> bool:
     # Write your solution here
@@ -7317,12 +6317,6 @@ Here follow means a full match, such that there is a bijection between a letter 
             { input: 'pattern = "abba", s = "dog cat cat fish"', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= pattern.length <= 300', 'pattern contains only lowercase English letters.', '1 <= s.length <= 3000', 's contains only lowercase English letters and spaces.'],
-        testCases: [
-            { input: { pattern: 'abba', s: 'dog cat cat dog' }, expectedOutput: true },
-            { input: { pattern: 'abba', s: 'dog cat cat fish' }, expectedOutput: false },
-            { input: { pattern: 'aaaa', s: 'dog cat cat dog' }, expectedOutput: false },
-            { input: { pattern: 'abba', s: 'dog dog dog dog' }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def word_pattern(pattern: str, s: str) -> bool:
     # Write your solution here
@@ -7352,12 +6346,6 @@ Each letter in \`magazine\` can only be used once in \`ransomNote\`.`,
             { input: 'ransomNote = "aa", magazine = "aab"', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= ransomNote.length, magazine.length <= 10^5', 'ransomNote and magazine consist of lowercase English letters.'],
-        testCases: [
-            { input: { ransomNote: 'a', magazine: 'b' }, expectedOutput: false },
-            { input: { ransomNote: 'aa', magazine: 'ab' }, expectedOutput: false },
-            { input: { ransomNote: 'aa', magazine: 'aab' }, expectedOutput: true },
-            { input: { ransomNote: 'abc', magazine: 'cbaabc' }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def can_construct(ransomNote: str, magazine: str) -> bool:
     # Write your solution here
@@ -7385,12 +6373,6 @@ Each letter in \`magazine\` can only be used once in \`ransomNote\`.`,
             { input: 'nums = [0,1,0]', output: '2', explanation: '[0, 1] (or [1, 0]) is a longest contiguous subarray with equal number of 0 and 1.' },
         ],
         constraints: ['1 <= nums.length <= 10^5', 'nums[i] is either 0 or 1.'],
-        testCases: [
-            { input: { nums: [0, 1] }, expectedOutput: 2 },
-            { input: { nums: [0, 1, 0] }, expectedOutput: 2 },
-            { input: { nums: [0, 0, 0, 1, 1, 1] }, expectedOutput: 6 },
-            { input: { nums: [1, 1, 1, 0] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def find_max_length(nums: list[int]) -> int:
     # Write your solution here
@@ -7421,12 +6403,6 @@ You must implement an algorithm that runs in \`O(n)\` time and uses \`O(1)\` aux
             { input: 'nums = [7,8,9,11,12]', output: '1', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-2^31 <= nums[i] <= 2^31 - 1'],
-        testCases: [
-            { input: { nums: [1, 2, 0] }, expectedOutput: 3 },
-            { input: { nums: [3, 4, -1, 1] }, expectedOutput: 2 },
-            { input: { nums: [7, 8, 9, 11, 12] }, expectedOutput: 1 },
-            { input: { nums: [1] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def first_missing_positive(nums: list[int]) -> int:
     # Write your solution here
@@ -7460,12 +6436,6 @@ You may assume that each input would have exactly one solution and you may not u
             { input: 'numbers = [2,3,4], target = 6', output: '[1,3]', explanation: '' },
         ],
         constraints: ['2 <= numbers.length <= 3 * 10^4', '-1000 <= numbers[i] <= 1000', 'numbers is sorted in non-decreasing order.', 'Exactly one valid answer exists.'],
-        testCases: [
-            { input: { numbers: [2, 7, 11, 15], target: 9 }, expectedOutput: [1, 2] },
-            { input: { numbers: [2, 3, 4], target: 6 }, expectedOutput: [1, 3] },
-            { input: { numbers: [-1, 0], target: -1 }, expectedOutput: [1, 2] },
-            { input: { numbers: [1, 2, 3, 4, 4, 9], target: 8 }, expectedOutput: [4, 5], isHidden: true },
-        ],
         starterCode: {
             python: `def two_sum_sorted(numbers: list[int], target: int) -> list[int]:
     # Write your solution here
@@ -7495,12 +6465,6 @@ Return the sum of the three integers. You may assume that each input would have 
             { input: 'nums = [0,0,0], target = 1', output: '0', explanation: '' },
         ],
         constraints: ['3 <= nums.length <= 500', '-1000 <= nums[i] <= 1000', '-10^4 <= target <= 10^4'],
-        testCases: [
-            { input: { nums: [-1, 2, 1, -4], target: 1 }, expectedOutput: 2 },
-            { input: { nums: [0, 0, 0], target: 1 }, expectedOutput: 0 },
-            { input: { nums: [1, 1, 1, 0], target: -100 }, expectedOutput: 2 },
-            { input: { nums: [1, 2, 5, 10, 11], target: 12 }, expectedOutput: 13, isHidden: true },
-        ],
         starterCode: {
             python: `def three_sum_closest(nums: list[int], target: int) -> int:
     # Write your solution here
@@ -7530,12 +6494,6 @@ Return the minimum number of boats to carry every given person.`,
             { input: 'people = [3,2,2,1], limit = 3', output: '3', explanation: '(1, 2), (2) and (3)' },
         ],
         constraints: ['1 <= people.length <= 5 * 10^4', '1 <= people[i] <= limit <= 3 * 10^4'],
-        testCases: [
-            { input: { people: [1, 2], limit: 3 }, expectedOutput: 1 },
-            { input: { people: [3, 2, 2, 1], limit: 3 }, expectedOutput: 3 },
-            { input: { people: [3, 5, 3, 4], limit: 5 }, expectedOutput: 4 },
-            { input: { people: [5, 1, 4, 2], limit: 6 }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def num_rescue_boats(people: list[int], limit: int) -> int:
     # Write your solution here
@@ -7563,12 +6521,6 @@ Return the minimum number of boats to carry every given person.`,
             { input: 'nums = [-7,-3,2,3,11]', output: '[4,9,9,49,121]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '-10^4 <= nums[i] <= 10^4', 'nums is sorted in non-decreasing order.'],
-        testCases: [
-            { input: { nums: [-4, -1, 0, 3, 10] }, expectedOutput: [0, 1, 9, 16, 100] },
-            { input: { nums: [-7, -3, 2, 3, 11] }, expectedOutput: [4, 9, 9, 49, 121] },
-            { input: { nums: [0] }, expectedOutput: [0] },
-            { input: { nums: [-5, -3, -1] }, expectedOutput: [1, 9, 25], isHidden: true },
-        ],
         starterCode: {
             python: `def sorted_squares(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -7602,12 +6554,6 @@ Given an integer array \`arr\`, return the length of the longest subarray, which
             { input: 'arr = [2,2,2]', output: '0', explanation: 'There is no mountain.' },
         ],
         constraints: ['1 <= arr.length <= 10^4', '0 <= arr[i] <= 10^4'],
-        testCases: [
-            { input: { arr: [2, 1, 4, 7, 3, 2, 5] }, expectedOutput: 5 },
-            { input: { arr: [2, 2, 2] }, expectedOutput: 0 },
-            { input: { arr: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1] }, expectedOutput: 10 },
-            { input: { arr: [1, 2, 1] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def longest_mountain(arr: list[int]) -> int:
     # Write your solution here
@@ -7637,12 +6583,6 @@ Given an integer array \`arr\`, return the length of the longest subarray, which
             { input: 'nums = [1], k = 1', output: '[1]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', 'k is in the range [1, the number of distinct elements in nums].', 'It is guaranteed that the answer is unique.'],
-        testCases: [
-            { input: { nums: [4, 4, 4, 5, 5, 6, 7, 7, 7, 7], k: 2 }, expectedOutput: [4, 7] },
-            { input: { nums: [1], k: 1 }, expectedOutput: [1] },
-            { input: { nums: [3, 3, 3, 3, 2, 2, 1], k: 3 }, expectedOutput: [1, 2, 3] },
-            { input: { nums: [1, 2, 2, 3, 3, 3], k: 1 }, expectedOutput: [3], isHidden: true },
-        ],
         starterCode: {
             python: `def top_k_frequent(nums: list[int], k: int) -> list[int]:
     # Write your solution here
@@ -7674,15 +6614,6 @@ Implement \`KthLargest\` class:
             { input: '["KthLargest","add","add","add","add","add"]\n[[3,[4,5,8,2]],[3],[5],[10],[9],[4]]', output: '[null,4,5,5,8,8]', explanation: '' },
         ],
         constraints: ['1 <= k <= 10^4', '0 <= nums.length <= 10^4', '-10^4 <= nums[i] <= 10^4', '-10^4 <= val <= 10^4', 'At least k elements will exist in the stream before an add call.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['KthLargest', 'add', 'add', 'add', 'add', 'add'],
-                    args: [[3, [4, 5, 8, 2]], [3], [5], [10], [9], [4]]
-                },
-                expectedOutput: [null, 4, 5, 5, 8, 8]
-            },
-        ],
         starterCode: {
             python: `class KthLargest:
     def __init__(self, k: int, nums: list[int]):
@@ -7729,12 +6660,6 @@ Return the minimum cost of connecting all the given sticks into one stick in thi
             { input: 'sticks = [1,8,3,5]', output: '30', explanation: '' },
         ],
         constraints: ['1 <= sticks.length <= 10^4', '1 <= sticks[i] <= 10^4'],
-        testCases: [
-            { input: { sticks: [2, 4, 3] }, expectedOutput: 14 },
-            { input: { sticks: [1, 8, 3, 5] }, expectedOutput: 30 },
-            { input: { sticks: [5] }, expectedOutput: 0 },
-            { input: { sticks: [1, 2] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def connect_sticks(sticks: list[int]) -> int:
     # Write your solution here
@@ -7768,12 +6693,6 @@ Return the furthest building index (0-indexed) you can reach if you use the give
             { input: 'heights = [4,12,2,7,3,18,20,3,19], bricks = 10, ladders = 2', output: '7', explanation: '' },
         ],
         constraints: ['1 <= heights.length <= 10^5', '1 <= heights[i] <= 10^6', '0 <= bricks <= 10^9', '0 <= ladders <= heights.length'],
-        testCases: [
-            { input: { heights: [4, 2, 7, 6, 9, 14, 12], bricks: 5, ladders: 1 }, expectedOutput: 4 },
-            { input: { heights: [4, 12, 2, 7, 3, 18, 20, 3, 19], bricks: 10, ladders: 2 }, expectedOutput: 7 },
-            { input: { heights: [14, 3, 19, 3], bricks: 17, ladders: 0 }, expectedOutput: 3 },
-            { input: { heights: [1, 2, 3], bricks: 0, ladders: 0 }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def furthest_building(heights: list[int], bricks: int, ladders: int) -> int:
     # Write your solution here
@@ -7800,12 +6719,6 @@ Return the furthest building index (0-indexed) you can reach if you use the give
             { input: 'heightMap = [[1,4,3,1,3,2],[3,2,1,3,2,4],[2,3,3,2,3,1]]', output: '4', explanation: '' },
         ],
         constraints: ['m == heightMap.length', 'n == heightMap[i].length', '1 <= m, n <= 200', '0 <= heightMap[i][j] <= 2 * 10^4'],
-        testCases: [
-            { input: { heightMap: [[1, 4, 3, 1, 3, 2], [3, 2, 1, 3, 2, 4], [2, 3, 3, 2, 3, 1]] }, expectedOutput: 4 },
-            { input: { heightMap: [[3, 3, 3, 3, 3], [3, 2, 2, 2, 3], [3, 2, 1, 2, 3], [3, 2, 2, 2, 3], [3, 3, 3, 3, 3]] }, expectedOutput: 10 },
-            { input: { heightMap: [[1, 2], [3, 4]] }, expectedOutput: 0 },
-            { input: { heightMap: [[12, 13, 1, 12], [13, 4, 13, 12], [13, 8, 10, 12], [12, 13, 12, 12], [13, 13, 13, 13]] }, expectedOutput: 14, isHidden: true },
-        ],
         starterCode: {
             python: `def trap_rain_water_grid(heightMap: list[list[int]]) -> int:
     # Write your solution here
@@ -7835,12 +6748,6 @@ Return the furthest building index (0-indexed) you can reach if you use the give
             { input: 's = "aa", k = 1', output: '2', explanation: 'The substring is "aa" with length 2.' },
         ],
         constraints: ['1 <= s.length <= 5 * 10^4', '0 <= k <= 50'],
-        testCases: [
-            { input: { s: 'eceba', k: 2 }, expectedOutput: 3 },
-            { input: { s: 'aa', k: 1 }, expectedOutput: 2 },
-            { input: { s: 'a', k: 0 }, expectedOutput: 0 },
-            { input: { s: 'abcabcabc', k: 2 }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def length_of_longest_substring_k_distinct(s: str, k: int) -> int:
     # Write your solution here
@@ -7874,12 +6781,6 @@ Given the integer array \`fruits\`, return the maximum number of fruits you can 
             { input: 'fruits = [0,1,2,2]', output: '3', explanation: 'We can pick from trees [1,2,2].' },
         ],
         constraints: ['1 <= fruits.length <= 10^5', '0 <= fruits[i] < fruits.length'],
-        testCases: [
-            { input: { fruits: [1, 2, 1] }, expectedOutput: 3 },
-            { input: { fruits: [0, 1, 2, 2] }, expectedOutput: 3 },
-            { input: { fruits: [1, 2, 3, 2, 2] }, expectedOutput: 4 },
-            { input: { fruits: [3, 3, 3, 1, 2, 1, 1, 2, 3, 3, 4] }, expectedOutput: 5, isHidden: true },
-        ],
         starterCode: {
             python: `def total_fruit(fruits: list[int]) -> int:
     # Write your solution here
@@ -7907,12 +6808,6 @@ Given the integer array \`fruits\`, return the maximum number of fruits you can 
             { input: 's = "abab", p = "ab"', output: '[0,1,2]', explanation: '' },
         ],
         constraints: ['1 <= s.length, p.length <= 3 * 10^4', 's and p consist of lowercase English letters.'],
-        testCases: [
-            { input: { s: 'cbaebabacd', p: 'abc' }, expectedOutput: [0, 6] },
-            { input: { s: 'abab', p: 'ab' }, expectedOutput: [0, 1, 2] },
-            { input: { s: 'a', p: 'a' }, expectedOutput: [0] },
-            { input: { s: 'ab', p: 'c' }, expectedOutput: [], isHidden: true },
-        ],
         starterCode: {
             python: `def find_anagrams(s: str, p: str) -> list[int]:
     # Write your solution here
@@ -7940,12 +6835,6 @@ Given the integer array \`fruits\`, return the maximum number of fruits you can 
             { input: 'nums = [0,0,1,1,0,0,1,1,1,0,1,1,0,0,0,1,1,1,1], k = 3', output: '10', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', 'nums[i] is either 0 or 1.', '0 <= k <= nums.length'],
-        testCases: [
-            { input: { nums: [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0], k: 2 }, expectedOutput: 6 },
-            { input: { nums: [0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1], k: 3 }, expectedOutput: 10 },
-            { input: { nums: [0, 0, 0], k: 0 }, expectedOutput: 0 },
-            { input: { nums: [1, 1, 1], k: 0 }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def longest_ones(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -7975,12 +6864,6 @@ A good array is an array where the number of different integers in that array is
             { input: 'nums = [1,2,1,3,4], k = 3', output: '3', explanation: 'Subarrays formed with exactly 3 different integers: [1,2,1,3], [2,1,3], [1,3,4].' },
         ],
         constraints: ['1 <= nums.length <= 2 * 10^4', '1 <= nums[i], k <= nums.length'],
-        testCases: [
-            { input: { nums: [1, 2, 1, 2, 3], k: 2 }, expectedOutput: 7 },
-            { input: { nums: [1, 2, 1, 3, 4], k: 3 }, expectedOutput: 3 },
-            { input: { nums: [1, 1, 1], k: 1 }, expectedOutput: 6 },
-            { input: { nums: [1, 2, 3], k: 1 }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def subarrays_with_k_distinct(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -8012,12 +6895,6 @@ Given an \`m x n\` integer matrix \`img\` representing the grayscale of an image
             { input: 'img = [[100,200,100],[200,50,200],[100,200,100]]', output: '[[137,141,137],[123,138,123],[137,141,137]]', explanation: '' },
         ],
         constraints: ['m == img.length', 'n == img[i].length', '1 <= m, n <= 200', '0 <= img[i][j] <= 255'],
-        testCases: [
-            { input: { img: [[1, 1, 1], [1, 0, 1], [1, 1, 1]] }, expectedOutput: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] },
-            { input: { img: [[100, 200, 100], [200, 50, 200], [100, 200, 100]] }, expectedOutput: [[137, 141, 137], [123, 138, 123], [137, 141, 137]] },
-            { input: { img: [[0]] }, expectedOutput: [[0]] },
-            { input: { img: [[2, 2], [2, 2]] }, expectedOutput: [[2, 2], [2, 2]], isHidden: true },
-        ],
         starterCode: {
             python: `def image_smoother(img: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -8051,12 +6928,6 @@ You must write a solution in \`O(log(m * n))\` time complexity.`,
             { input: 'matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 13', output: 'false', explanation: '' },
         ],
         constraints: ['m == matrix.length', 'n == matrix[i].length', '1 <= m, n <= 100', '-10^4 <= matrix[i][j], target <= 10^4'],
-        testCases: [
-            { input: { matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 3 }, expectedOutput: true },
-            { input: { matrix: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target: 13 }, expectedOutput: false },
-            { input: { matrix: [[1]], target: 1 }, expectedOutput: true },
-            { input: { matrix: [[1, 3]], target: 3 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def search_matrix(matrix: list[list[int]], target: int) -> bool:
     # Write your solution here
@@ -8084,12 +6955,6 @@ You must write a solution in \`O(log(m * n))\` time complexity.`,
             { input: 'mat = [[1,2],[3,4]]', output: '[1,2,3,4]', explanation: '' },
         ],
         constraints: ['m == mat.length', 'n == mat[i].length', '1 <= m, n <= 10^4', '1 <= m * n <= 10^4', '-10^5 <= mat[i][j] <= 10^5'],
-        testCases: [
-            { input: { mat: [[1, 2, 3], [4, 5, 6], [7, 8, 9]] }, expectedOutput: [1, 2, 4, 7, 5, 3, 6, 8, 9] },
-            { input: { mat: [[1, 2], [3, 4]] }, expectedOutput: [1, 2, 3, 4] },
-            { input: { mat: [[1]] }, expectedOutput: [1] },
-            { input: { mat: [[1, 2, 3]] }, expectedOutput: [1, 2, 3], isHidden: true },
-        ],
         starterCode: {
             python: `def find_diagonal_order(mat: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -8119,12 +6984,6 @@ The word can be constructed from letters of sequentially adjacent cells, where a
             { input: 'board = [["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], word = "ABCB"', output: 'false', explanation: '' },
         ],
         constraints: ['m == board.length', 'n == board[i].length', '1 <= m, n <= 6', '1 <= word.length <= 15', 'board and word consist of only uppercase and lowercase English letters.'],
-        testCases: [
-            { input: { board: [['A', 'B', 'C', 'E'], ['S', 'F', 'C', 'S'], ['A', 'D', 'E', 'E']], word: 'ABCCED' }, expectedOutput: true },
-            { input: { board: [['A', 'B', 'C', 'E'], ['S', 'F', 'C', 'S'], ['A', 'D', 'E', 'E']], word: 'SEE' }, expectedOutput: true },
-            { input: { board: [['A', 'B', 'C', 'E'], ['S', 'F', 'C', 'S'], ['A', 'D', 'E', 'E']], word: 'ABCB' }, expectedOutput: false },
-            { input: { board: [['A']], word: 'A' }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def exist(board: list[list[str]], word: str) -> bool:
     # Write your solution here
@@ -8156,53 +7015,6 @@ Note: A Sudoku board (partially filled) could be valid but is not necessarily so
             { input: 'board = [["5","3",".",".","7",".",".",".","."], ...]', output: 'true', explanation: 'A standard partially-filled valid Sudoku board.' },
         ],
         constraints: ['board.length == 9', 'board[i].length == 9', "board[i][j] is a digit 1-9 or '.'."],
-        testCases: [
-            {
-                input: {
-                    board: [
-                        ['5', '3', '.', '.', '7', '.', '.', '.', '.'],
-                        ['6', '.', '.', '1', '9', '5', '.', '.', '.'],
-                        ['.', '9', '8', '.', '.', '.', '.', '6', '.'],
-                        ['8', '.', '.', '.', '6', '.', '.', '.', '3'],
-                        ['4', '.', '.', '8', '.', '3', '.', '.', '1'],
-                        ['7', '.', '.', '.', '2', '.', '.', '.', '6'],
-                        ['.', '6', '.', '.', '.', '.', '2', '8', '.'],
-                        ['.', '.', '.', '4', '1', '9', '.', '.', '5'],
-                        ['.', '.', '.', '.', '8', '.', '.', '7', '9'],
-                    ]
-                }, expectedOutput: true
-            },
-            {
-                input: {
-                    board: [
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                    ]
-                }, expectedOutput: true
-            },
-            {
-                input: {
-                    board: [
-                        ['1', '1', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                        ['.', '.', '.', '.', '.', '.', '.', '.', '.'],
-                    ]
-                }, expectedOutput: false, isHidden: true
-            },
-        ],
         starterCode: {
             python: `def is_valid_sudoku(board: list[list[str]]) -> bool:
     # Write your solution here
@@ -8234,12 +7046,6 @@ Sort the elements of \`arr1\` such that the relative ordering of items in \`arr1
             { input: 'arr1 = [28,6,22,8,44,17], arr2 = [22,28,8,6]', output: '[22,28,8,6,17,44]', explanation: '' },
         ],
         constraints: ['1 <= arr1.length, arr2.length <= 1000', '0 <= arr1[i], arr2[i] <= 1000', 'All the elements of arr2 are distinct.', 'Each arr2[i] is in arr1.'],
-        testCases: [
-            { input: { arr1: [2, 3, 1, 3, 2, 4, 6, 7, 9, 2, 19], arr2: [2, 1, 4, 3, 9, 6] }, expectedOutput: [2, 2, 2, 1, 4, 3, 3, 9, 6, 7, 19] },
-            { input: { arr1: [28, 6, 22, 8, 44, 17], arr2: [22, 28, 8, 6] }, expectedOutput: [22, 28, 8, 6, 17, 44] },
-            { input: { arr1: [1, 1], arr2: [1] }, expectedOutput: [1, 1] },
-            { input: { arr1: [5, 3, 1], arr2: [1] }, expectedOutput: [1, 3, 5], isHidden: true },
-        ],
         starterCode: {
             python: `def relative_sort_array(arr1: list[int], arr2: list[int]) -> list[int]:
     # Write your solution here
@@ -8267,12 +7073,6 @@ Sort the elements of \`arr1\` such that the relative ordering of items in \`arr1
             { input: 'intervals = [[7,10],[2,4]]', output: 'true', explanation: '' },
         ],
         constraints: ['0 <= intervals.length <= 10^4', 'intervals[i].length == 2', '0 <= starti < endi <= 10^6'],
-        testCases: [
-            { input: { intervals: [[0, 30], [5, 10], [15, 20]] }, expectedOutput: false },
-            { input: { intervals: [[7, 10], [2, 4]] }, expectedOutput: true },
-            { input: { intervals: [] }, expectedOutput: true },
-            { input: { intervals: [[1, 5], [5, 10]] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def can_attend_meetings(intervals: list[list[int]]) -> bool:
     # Write your solution here
@@ -8302,12 +7102,6 @@ Given an integer array \`heights\` representing the current order that the stude
             { input: 'heights = [5,1,2,3,4]', output: '5', explanation: '' },
         ],
         constraints: ['1 <= heights.length <= 100', '1 <= heights[i] <= 100'],
-        testCases: [
-            { input: { heights: [1, 1, 4, 2, 1, 3] }, expectedOutput: 3 },
-            { input: { heights: [5, 1, 2, 3, 4] }, expectedOutput: 5 },
-            { input: { heights: [1, 2, 3, 4, 5] }, expectedOutput: 0 },
-            { input: { heights: [1] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def height_checker(heights: list[int]) -> int:
     # Write your solution here
@@ -8335,12 +7129,6 @@ Given an integer array \`heights\` representing the current order that the stude
             { input: 'nums = [2,3,1,3,2]', output: '[1,3,3,2,2]', explanation: '"2" and "3" both have a frequency of 2, so they are sorted in decreasing order.' },
         ],
         constraints: ['1 <= nums.length <= 100', '-1000 <= nums[i] <= 1000'],
-        testCases: [
-            { input: { nums: [1, 1, 2, 2, 2, 3] }, expectedOutput: [3, 1, 1, 2, 2, 2] },
-            { input: { nums: [2, 3, 1, 3, 2] }, expectedOutput: [1, 3, 3, 2, 2] },
-            { input: { nums: [-1, 1, -6, 4, 5, -6, 1, 4, 1] }, expectedOutput: [5, -1, 4, 4, -6, -6, 1, 1, 1] },
-            { input: { nums: [1] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `def frequency_sort(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -8370,12 +7158,6 @@ You must write an algorithm that runs in linear time and uses linear extra space
             { input: 'nums = [10]', output: '0', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '0 <= nums[i] <= 10^9'],
-        testCases: [
-            { input: { nums: [3, 6, 9, 1] }, expectedOutput: 3 },
-            { input: { nums: [10] }, expectedOutput: 0 },
-            { input: { nums: [1, 10, 100] }, expectedOutput: 90 },
-            { input: { nums: [1, 1, 1, 1] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def maximum_gap(nums: list[int]) -> int:
     # Write your solution here
@@ -8409,12 +7191,6 @@ Given an array \`stones\` of length \`n\` where \`stones[i] = [xi, yi]\` represe
             { input: 'stones = [[0,0],[0,2],[1,1],[2,0],[2,2]]', output: '3', explanation: '' },
         ],
         constraints: ['1 <= stones.length <= 1000', '0 <= xi, yi <= 10^4', 'No two stones are at the same coordinate point.'],
-        testCases: [
-            { input: { stones: [[0, 0], [0, 1], [1, 0], [1, 2], [2, 1], [2, 2]] }, expectedOutput: 5 },
-            { input: { stones: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]] }, expectedOutput: 3 },
-            { input: { stones: [[0, 0]] }, expectedOutput: 0 },
-            { input: { stones: [[0, 0], [1, 1]] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def remove_stones(stones: list[list[int]]) -> int:
     # Write your solution here
@@ -8446,12 +7222,6 @@ Return the lexicographically smallest string that \`s\` can be changed to after 
             { input: 's = "dcab", pairs = [[0,3],[1,2],[0,2]]', output: '"abcd"', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 10^5', '0 <= pairs.length <= 10^5', 'pairs[i].length == 2', '0 <= a, b < s.length', 's consists of only lowercase English letters.'],
-        testCases: [
-            { input: { s: 'dcab', pairs: [[0, 3], [1, 2]] }, expectedOutput: 'bacd' },
-            { input: { s: 'dcab', pairs: [[0, 3], [1, 2], [0, 2]] }, expectedOutput: 'abcd' },
-            { input: { s: 'cba', pairs: [[0, 1], [1, 2]] }, expectedOutput: 'abc' },
-            { input: { s: 'a', pairs: [] }, expectedOutput: 'a', isHidden: true },
-        ],
         starterCode: {
             python: `def smallest_string_with_swaps(s: str, pairs: list[list[int]]) -> str:
     # Write your solution here
@@ -8484,12 +7254,6 @@ An island is surrounded by water and is formed by connecting adjacent lands hori
             { input: 'm = 3, n = 3, positions = [[0,0],[0,1],[1,2],[2,1]]', output: '[1,1,2,3]', explanation: '' },
         ],
         constraints: ['1 <= m, n, positions.length <= 10^4', '1 <= m * n <= 10^4', 'positions[i].length == 2', '0 <= ri < m', '0 <= ci < n'],
-        testCases: [
-            { input: { m: 3, n: 3, positions: [[0, 0], [0, 1], [1, 2], [2, 1]] }, expectedOutput: [1, 1, 2, 3] },
-            { input: { m: 1, n: 1, positions: [[0, 0]] }, expectedOutput: [1] },
-            { input: { m: 2, n: 2, positions: [[0, 0], [1, 1], [0, 1], [1, 0]] }, expectedOutput: [1, 2, 1, 1] },
-            { input: { m: 3, n: 3, positions: [[0, 0], [0, 0]] }, expectedOutput: [1, 1], isHidden: true },
-        ],
         starterCode: {
             python: `def num_islands2(m: int, n: int, positions: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -8519,12 +7283,6 @@ Return \`true\` if it is possible to assign integers to variable names so as to 
             { input: 'equations = ["b==a","a==b"]', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= equations.length <= 500', 'equations[i].length == 4', 'equations[i][0] and equations[i][3] are lowercase letters.', "equations[i][1] is either '=' or '!'.", "equations[i][2] is '='."],
-        testCases: [
-            { input: { equations: ['a==b', 'b!=a'] }, expectedOutput: false },
-            { input: { equations: ['b==a', 'a==b'] }, expectedOutput: true },
-            { input: { equations: ['a==b', 'b==c', 'a==c'] }, expectedOutput: true },
-            { input: { equations: ['a==b', 'b!=c', 'c==a'] }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def equations_possible(equations: list[str]) -> bool:
     # Write your solution here
@@ -8556,12 +7314,6 @@ Return the minimum number of times you need to do this in order to make all the 
             { input: 'n = 6, connections = [[0,1],[0,2],[0,3],[1,2],[1,3]]', output: '2', explanation: '' },
         ],
         constraints: ['1 <= n <= 10^5', '1 <= connections.length <= min(n * (n - 1) / 2, 10^5)', 'connections[i].length == 2', '0 <= ai, bi < n', 'ai != bi', 'There are no repeated connections.'],
-        testCases: [
-            { input: { n: 4, connections: [[0, 1], [0, 2], [1, 2]] }, expectedOutput: 1 },
-            { input: { n: 6, connections: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3]] }, expectedOutput: 2 },
-            { input: { n: 6, connections: [[0, 1], [0, 2], [0, 3], [1, 2]] }, expectedOutput: -1 },
-            { input: { n: 5, connections: [[0, 1], [0, 2], [3, 4], [2, 3]] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def make_connected(n: int, connections: list[list[int]]) -> int:
     # Write your solution here
@@ -8596,12 +7348,6 @@ Return a string of the unique letters in the new alien language sorted in lexico
             { input: 'words = ["z","x","z"]', output: '""', explanation: 'The order is invalid, so return "".' },
         ],
         constraints: ['1 <= words.length <= 100', '1 <= words[i].length <= 100', 'words[i] consists of only lowercase English letters.'],
-        testCases: [
-            { input: { words: ['wrt', 'wrf', 'er', 'ett', 'rftt'] }, expectedOutput: 'wertf' },
-            { input: { words: ['z', 'x'] }, expectedOutput: 'zx' },
-            { input: { words: ['z', 'x', 'z'] }, expectedOutput: '' },
-            { input: { words: ['abc', 'ab'] }, expectedOutput: '', isHidden: true },
-        ],
         starterCode: {
             python: `def alien_order(words: list[str]) -> str:
     # Write your solution here
@@ -8633,12 +7379,6 @@ Return the minimum number of semesters needed to take all courses. If there is n
             { input: 'n = 3, relations = [[1,2],[2,3],[3,1]]', output: '-1', explanation: 'No course can be studied because they are prerequisites of each other.' },
         ],
         constraints: ['1 <= n <= 5000', '1 <= relations.length <= 5000', 'relations[i].length == 2', '1 <= prevCoursei, nextCoursei <= n', 'prevCoursei != nextCoursei'],
-        testCases: [
-            { input: { n: 3, relations: [[1, 3], [2, 3]] }, expectedOutput: 2 },
-            { input: { n: 3, relations: [[1, 2], [2, 3], [3, 1]] }, expectedOutput: -1 },
-            { input: { n: 1, relations: [] }, expectedOutput: 1 },
-            { input: { n: 4, relations: [[1, 2], [2, 3], [3, 4]] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def minimum_semesters(n: int, relations: list[list[int]]) -> int:
     # Write your solution here
@@ -8668,12 +7408,6 @@ From each cell, you can either move in four directions: left, right, up, or down
             { input: 'matrix = [[3,4,5],[3,2,6],[2,2,1]]', output: '4', explanation: 'The longest increasing path is [3, 4, 5, 6].' },
         ],
         constraints: ['m == matrix.length', 'n == matrix[i].length', '1 <= m, n <= 200', '0 <= matrix[i][j] <= 2^31 - 1'],
-        testCases: [
-            { input: { matrix: [[9, 9, 4], [6, 6, 8], [2, 1, 1]] }, expectedOutput: 4 },
-            { input: { matrix: [[3, 4, 5], [3, 2, 6], [2, 2, 1]] }, expectedOutput: 4 },
-            { input: { matrix: [[1]] }, expectedOutput: 1 },
-            { input: { matrix: [[1, 2], [4, 3]] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def longest_increasing_path(matrix: list[list[int]]) -> int:
     # Write your solution here
@@ -8706,12 +7440,6 @@ A node \`u\` is an ancestor of another node \`v\` if \`u\` can reach \`v\` via a
             { input: 'n = 8, edges = [[0,3],[0,4],[1,3],[2,4],[2,7],[3,5],[3,6],[3,7],[4,6]]', output: '[[],[],[],[0,1],[0,2],[0,1,3],[0,1,2,3,4],[0,1,2,3]]', explanation: '' },
         ],
         constraints: ['1 <= n <= 1000', '0 <= edges.length <= min(2000, n * (n - 1) / 2)', 'edges[i].length == 2', '0 <= fromi, toi <= n - 1', 'fromi != toi', 'There are no duplicate edges.', 'The graph is directed and acyclic.'],
-        testCases: [
-            { input: { n: 8, edges: [[0, 3], [0, 4], [1, 3], [2, 4], [2, 7], [3, 5], [3, 6], [3, 7], [4, 6]] }, expectedOutput: [[], [], [], [0, 1], [0, 2], [0, 1, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3]] },
-            { input: { n: 1, edges: [] }, expectedOutput: [[]] },
-            { input: { n: 2, edges: [[0, 1]] }, expectedOutput: [[], [0]] },
-            { input: { n: 3, edges: [[0, 1], [1, 2]] }, expectedOutput: [[], [0], [0, 1]], isHidden: true },
-        ],
         starterCode: {
             python: `def get_ancestors(n: int, edges: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -8741,12 +7469,6 @@ Find the smallest set of vertices from which all nodes in the graph are reachabl
             { input: 'n = 5, edges = [[0,1],[2,1],[3,1],[1,4],[2,4]]', output: '[0,2,3]', explanation: '' },
         ],
         constraints: ['2 <= n <= 10^5', '1 <= edges.length <= min(10^5, n * (n - 1) / 2)', 'edges[i].length == 2', '0 <= fromi, toi < n', 'All pairs (fromi, toi) are distinct.'],
-        testCases: [
-            { input: { n: 6, edges: [[0, 1], [0, 2], [2, 5], [3, 4], [4, 2]] }, expectedOutput: [0, 3] },
-            { input: { n: 5, edges: [[0, 1], [2, 1], [3, 1], [1, 4], [2, 4]] }, expectedOutput: [0, 2, 3] },
-            { input: { n: 3, edges: [] }, expectedOutput: [0, 1, 2] },
-            { input: { n: 4, edges: [[0, 1], [1, 2], [2, 3]] }, expectedOutput: [0], isHidden: true },
-        ],
         starterCode: {
             python: `def find_smallest_set_of_vertices(n: int, edges: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -8780,15 +7502,6 @@ Implement the \`ParkingSystem\` class:
             { input: '["ParkingSystem","addCar","addCar","addCar","addCar"]\n[[1,1,0],[1],[2],[3],[1]]', output: '[null,true,true,false,false]', explanation: '' },
         ],
         constraints: ['0 <= big, medium, small <= 1000', 'carType is 1, 2, or 3.', 'At most 1000 calls will be made to addCar.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['ParkingSystem', 'addCar', 'addCar', 'addCar', 'addCar'],
-                    args: [[1, 1, 0], [1], [2], [3], [1]]
-                },
-                expectedOutput: [null, true, true, false, false]
-            },
-        ],
         starterCode: {
             python: `class ParkingSystem:
     def __init__(self, big: int, medium: int, small: int):
@@ -8831,12 +7544,6 @@ Implement the \`ParkingSystem\` class:
             { input: 'matrix = [[1,0,1],[1,1,0],[1,1,0]]', output: '7', explanation: '' },
         ],
         constraints: ['1 <= matrix.length <= 300', '1 <= matrix[i].length <= 300', 'matrix[i][j] is 0 or 1.'],
-        testCases: [
-            { input: { matrix: [[0, 1, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1]] }, expectedOutput: 15 },
-            { input: { matrix: [[1, 0, 1], [1, 1, 0], [1, 1, 0]] }, expectedOutput: 7 },
-            { input: { matrix: [[0]] }, expectedOutput: 0 },
-            { input: { matrix: [[1]] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def count_squares(matrix: list[list[int]]) -> int:
     # Write your solution here
@@ -8871,11 +7578,6 @@ Return the board after revealing this position according to the following rules:
             { input: 'board = [["E","E","E","E","E"],["E","E","M","E","E"],["E","E","E","E","E"],["E","E","E","E","E"]], click = [3,0]', output: '[["B","1","E","1","B"],["B","1","M","1","B"],["B","1","1","1","B"],["B","B","B","B","B"]]', explanation: '' },
         ],
         constraints: ['m == board.length', 'n == board[i].length', '1 <= m, n <= 50', "board[i][j] is 'M', 'E', 'B', or a digit from '1' to '8'.", 'click.length == 2', '0 <= clickr < m', '0 <= clickc < n', "board[clickr][clickc] is either 'M' or 'E'."],
-        testCases: [
-            { input: { board: [['E', 'E', 'E', 'E', 'E'], ['E', 'E', 'M', 'E', 'E'], ['E', 'E', 'E', 'E', 'E'], ['E', 'E', 'E', 'E', 'E']], click: [3, 0] }, expectedOutput: [['B', '1', 'E', '1', 'B'], ['B', '1', 'M', '1', 'B'], ['B', '1', '1', '1', 'B'], ['B', 'B', 'B', 'B', 'B']] },
-            { input: { board: [['B', '1', 'E', '1', 'B'], ['B', '1', 'M', '1', 'B'], ['B', '1', '1', '1', 'B'], ['B', 'B', 'B', 'B', 'B']], click: [1, 2] }, expectedOutput: [['B', '1', 'E', '1', 'B'], ['B', '1', 'X', '1', 'B'], ['B', '1', '1', '1', 'B'], ['B', 'B', 'B', 'B', 'B']] },
-            { input: { board: [['M']], click: [0, 0] }, expectedOutput: [['X']], isHidden: true },
-        ],
         starterCode: {
             python: `def update_board(board: list[list[str]], click: list[int]) -> list[list[str]]:
     # Write your solution here
@@ -8905,12 +7607,6 @@ Return \`true\` if the path crosses itself at any point, that is, if at any time
             { input: 'path = "NESWW"', output: 'true', explanation: 'The path visits the origin a second time.' },
         ],
         constraints: ['1 <= path.length <= 10^4', "path[i] is one of 'N', 'S', 'E', or 'W'."],
-        testCases: [
-            { input: { path: 'NES' }, expectedOutput: false },
-            { input: { path: 'NESWW' }, expectedOutput: true },
-            { input: { path: 'N' }, expectedOutput: false },
-            { input: { path: 'NS' }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_path_crossing(path: str) -> bool:
     # Write your solution here
@@ -8940,12 +7636,6 @@ In one step, if the current number is even, you have to divide it by 2, otherwis
             { input: 'num = 8', output: '4', explanation: '' },
         ],
         constraints: ['0 <= num <= 10^6'],
-        testCases: [
-            { input: { num: 14 }, expectedOutput: 6 },
-            { input: { num: 8 }, expectedOutput: 4 },
-            { input: { num: 123 }, expectedOutput: 12 },
-            { input: { num: 0 }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def number_of_steps(num: int) -> int:
     # Write your solution here
@@ -8976,12 +7666,6 @@ In one step, if the current number is even, you have to divide it by 2, otherwis
             { input: 'nums = [1,2]', output: '[1,2]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 5 * 10^4', '-10^9 <= nums[i] <= 10^9'],
-        testCases: [
-            { input: { nums: [3, 2, 3] }, expectedOutput: [3] },
-            { input: { nums: [1] }, expectedOutput: [1] },
-            { input: { nums: [1, 2] }, expectedOutput: [1, 2] },
-            { input: { nums: [2, 2] }, expectedOutput: [2], isHidden: true },
-        ],
         starterCode: {
             python: `def find_majority_elements(nums: list[int]) -> list[int]:
     # Write your solution here
@@ -9011,12 +7695,6 @@ A valid \`"croak"\` means a frog is printing five letters \`'c'\`, \`'r'\`, \`'o
             { input: 'croakOfFrogs = "crcoakroak"', output: '2', explanation: 'The minimum number of frogs is two.' },
         ],
         constraints: ['1 <= croakOfFrogs.length <= 10^5', "croakOfFrogs is either 'c', 'r', 'o', 'a', or 'k'."],
-        testCases: [
-            { input: { croakOfFrogs: 'croakcroak' }, expectedOutput: 1 },
-            { input: { croakOfFrogs: 'crcoakroak' }, expectedOutput: 2 },
-            { input: { croakOfFrogs: 'croak' }, expectedOutput: 1 },
-            { input: { croakOfFrogs: 'croakcrook' }, expectedOutput: -1, isHidden: true },
-        ],
         starterCode: {
             python: `def min_number_of_frogs(croakOfFrogs: str) -> int:
     # Write your solution here
@@ -9045,12 +7723,6 @@ A valid \`"croak"\` means a frog is printing five letters \`'c'\`, \`'r'\`, \`'o
             { input: 's = "aabb"', output: '-1', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 10^5', 's consists of only lowercase English letters.'],
-        testCases: [
-            { input: { s: 'leetcode' }, expectedOutput: 0 },
-            { input: { s: 'loveleetcode' }, expectedOutput: 2 },
-            { input: { s: 'aabb' }, expectedOutput: -1 },
-            { input: { s: 'z' }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def first_uniq_char(s: str) -> int:
     # Write your solution here
@@ -9079,12 +7751,6 @@ A valid \`"croak"\` means a frog is printing five letters \`'c'\`, \`'r'\`, \`'o
             { input: 's = "0110", k = 2', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 5 * 10^5', "s[i] is '0' or '1'.", '1 <= k <= 20'],
-        testCases: [
-            { input: { s: '00110110', k: 2 }, expectedOutput: true },
-            { input: { s: '0110', k: 1 }, expectedOutput: true },
-            { input: { s: '0110', k: 2 }, expectedOutput: false },
-            { input: { s: '0000000001011100', k: 4 }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def has_all_codes(s: str, k: int) -> bool:
     # Write your solution here
@@ -9115,12 +7781,6 @@ You can use each character in \`text\` at most once. Return the maximum number o
             { input: 'text = "leetcode"', output: '0', explanation: '' },
         ],
         constraints: ['1 <= text.length <= 10^4', 'text consists of lowercase English letters.'],
-        testCases: [
-            { input: { text: 'nlaebolko' }, expectedOutput: 1 },
-            { input: { text: 'loonbalxballpoon' }, expectedOutput: 2 },
-            { input: { text: 'leetcode' }, expectedOutput: 0 },
-            { input: { text: 'balloonballoon' }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def max_number_of_balloons(text: str) -> int:
     # Write your solution here
@@ -9153,12 +7813,6 @@ Return the number of ways to travel from intersection \`0\` to intersection \`n 
             { input: 'n = 7, roads = [[0,6,7],[0,1,2],[1,2,3],[1,3,3],[6,3,3],[3,5,1],[6,5,1],[2,5,1],[0,4,5],[4,6,2]]', output: '4', explanation: 'The shortest amount of time is 7, and there are 4 ways to reach it.' },
         ],
         constraints: ['1 <= n <= 200', 'n - 1 <= roads.length <= n * (n - 1) / 2', 'roads[i].length == 3', '0 <= ui, vi <= n - 1', '1 <= timei <= 10^9', 'ui != vi'],
-        testCases: [
-            { input: { n: 7, roads: [[0, 6, 7], [0, 1, 2], [1, 2, 3], [1, 3, 3], [6, 3, 3], [3, 5, 1], [6, 5, 1], [2, 5, 1], [0, 4, 5], [4, 6, 2]] }, expectedOutput: 4 },
-            { input: { n: 2, roads: [[1, 0, 10]] }, expectedOutput: 1 },
-            { input: { n: 3, roads: [[0, 1, 1], [1, 2, 1], [0, 2, 2]] }, expectedOutput: 2 },
-            { input: { n: 1, roads: [] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def count_paths(n: int, roads: list[list[int]]) -> int:
     # Write your solution here
@@ -9188,12 +7842,6 @@ Return the city with the smallest number of cities that are reachable through so
             { input: 'n = 5, edges = [[0,1,2],[0,4,8],[1,2,3],[1,4,2],[2,3,1],[3,4,1]], distanceThreshold = 2', output: '0', explanation: '' },
         ],
         constraints: ['2 <= n <= 100', '1 <= edges.length <= n * (n - 1) / 2', 'edges[i].length == 3', '0 <= fromi < toi < n', '1 <= weighti, distanceThreshold <= 10^4'],
-        testCases: [
-            { input: { n: 4, edges: [[0, 1, 3], [1, 2, 1], [1, 3, 4], [2, 3, 1]], distanceThreshold: 4 }, expectedOutput: 3 },
-            { input: { n: 5, edges: [[0, 1, 2], [0, 4, 8], [1, 2, 3], [1, 4, 2], [2, 3, 1], [3, 4, 1]], distanceThreshold: 2 }, expectedOutput: 0 },
-            { input: { n: 2, edges: [[0, 1, 1]], distanceThreshold: 1 }, expectedOutput: 1 },
-            { input: { n: 3, edges: [[0, 1, 1], [1, 2, 1]], distanceThreshold: 1 }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def find_the_city(n: int, edges: list[list[int]], distanceThreshold: int) -> int:
     # Write your solution here
@@ -9225,12 +7873,6 @@ Return the minimum cost to make the grid have at least one valid path from cell 
             { input: 'grid = [[1,1,3],[3,2,2],[1,1,4]]', output: '0', explanation: '' },
         ],
         constraints: ['m == grid.length', 'n == grid[i].length', '1 <= m, n <= 100', '1 <= grid[i][j] <= 4'],
-        testCases: [
-            { input: { grid: [[1, 1, 1, 1], [2, 2, 2, 2], [1, 1, 1, 1], [2, 2, 2, 2]] }, expectedOutput: 3 },
-            { input: { grid: [[1, 1, 3], [3, 2, 2], [1, 1, 4]] }, expectedOutput: 0 },
-            { input: { grid: [[1, 2], [4, 3]] }, expectedOutput: 1 },
-            { input: { grid: [[2, 2, 2], [2, 2, 2]] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def min_cost_valid_path(grid: list[list[int]]) -> int:
     # Write your solution here
@@ -9262,12 +7904,6 @@ The length of a clear path is the number of visited cells of this path.`,
             { input: 'grid = [[0,0,0],[1,1,0],[1,1,0]]', output: '4', explanation: '' },
         ],
         constraints: ['n == grid.length', 'n == grid[i].length', '1 <= n <= 100', 'grid[i][j] is 0 or 1.'],
-        testCases: [
-            { input: { grid: [[0, 1], [1, 0]] }, expectedOutput: 2 },
-            { input: { grid: [[0, 0, 0], [1, 1, 0], [1, 1, 0]] }, expectedOutput: 4 },
-            { input: { grid: [[1, 0, 0], [1, 1, 0], [1, 1, 0]] }, expectedOutput: -1 },
-            { input: { grid: [[0]] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def shortest_path_binary_matrix(grid: list[list[int]]) -> int:
     # Write your solution here
@@ -9299,12 +7935,6 @@ Return an array \`answer\` of length \`n\`, where each \`answer[x]\` is the leng
             { input: 'n = 3, redEdges = [[0,1]], blueEdges = [[2,1]]', output: '[0,1,-1]', explanation: '' },
         ],
         constraints: ['1 <= n <= 100', '0 <= redEdges.length, blueEdges.length <= 400', 'redEdges[i].length == blueEdges[j].length == 2', '0 <= ai, bi, uj, vj < n'],
-        testCases: [
-            { input: { n: 3, redEdges: [[0, 1], [1, 2]], blueEdges: [] }, expectedOutput: [0, 1, 2] },
-            { input: { n: 3, redEdges: [[0, 1]], blueEdges: [[2, 1]] }, expectedOutput: [0, 1, -1] },
-            { input: { n: 1, redEdges: [], blueEdges: [] }, expectedOutput: [0] },
-            { input: { n: 2, redEdges: [[0, 1]], blueEdges: [[0, 1]] }, expectedOutput: [0, 1], isHidden: true },
-        ],
         starterCode: {
             python: `def shortest_alternating_paths(n: int, redEdges: list[list[int]], blueEdges: list[list[int]]) -> list[int]:
     # Write your solution here
@@ -9336,12 +7966,6 @@ Given an integer \`num\`, return \`true\` if \`num\` is a perfect number, otherw
             { input: 'num = 7', output: 'false', explanation: '' },
         ],
         constraints: ['1 <= num <= 10^8'],
-        testCases: [
-            { input: { num: 28 }, expectedOutput: true },
-            { input: { num: 7 }, expectedOutput: false },
-            { input: { num: 6 }, expectedOutput: true },
-            { input: { num: 1 }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def check_perfect_number(num: int) -> bool:
     # Write your solution here
@@ -9372,12 +7996,6 @@ For example, \`A -> 1\`, \`B -> 2\`, \`C -> 3\`, ..., \`Z -> 26\`, \`AA -> 27\`,
             { input: 'columnTitle = "ZY"', output: '701', explanation: '' },
         ],
         constraints: ['1 <= columnTitle.length <= 7', 'columnTitle consists only of uppercase English letters.', '1 <= columnTitle <= 7 * 10^8'],
-        testCases: [
-            { input: { columnTitle: 'A' }, expectedOutput: 1 },
-            { input: { columnTitle: 'AB' }, expectedOutput: 28 },
-            { input: { columnTitle: 'ZY' }, expectedOutput: 701 },
-            { input: { columnTitle: 'Z' }, expectedOutput: 26, isHidden: true },
-        ],
         starterCode: {
             python: `def title_to_number(columnTitle: str) -> int:
     # Write your solution here
@@ -9408,12 +8026,6 @@ For example, \`1 -> A\`, \`2 -> B\`, \`3 -> C\`, ..., \`26 -> Z\`, \`27 -> AA\`,
             { input: 'columnNumber = 701', output: '"ZY"', explanation: '' },
         ],
         constraints: ['1 <= columnNumber <= 2^31 - 1'],
-        testCases: [
-            { input: { columnNumber: 1 }, expectedOutput: 'A' },
-            { input: { columnNumber: 28 }, expectedOutput: 'AB' },
-            { input: { columnNumber: 701 }, expectedOutput: 'ZY' },
-            { input: { columnNumber: 26 }, expectedOutput: 'Z', isHidden: true },
-        ],
         starterCode: {
             python: `def convert_to_title(columnNumber: int) -> str:
     # Write your solution here
@@ -9441,12 +8053,6 @@ For example, \`1 -> A\`, \`2 -> B\`, \`3 -> C\`, ..., \`26 -> Z\`, \`27 -> AA\`,
             { input: 'a = 2, b = [1,0]', output: '1024', explanation: '' },
         ],
         constraints: ['1 <= a <= 2^31 - 1', '1 <= b.length <= 2000', '0 <= b[i] <= 9', 'b does not contain leading zeros.'],
-        testCases: [
-            { input: { a: 2, b: [3] }, expectedOutput: 8 },
-            { input: { a: 2, b: [1, 0] }, expectedOutput: 1024 },
-            { input: { a: 1, b: [4, 3, 3, 8, 5, 2] }, expectedOutput: 1 },
-            { input: { a: 2, b: [2] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def super_pow(a: int, b: list[int]) -> int:
     # Write your solution here
@@ -9476,12 +8082,6 @@ Return the maximum product you can get.`,
             { input: 'n = 10', output: '36', explanation: '10 = 3 + 3 + 4, 3 x 3 x 4 = 36.' },
         ],
         constraints: ['2 <= n <= 58'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: 1 },
-            { input: { n: 10 }, expectedOutput: 36 },
-            { input: { n: 8 }, expectedOutput: 18 },
-            { input: { n: 4 }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def integer_break(n: int) -> int:
     # Write your solution here
@@ -9511,12 +8111,6 @@ Return the maximum product you can get.`,
             { input: 'nums = [2,2,2]', output: '7', explanation: 'All subsets except the empty subset have a bitwise OR of 2.' },
         ],
         constraints: ['1 <= nums.length <= 16', '1 <= nums[i] <= 10^5'],
-        testCases: [
-            { input: { nums: [3, 1] }, expectedOutput: 2 },
-            { input: { nums: [2, 2, 2] }, expectedOutput: 7 },
-            { input: { nums: [3, 2, 1, 5] }, expectedOutput: 6 },
-            { input: { nums: [1] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def count_max_or_subsets(nums: list[int]) -> int:
     # Write your solution here
@@ -9547,12 +8141,6 @@ Each word's score is the sum of scores of its letters (not counting multiplicity
             { input: 'words = ["ab","cd"], letters = "abcd", score = [1,2,3,4,0,0,...,0]', output: '10', explanation: '"ab" scores 1+2=3, "cd" scores 3+4=7. Both can be formed at once, for a total of 10.' },
         ],
         constraints: ['1 <= words.length <= 14', '1 <= words[i].length <= 15', '1 <= letters.length <= 100', 'score.length == 26', '0 <= score[i] <= 10'],
-        testCases: [
-            { input: { words: ['ab', 'cd'], letters: 'abcd', score: [1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, expectedOutput: 10 },
-            { input: { words: ['dog', 'cat'], letters: 'dogcat', score: [5, 0, 4, 1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0] }, expectedOutput: 21 },
-            { input: { words: ['a'], letters: '', score: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, expectedOutput: 0 },
-            { input: { words: ['aa'], letters: 'a', score: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def max_score_words(words: list[str], letters: str, score: list[int]) -> int:
     # Write your solution here
@@ -9582,12 +8170,6 @@ Return the minimum possible absolute difference.`,
             { input: 'nums = [-36,36]', output: '72', explanation: '' },
         ],
         constraints: ['1 <= n <= 15', 'nums.length == 2 * n', '-10^7 <= nums[i] <= 10^7'],
-        testCases: [
-            { input: { nums: [3, 9, 7, 3] }, expectedOutput: 2 },
-            { input: { nums: [-36, 36] }, expectedOutput: 72 },
-            { input: { nums: [2, -1, 0, 4, -2, -9] }, expectedOutput: 0 },
-            { input: { nums: [1, 1, 1, 1] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def minimum_difference(nums: list[int]) -> int:
     # Write your solution here
@@ -9619,12 +8201,6 @@ Given an integer \`n\`, return the **number** of beautiful arrangements that you
             { input: 'n = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 15'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: 2 },
-            { input: { n: 1 }, expectedOutput: 1 },
-            { input: { n: 3 }, expectedOutput: 3 },
-            { input: { n: 4 }, expectedOutput: 8, isHidden: true },
-        ],
         starterCode: {
             python: `def count_arrangement(n: int) -> int:
     # Write your solution here
@@ -9659,12 +8235,6 @@ Given \`tasks\` and \`sessionTime\`, return the **minimum** number of work sessi
             { input: 'tasks = [3,1,3,1,1], sessionTime = 8', output: '2', explanation: '' },
         ],
         constraints: ['1 <= tasks.length <= 14', '1 <= tasks[i] <= 10', '1 <= sessionTime <= 15', 'max(tasks[i]) <= sessionTime'],
-        testCases: [
-            { input: { tasks: [1, 2, 3], sessionTime: 3 }, expectedOutput: 2 },
-            { input: { tasks: [3, 1, 3, 1, 1], sessionTime: 8 }, expectedOutput: 2 },
-            { input: { tasks: [1, 2, 3, 4, 5], sessionTime: 15 }, expectedOutput: 1 },
-            { input: { tasks: [1, 1, 1, 1], sessionTime: 1 }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def min_sessions(tasks: list[int], sessionTime: int) -> int:
     # Write your solution here
@@ -9694,12 +8264,6 @@ Given \`tasks\` and \`sessionTime\`, return the **minimum** number of work sessi
             { input: 's = "Hannah"', output: '"hannaH"', explanation: '' },
         ],
         constraints: ['0 <= s.length <= 10^4'],
-        testCases: [
-            { input: { s: 'hello' }, expectedOutput: 'olleh' },
-            { input: { s: 'Hannah' }, expectedOutput: 'hannaH' },
-            { input: { s: 'a' }, expectedOutput: 'a' },
-            { input: { s: '' }, expectedOutput: '', isHidden: true },
-        ],
         starterCode: {
             python: `def reverse_string_recursive(s: str) -> str:
     # Write your solution here
@@ -9730,12 +8294,6 @@ A leaf is a node with no children. A left leaf is a leaf that is the left child 
             { input: 'root = [1]', output: '0', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [1, 1000].', '-1000 <= Node.val <= 1000'],
-        testCases: [
-            { input: { root: [3, 9, 20, null, null, 15, 7] }, expectedOutput: 24 },
-            { input: { root: [1] }, expectedOutput: 0 },
-            { input: { root: [1, 2] }, expectedOutput: 2 },
-            { input: { root: [1, 2, 3] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -9786,12 +8344,6 @@ An integer \`n\` is a power of three, if there exists an integer \`x\` such that
             { input: 'n = 0', output: 'false', explanation: '' },
         ],
         constraints: ['-2^31 <= n <= 2^31 - 1'],
-        testCases: [
-            { input: { n: 27 }, expectedOutput: true },
-            { input: { n: 0 }, expectedOutput: false },
-            { input: { n: 1 }, expectedOutput: true },
-            { input: { n: 45 }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `def is_power_of_three(n: int) -> bool:
     # Write your solution here
@@ -9825,12 +8377,6 @@ Return the merged tree.`,
             { input: 'root1 = [1], root2 = [1,2]', output: '[2,null,2]', explanation: '' },
         ],
         constraints: ['The number of nodes in both trees is in the range [0, 2000].', '-10^4 <= Node.val <= 10^4'],
-        testCases: [
-            { input: { root1: [1, 3, 2, 5], root2: [2, 1, 3, null, 4, null, 7] }, expectedOutput: [3, 4, 5, 5, 4, null, 7] },
-            { input: { root1: [1], root2: [1, 2] }, expectedOutput: [2, null, 2] },
-            { input: { root1: [], root2: [1] }, expectedOutput: [1] },
-            { input: { root1: [1], root2: [] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -9885,12 +8431,6 @@ Given two strings \`s1\` and \`s2\` of the same length, return \`true\` if \`s2\
             { input: 's1 = "abcde", s2 = "caebd"', output: 'false', explanation: '' },
         ],
         constraints: ['s1.length == s2.length', '1 <= s1.length <= 30', 's1 and s2 consist of lowercase English letters.'],
-        testCases: [
-            { input: { s1: 'great', s2: 'rgeat' }, expectedOutput: true },
-            { input: { s1: 'abcde', s2: 'caebd' }, expectedOutput: false },
-            { input: { s1: 'a', s2: 'a' }, expectedOutput: true },
-            { input: { s1: 'ab', s2: 'ba' }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_scramble(s1: str, s2: str) -> bool:
     # Write your solution here
@@ -9920,12 +8460,6 @@ Given two strings \`s1\` and \`s2\` of the same length, return \`true\` if \`s2\
             { input: 'coordinates = [[1,1],[2,2],[3,4],[4,5],[5,6],[7,7]]', output: 'false', explanation: '' },
         ],
         constraints: ['2 <= coordinates.length <= 1000', 'coordinates[i].length == 2', '-10^4 <= x, y <= 10^4', 'All the given points are unique.'],
-        testCases: [
-            { input: { coordinates: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]] }, expectedOutput: true },
-            { input: { coordinates: [[1, 1], [2, 2], [3, 4], [4, 5], [5, 6], [7, 7]] }, expectedOutput: false },
-            { input: { coordinates: [[0, 0], [1, 1]] }, expectedOutput: true },
-            { input: { coordinates: [[0, 0], [0, 5], [0, 10]] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def check_straight_line(coordinates: list[list[int]]) -> bool:
     # Write your solution here
@@ -9957,12 +8491,6 @@ You can move according to these rules:
             { input: 'points = [[3,2],[-2,2]]', output: '5', explanation: '' },
         ],
         constraints: ['1 <= points.length <= 100', 'points[i].length == 2', '-1000 <= points[i][0], points[i][1] <= 1000'],
-        testCases: [
-            { input: { points: [[1, 1], [3, 4], [-1, 0]] }, expectedOutput: 7 },
-            { input: { points: [[3, 2], [-2, 2]] }, expectedOutput: 5 },
-            { input: { points: [[0, 0]] }, expectedOutput: 0 },
-            { input: { points: [[0, 0], [0, 5]] }, expectedOutput: 5, isHidden: true },
-        ],
         starterCode: {
             python: `def min_time_to_visit_all_points(points: list[list[int]]) -> int:
     # Write your solution here
@@ -9992,12 +8520,6 @@ Return the number of boomerangs.`,
             { input: 'points = [[1,1]]', output: '0', explanation: '' },
         ],
         constraints: ['n == points.length', '1 <= n <= 500', 'points[i].length == 2', '-10^4 <= xi, yi <= 10^4', 'All the points are unique.'],
-        testCases: [
-            { input: { points: [[0, 0], [1, 0], [2, 0]] }, expectedOutput: 2 },
-            { input: { points: [[1, 1]] }, expectedOutput: 0 },
-            { input: { points: [[0, 0]] }, expectedOutput: 0 },
-            { input: { points: [[0, 0], [1, 1], [2, 2]] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def number_of_boomerangs(points: list[list[int]]) -> int:
     # Write your solution here
@@ -10027,12 +8549,6 @@ Return the maximum area of a piece of cake after you cut at each horizontal and 
             { input: 'h = 5, w = 4, horizontalCuts = [3,1], verticalCuts = [1]', output: '6', explanation: '' },
         ],
         constraints: ['2 <= h, w <= 10^9', '1 <= horizontalCuts.length <= min(h - 1, 10^5)', '1 <= verticalCuts.length <= min(w - 1, 10^5)', '1 <= horizontalCuts[i] < h', '1 <= verticalCuts[i] < w', 'All the elements in horizontalCuts are distinct.', 'All the elements in verticalCuts are distinct.'],
-        testCases: [
-            { input: { h: 5, w: 4, horizontalCuts: [1, 2, 4], verticalCuts: [1, 3] }, expectedOutput: 4 },
-            { input: { h: 5, w: 4, horizontalCuts: [3, 1], verticalCuts: [1] }, expectedOutput: 6 },
-            { input: { h: 5, w: 4, horizontalCuts: [3], verticalCuts: [3] }, expectedOutput: 9 },
-            { input: { h: 10, w: 10, horizontalCuts: [5], verticalCuts: [5] }, expectedOutput: 25, isHidden: true },
-        ],
         starterCode: {
             python: `def max_area_after_cuts(h: int, w: int, horizontalCuts: list[int], verticalCuts: list[int]) -> int:
     # Write your solution here
@@ -10062,12 +8578,6 @@ Two rectangles overlap if the area of their intersection is **positive**. Given 
             { input: 'rec1 = [0,0,1,1], rec2 = [1,0,2,1]', output: 'false', explanation: '' },
         ],
         constraints: ['rec1.length == 4', 'rec2.length == 4', '-10^9 <= rec1[i], rec2[i] <= 10^9', 'rec1 and rec2 represent a valid rectangle with a non-zero area.'],
-        testCases: [
-            { input: { rec1: [0, 0, 2, 2], rec2: [1, 1, 3, 3] }, expectedOutput: true },
-            { input: { rec1: [0, 0, 1, 1], rec2: [1, 0, 2, 1] }, expectedOutput: false },
-            { input: { rec1: [0, 0, 1, 1], rec2: [2, 2, 3, 3] }, expectedOutput: false },
-            { input: { rec1: [-1, 0, 2, 2], rec2: [1, 1, 3, 3] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def is_rectangle_overlap(rec1: list[int], rec2: list[int]) -> bool:
     # Write your solution here
@@ -10099,12 +8609,6 @@ Range sum \`S(i, j)\` is defined as the sum of the elements in \`nums\` between 
             { input: 'nums = [0], lower = 0, upper = 0', output: '1', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-2^31 <= nums[i] <= 2^31 - 1', '-10^5 <= lower <= upper <= 10^5'],
-        testCases: [
-            { input: { nums: [-2, 5, -1], lower: -2, upper: 2 }, expectedOutput: 3 },
-            { input: { nums: [0], lower: 0, upper: 0 }, expectedOutput: 1 },
-            { input: { nums: [1, 1, 1], lower: 2, upper: 3 }, expectedOutput: 3 },
-            { input: { nums: [1], lower: 2, upper: 3 }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def count_range_sum(nums: list[int], lower: int, upper: int) -> int:
     # Write your solution here
@@ -10134,12 +8638,6 @@ A reverse pair is a pair \`(i, j)\` where \`0 <= i < j < nums.length\` and \`num
             { input: 'nums = [2,4,3,5,1]', output: '3', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 5 * 10^4', '-2^31 <= nums[i] <= 2^31 - 1'],
-        testCases: [
-            { input: { nums: [1, 3, 2, 3, 1] }, expectedOutput: 2 },
-            { input: { nums: [2, 4, 3, 5, 1] }, expectedOutput: 3 },
-            { input: { nums: [1] }, expectedOutput: 0 },
-            { input: { nums: [5, 4, 3, 2, 1] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def reverse_pairs(nums: list[int]) -> int:
     # Write your solution here
@@ -10169,12 +8667,6 @@ A circular array means the end of the array connects to the beginning of the arr
             { input: 'nums = [5,-3,5]', output: '10', explanation: 'Subarray [5,5] using the wraparound.' },
         ],
         constraints: ['n == nums.length', '1 <= n <= 3 * 10^4', '-3 * 10^4 <= nums[i] <= 3 * 10^4'],
-        testCases: [
-            { input: { nums: [1, -2, 3, -2] }, expectedOutput: 3 },
-            { input: { nums: [5, -3, 5] }, expectedOutput: 10 },
-            { input: { nums: [-3, -2, -3] }, expectedOutput: -2 },
-            { input: { nums: [3, -1, 2, -1] }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `def max_subarray_sum_circular(nums: list[int]) -> int:
     # Write your solution here
@@ -10206,12 +8698,6 @@ The \`1st\` super ugly number is \`1\`.`,
             { input: 'n = 1, primes = [2,3,5]', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 10^6', '1 <= primes.length <= 100', '2 <= primes[i] <= 1000', 'primes[i] is guaranteed to be a prime number.', 'All the values of primes are unique and sorted in ascending order.'],
-        testCases: [
-            { input: { n: 12, primes: [2, 7, 13, 19] }, expectedOutput: 32 },
-            { input: { n: 1, primes: [2, 3, 5] }, expectedOutput: 1 },
-            { input: { n: 5, primes: [2, 3, 5] }, expectedOutput: 6 },
-            { input: { n: 9, primes: [2, 3, 5] }, expectedOutput: 12, isHidden: true },
-        ],
         starterCode: {
             python: `def nth_super_ugly_number(n: int, primes: list[int]) -> int:
     # Write your solution here
@@ -10242,12 +8728,6 @@ To make the output unique, when a range has an even number of elements (so there
             { input: 'nums = [1,3]', output: '[1,null,3]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '-10^4 <= nums[i] <= 10^4', 'nums is sorted in a strictly increasing order.'],
-        testCases: [
-            { input: { nums: [-10, -3, 0, 5, 9] }, expectedOutput: [0, -10, 5, null, -3, null, 9] },
-            { input: { nums: [1, 3] }, expectedOutput: [1, null, 3] },
-            { input: { nums: [1] }, expectedOutput: [1] },
-            { input: { nums: [1, 2, 3, 4] }, expectedOutput: [2, 1, 3, null, null, null, 4], isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -10304,12 +8784,6 @@ Assuming Alice and Bob play optimally, return \`true\` if Alice wins the game, o
             { input: 'piles = [3,7,2,3]', output: 'true', explanation: '' },
         ],
         constraints: ['2 <= piles.length <= 500', 'piles.length is even.', '1 <= piles[i] <= 500', 'sum(piles[i]) is odd.'],
-        testCases: [
-            { input: { piles: [5, 3, 4, 5] }, expectedOutput: true },
-            { input: { piles: [3, 7, 2, 3] }, expectedOutput: true },
-            { input: { piles: [1, 100] }, expectedOutput: true },
-            { input: { piles: [2, 1, 9, 5] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def stone_game(piles: list[int]) -> bool:
     # Write your solution here
@@ -10345,12 +8819,6 @@ Return \`true\` if and only if Alice wins the game, assuming both players play o
             { input: 'n = 3', output: 'false', explanation: 'Alice chooses 1, Bob chooses 1, and Alice has no more moves.' },
         ],
         constraints: ['1 <= n <= 1000'],
-        testCases: [
-            { input: { n: 2 }, expectedOutput: true },
-            { input: { n: 3 }, expectedOutput: false },
-            { input: { n: 1 }, expectedOutput: false },
-            { input: { n: 4 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def divisor_game(n: int) -> bool:
     # Write your solution here
@@ -10386,12 +8854,6 @@ Assuming Alice and Bob play optimally, return the maximum number of stones Alice
             { input: 'piles = [1,2,3,4,5,100]', output: '104', explanation: '' },
         ],
         constraints: ['1 <= piles.length <= 100', '1 <= piles[i] <= 10^4'],
-        testCases: [
-            { input: { piles: [2, 7, 9, 4, 4] }, expectedOutput: 10 },
-            { input: { piles: [1, 2, 3, 4, 5, 100] }, expectedOutput: 104 },
-            { input: { piles: [1] }, expectedOutput: 1 },
-            { input: { piles: [1, 1] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def stone_game_max_score(piles: list[int]) -> int:
     # Write your solution here
@@ -10426,12 +8888,6 @@ Given a particular \`n\`, return the minimum amount of money you need to guarant
             { input: 'n = 1', output: '0', explanation: '' },
         ],
         constraints: ['1 <= n <= 200'],
-        testCases: [
-            { input: { n: 10 }, expectedOutput: 16 },
-            { input: { n: 1 }, expectedOutput: 0 },
-            { input: { n: 2 }, expectedOutput: 1 },
-            { input: { n: 3 }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def get_money_amount(n: int) -> int:
     # Write your solution here
@@ -10468,12 +8924,6 @@ Return \`"Alice"\` if Alice will win, \`"Bob"\` if Bob will win, or \`"Tie"\` if
             { input: 'stoneValue = [1,2,3,6]', output: '"Tie"', explanation: '' },
         ],
         constraints: ['1 <= stoneValue.length <= 5 * 10^4', '-1000 <= stoneValue[i] <= 1000'],
-        testCases: [
-            { input: { stoneValue: [1, 2, 3, 7] }, expectedOutput: 'Bob' },
-            { input: { stoneValue: [1, 2, 3, -9] }, expectedOutput: 'Alice' },
-            { input: { stoneValue: [1, 2, 3, 6] }, expectedOutput: 'Tie' },
-            { input: { stoneValue: [-1, -2, -3] }, expectedOutput: 'Tie', isHidden: true },
-        ],
         starterCode: {
             python: `def stone_game_three(stoneValue: list[int]) -> str:
     # Write your solution here
@@ -10507,12 +8957,6 @@ You may assume the two numbers do not contain any leading zero, except the numbe
             { input: 'l1 = [0], l2 = [0]', output: '[0]', explanation: '' },
         ],
         constraints: ['The number of nodes in each linked list is in the range [1, 100].', '0 <= Node.val <= 9', 'It is guaranteed that the list represents a number that does not have leading zeros.'],
-        testCases: [
-            { input: { l1: [2, 4, 3], l2: [5, 6, 4] }, expectedOutput: [7, 0, 8] },
-            { input: { l1: [0], l2: [0] }, expectedOutput: [0] },
-            { input: { l1: [9, 9, 9, 9, 9, 9, 9], l2: [9, 9, 9, 9] }, expectedOutput: [8, 9, 9, 9, 0, 0, 0, 1] },
-            { input: { l1: [5], l2: [5] }, expectedOutput: [0, 1], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -10561,12 +9005,6 @@ If there are two middle nodes, return the value of the **second** middle node.`,
             { input: 'head = [1,2,3,4,5,6]', output: '4', explanation: 'There are two middle nodes with values 3 and 4, and we return the second one.' },
         ],
         constraints: ['The number of nodes in the list is in the range [1, 100].', '1 <= Node.val <= 100'],
-        testCases: [
-            { input: { head: [1, 2, 3, 4, 5] }, expectedOutput: 3 },
-            { input: { head: [1, 2, 3, 4, 5, 6] }, expectedOutput: 4 },
-            { input: { head: [1] }, expectedOutput: 1 },
-            { input: { head: [1, 2] }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -10613,12 +9051,6 @@ class Solution {
             { input: 'head = [1,2]', output: 'false', explanation: '' },
         ],
         constraints: ['The number of nodes in the list is in the range [1, 10^5].', '0 <= Node.val <= 9'],
-        testCases: [
-            { input: { head: [1, 2, 2, 1] }, expectedOutput: true },
-            { input: { head: [1, 2] }, expectedOutput: false },
-            { input: { head: [1] }, expectedOutput: true },
-            { input: { head: [1, 2, 3, 2, 1] }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -10670,12 +9102,6 @@ The relative order inside both the even and odd groups should remain as it was i
             { input: 'head = [2,1,3,5,6,4,7]', output: '[2,3,6,7,1,5,4]', explanation: '' },
         ],
         constraints: ['The number of nodes in the linked list is in the range [0, 10^4].', '-10^6 <= Node.val <= 10^6'],
-        testCases: [
-            { input: { head: [1, 2, 3, 4, 5] }, expectedOutput: [1, 3, 5, 2, 4] },
-            { input: { head: [2, 1, 3, 5, 6, 4, 7] }, expectedOutput: [2, 3, 6, 7, 1, 5, 4] },
-            { input: { head: [] }, expectedOutput: [] },
-            { input: { head: [1] }, expectedOutput: [1], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -10723,12 +9149,6 @@ class Solution {
             { input: 'head = []', output: '[]', explanation: '' },
         ],
         constraints: ['The number of nodes in the list is in the range [0, 100].', '0 <= Node.val <= 100'],
-        testCases: [
-            { input: { head: [1, 2, 3, 4] }, expectedOutput: [2, 1, 4, 3] },
-            { input: { head: [] }, expectedOutput: [] },
-            { input: { head: [1] }, expectedOutput: [1] },
-            { input: { head: [1, 2, 3] }, expectedOutput: [2, 1, 3], isHidden: true },
-        ],
         starterCode: {
             python: `class ListNode:
     def __init__(self, val=0, next=None):
@@ -10782,15 +9202,6 @@ Implement the \`MyHashMap\` class:
             { input: '["MyHashMap","put","put","get","get","put","get","remove","get"]\n[[],[1,1],[2,2],[1],[3],[2,1],[2],[2],[2]]', output: '[null,null,null,1,-1,null,1,null,-1]', explanation: '' },
         ],
         constraints: ['0 <= key, value <= 10^6', 'At most 10^4 calls will be made to put, get, and remove.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MyHashMap', 'put', 'put', 'get', 'get', 'put', 'get', 'remove', 'get'],
-                    args: [[], [1, 1], [2, 2], [1], [3], [2, 1], [2], [2], [2]]
-                },
-                expectedOutput: [null, null, null, 1, -1, null, 1, null, -1]
-            },
-        ],
         starterCode: {
             python: `class MyHashMap:
     def __init__(self):
@@ -10866,15 +9277,6 @@ Implement the \`MyCircularQueue\` class:
             { input: '["MyCircularQueue","enQueue","enQueue","enQueue","enQueue","Rear","isFull","deQueue","enQueue","Rear"]\n[[3],[1],[2],[3],[4],[],[],[],[4],[]]', output: '[null,true,true,true,false,3,true,true,true,4]', explanation: '' },
         ],
         constraints: ['1 <= k <= 1000', '0 <= value <= 1000', 'At most 3000 calls will be made to enQueue, deQueue, Front, Rear, isEmpty, and isFull.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MyCircularQueue', 'enQueue', 'enQueue', 'enQueue', 'enQueue', 'Rear', 'isFull', 'deQueue', 'enQueue', 'Rear'],
-                    args: [[3], [1], [2], [3], [4], [], [], [], [4], []]
-                },
-                expectedOutput: [null, true, true, true, false, 3, true, true, true, 4]
-            },
-        ],
         starterCode: {
             python: `class MyCircularQueue:
     def __init__(self, k: int):
@@ -10987,15 +9389,6 @@ Implement the \`TimeMap\` class:
             { input: '["TimeMap","set","get","get","set","get","get"]\n[[],["foo","bar",1],["foo",1],["foo",3],["foo","bar2",4],["foo",4],["foo",5]]', output: '[null,null,"bar","bar",null,"bar2","bar2"]', explanation: '' },
         ],
         constraints: ['1 <= key.length, value.length <= 100', 'key and value consist of lowercase English letters and digits.', '1 <= timestamp <= 10^7', 'All the timestamps timestamp of set are strictly increasing.', 'At most 2 * 10^5 calls will be made to set and get.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['TimeMap', 'set', 'get', 'get', 'set', 'get', 'get'],
-                    args: [[], ['foo', 'bar', 1], ['foo', 1], ['foo', 3], ['foo', 'bar2', 4], ['foo', 4], ['foo', 5]]
-                },
-                expectedOutput: [null, null, 'bar', 'bar', null, 'bar2', 'bar2']
-            },
-        ],
         starterCode: {
             python: `class TimeMap:
     def __init__(self):
@@ -11056,15 +9449,6 @@ Implement the \`CustomStack\` class:
             { input: '["CustomStack","push","push","pop","push","push","push","increment","pop","pop","pop","pop"]\n[[3],[1],[2],[],[2],[3],[4],[5,100],[],[],[],[]]', output: '[null,null,null,2,null,null,null,null,103,102,101,-1]', explanation: '' },
         ],
         constraints: ['1 <= maxSize, x, k <= 1000', '0 <= val <= 100', 'At most 1000 calls will be made to push, pop, and increment.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['CustomStack', 'push', 'push', 'pop', 'push', 'push', 'push', 'increment', 'pop', 'pop', 'pop', 'pop'],
-                    args: [[3], [1], [2], [], [2], [3], [4], [5, 100], [], [], [], []]
-                },
-                expectedOutput: [null, null, null, 2, null, null, null, null, 103, 102, 101, -1]
-            },
-        ],
         starterCode: {
             python: `class CustomStack:
     def __init__(self, maxSize: int):
@@ -11140,15 +9524,6 @@ Implement the \`MapSum\` class:
             { input: '["MapSum","insert","sum","insert","sum"]\n[[],["apple",3],["ap"],["app",2],["ap"]]', output: '[null,null,3,null,5]', explanation: '' },
         ],
         constraints: ['1 <= key.length, prefix.length <= 50', '1 <= val <= 1000', 'key and prefix consist of only lowercase English letters.', 'At most 50 calls will be made to insert and sum.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MapSum', 'insert', 'sum', 'insert', 'sum'],
-                    args: [[], ['apple', 3], ['ap'], ['app', 2], ['ap']]
-                },
-                expectedOutput: [null, null, 3, null, 5]
-            },
-        ],
         starterCode: {
             python: `class MapSum:
     def __init__(self):
@@ -11207,15 +9582,6 @@ Implement the \`StreamChecker\` class:
             { input: '["StreamChecker","query","query","query","query","query","query","query","query","query","query","query","query"]\n[[["cd","f","kl"]],["a"],["b"],["c"],["d"],["e"],["f"],["g"],["h"],["i"],["j"],["k"],["l"]]', output: '[null,false,false,false,true,false,true,false,false,false,false,false,true]', explanation: '' },
         ],
         constraints: ['1 <= words.length <= 2000', '1 <= words[i].length <= 200', 'words[i] consists of lowercase English letters.', 'letter is a length-1 string consisting of a lowercase English letter.', 'At most 4 * 10^4 calls will be made to query.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['StreamChecker', 'query', 'query', 'query', 'query', 'query', 'query', 'query', 'query', 'query', 'query', 'query', 'query'],
-                    args: [[['cd', 'f', 'kl']], ['a'], ['b'], ['c'], ['d'], ['e'], ['f'], ['g'], ['h'], ['i'], ['j'], ['k'], ['l']]
-                },
-                expectedOutput: [null, false, false, false, true, false, true, false, false, false, false, false, true]
-            },
-        ],
         starterCode: {
             python: `class StreamChecker:
     def __init__(self, words: list[str]):
@@ -11260,12 +9626,6 @@ Return the pairs sorted by \`i\` ascending, then by \`j\` ascending (if two pair
             { input: 'text = "ababa", words = ["aba","ab"]', output: '[[0,1],[0,2],[2,3],[2,4]]', explanation: '' },
         ],
         constraints: ['1 <= text.length <= 100', '1 <= words.length <= 20', '1 <= words[i].length <= 50', 'text and words[i] consist of lowercase English letters.', 'All the strings of words are unique.'],
-        testCases: [
-            { input: { text: 'thestoryofleetcodeandme', words: ['story', 'fleet', 'leetcode'] }, expectedOutput: [[3, 7], [9, 13], [10, 17]] },
-            { input: { text: 'ababa', words: ['aba', 'ab'] }, expectedOutput: [[0, 1], [0, 2], [2, 3], [2, 4]] },
-            { input: { text: 'abc', words: ['z'] }, expectedOutput: [] },
-            { input: { text: 'a', words: ['a'] }, expectedOutput: [[0, 0]], isHidden: true },
-        ],
         starterCode: {
             python: `def index_pairs(text: str, words: list[str]) -> list[list[int]]:
     # Write your solution here
@@ -11295,12 +9655,6 @@ Return the minimum number of extra characters left over if you break up \`s\` op
             { input: 's = "sayhelloworld", dictionary = ["hello","world"]', output: '3', explanation: 'We can break s in two substrings: "hello" from index 3 to 7 and "world" from index 8 to 12. The characters at indices 0, 1, 2 are not used, so we return 3.' },
         ],
         constraints: ['1 <= s.length <= 50', '1 <= dictionary.length <= 50', '1 <= dictionary[i].length <= 50', 's and dictionary[i] consist of only lowercase English letters.', 'dictionary contains distinct words.'],
-        testCases: [
-            { input: { s: 'leetscode', dictionary: ['leet', 'code', 'leetcode'] }, expectedOutput: 1 },
-            { input: { s: 'sayhelloworld', dictionary: ['hello', 'world'] }, expectedOutput: 3 },
-            { input: { s: 'abc', dictionary: ['a', 'b', 'c'] }, expectedOutput: 0 },
-            { input: { s: 'xyz', dictionary: ['a', 'b'] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def min_extra_char(s: str, dictionary: list[str]) -> int:
     # Write your solution here
@@ -11332,12 +9686,6 @@ Return the result **sorted alphabetically**.`,
             { input: 'words = ["cat","dog","catdog"]', output: '["catdog"]', explanation: '' },
         ],
         constraints: ['1 <= words.length <= 10^4', '1 <= words[i].length <= 30', 'words[i] consists of only lowercase English letters.', 'All the strings of words are unique.'],
-        testCases: [
-            { input: { words: ['cat', 'cats', 'catsdogcats', 'dog', 'dogcatsdog', 'hippopotamuses', 'rat', 'ratcatdogcat'] }, expectedOutput: ['catsdogcats', 'dogcatsdog', 'ratcatdogcat'] },
-            { input: { words: ['cat', 'dog', 'catdog'] }, expectedOutput: ['catdog'] },
-            { input: { words: ['a', 'b', 'ab'] }, expectedOutput: ['ab'] },
-            { input: { words: ['a', 'b'] }, expectedOutput: [], isHidden: true },
-        ],
         starterCode: {
             python: `def find_all_concatenated_words(words: list[str]) -> list[str]:
     # Write your solution here
@@ -11370,15 +9718,6 @@ Return the result **sorted alphabetically**.`,
             { input: '["CombinationIterator","next","hasNext","next","hasNext","next","hasNext"]\n[["abc",2],[],[],[],[],[],[]]', output: '[null,"ab",true,"ac",true,"bc",false]', explanation: '' },
         ],
         constraints: ['1 <= combinationLength <= characters.length <= 15', 'All the characters of characters are unique.', 'At most 10^4 calls will be made to next and hasNext.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['CombinationIterator', 'next', 'hasNext', 'next', 'hasNext', 'next', 'hasNext'],
-                    args: [['abc', 2], [], [], [], [], [], []]
-                },
-                expectedOutput: [null, 'ab', true, 'ac', true, 'bc', false]
-            },
-        ],
         starterCode: {
             python: `class CombinationIterator:
     def __init__(self, characters: str, combinationLength: int):
@@ -11441,22 +9780,6 @@ Implement the \`StringIterator\` class:
             { input: '["StringIterator","next","next","next","hasNext"]\n[["L1e2t1C1o1d1e1"],[],[],[],[]]', output: '[null,"L","e","e",true]', explanation: '' },
         ],
         constraints: ['1 <= compressedString.length <= 1000', 'compressedString consists of lowercase and uppercase English letters and digits.', 'The number of a single character repetitions in compressedString is in the range [1, 10^9]', 'At most 100 calls will be made to next and hasNext.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['StringIterator', 'next', 'next', 'next', 'hasNext'],
-                    args: [['L1e2t1C1o1d1e1'], [], [], [], []]
-                },
-                expectedOutput: [null, 'L', 'e', 'e', true]
-            },
-            {
-                input: {
-                    operations: ['StringIterator', 'next', 'hasNext'],
-                    args: [['a1'], [], []]
-                },
-                expectedOutput: [null, 'a', false]
-            },
-        ],
         starterCode: {
             python: `class StringIterator:
     def __init__(self, compressedString: str):
@@ -11517,15 +9840,6 @@ Implement the \`NumArray\` class:
             { input: '["NumArray","sumRange","sumRange","sumRange"]\n[[[-2,0,3,-5,2,-1]],[0,2],[2,5],[0,5]]', output: '[null,1,-1,-3]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^4', '-10^5 <= nums[i] <= 10^5', '0 <= left <= right < nums.length', 'At most 10^4 calls will be made to sumRange.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['NumArray', 'sumRange', 'sumRange', 'sumRange'],
-                    args: [[[-2, 0, 3, -5, 2, -1]], [0, 2], [2, 5], [0, 5]]
-                },
-                expectedOutput: [null, 1, -1, -3]
-            },
-        ],
         starterCode: {
             python: `class NumArray:
     def __init__(self, nums: list[int]):
@@ -11573,15 +9887,6 @@ Implement the \`NumMatrix\` class:
             { input: '["NumMatrix","sumRegion","sumRegion","sumRegion"]\n[[[[3,0,1,4,2],[5,6,3,2,1],[1,2,0,1,5],[4,1,0,1,7],[1,0,3,0,5]]],[2,1,4,3],[1,1,2,2],[1,2,2,4]]', output: '[null,8,11,12]', explanation: '' },
         ],
         constraints: ['m == matrix.length', 'n == matrix[i].length', '1 <= m, n <= 200', '-10^5 <= matrix[i][j] <= 10^5', '0 <= row1 <= row2 < m', '0 <= col1 <= col2 < n', 'At most 10^4 calls will be made to sumRegion.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['NumMatrix', 'sumRegion', 'sumRegion', 'sumRegion'],
-                    args: [[[[3, 0, 1, 4, 2], [5, 6, 3, 2, 1], [1, 2, 0, 1, 5], [4, 1, 0, 1, 7], [1, 0, 3, 0, 5]]], [2, 1, 4, 3], [1, 1, 2, 2], [1, 2, 2, 4]]
-                },
-                expectedOutput: [null, 8, 11, 12]
-            },
-        ],
         starterCode: {
             python: `class NumMatrix:
     def __init__(self, matrix: list[list[int]]):
@@ -11630,15 +9935,6 @@ Implement the \`MyHashSet\` class:
             { input: '["MyHashSet","add","add","contains","contains","add","contains","remove","contains"]\n[[],[1],[2],[1],[3],[2],[2],[2],[2]]', output: '[null,null,null,true,false,null,true,null,false]', explanation: '' },
         ],
         constraints: ['0 <= key <= 10^6', 'At most 10^4 calls will be made to add, remove, and contains.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MyHashSet', 'add', 'add', 'contains', 'contains', 'add', 'contains', 'remove', 'contains'],
-                    args: [[], [1], [2], [1], [3], [2], [2], [2], [2]]
-                },
-                expectedOutput: [null, null, null, true, false, null, true, null, false]
-            },
-        ],
         starterCode: {
             python: `class MyHashSet:
     def __init__(self):
@@ -11714,12 +10010,6 @@ Given a target value \`target\`, return the index \`k\` such that the hidden arr
             { input: 'arr = [-1,0,3,5,9,12], target = 2', output: '-1', explanation: '2 does not exist in arr so return -1.' },
         ],
         constraints: ['1 <= arr.length <= 10^4', '-10^4 <= arr[i], target <= 10^4', 'arr is sorted in ascending order.'],
-        testCases: [
-            { input: { target: 9, arr: [-1, 0, 3, 5, 9, 12] }, expectedOutput: 4 },
-            { input: { target: 2, arr: [-1, 0, 3, 5, 9, 12] }, expectedOutput: -1 },
-            { input: { target: 5, arr: [-1, 0, 3, 5, 9, 12] }, expectedOutput: 3 },
-            { input: { target: -1, arr: [-1, 0, 3, 5, 9, 12] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def search_unknown_size(target: int) -> int:
     # You may call get(index) to read the hidden array. It returns 2147483647
@@ -11779,12 +10069,6 @@ You are given a helper function \`bool knows(a, b)\` which tells you whether \`a
             { input: 'n = 2, know = [[0,1],[1,0]]', output: '-1', explanation: 'They know each other, so neither is a celebrity.' },
         ],
         constraints: ['1 <= n <= 100', 'know is an n x n grid of 0s and 1s.'],
-        testCases: [
-            { input: { n: 3, know: [[0, 1, 1], [0, 0, 0], [0, 1, 0]] }, expectedOutput: 1 },
-            { input: { n: 2, know: [[0, 1], [1, 0]] }, expectedOutput: -1 },
-            { input: { n: 1, know: [[0]] }, expectedOutput: 0 },
-            { input: { n: 4, know: [[0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 0]] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def find_celebrity(n: int) -> int:
     # You may call knows(a, b) to check whether a knows b.
@@ -11836,12 +10120,6 @@ Given the size \`n\` of the array, find and return the index of the largest inte
             { input: 'n = 4, nums = [9,3,3,3]', output: '0', explanation: '' },
         ],
         constraints: ['2 <= n <= 100', '0 <= nums[i] <= 100', 'Exactly one index has a value strictly greater than every other value.'],
-        testCases: [
-            { input: { n: 5, nums: [7, 7, 7, 7, 10] }, expectedOutput: 4 },
-            { input: { n: 4, nums: [9, 3, 3, 3] }, expectedOutput: 0 },
-            { input: { n: 3, nums: [1, 1, 5] }, expectedOutput: 2 },
-            { input: { n: 2, nums: [5, 1] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def get_index(n: int) -> int:
     # You may call compare_sub(l, r, x, y) to compare the sum of nums[l..r]
@@ -11913,12 +10191,6 @@ Return the secret word once you have deduced it.`,
             { input: 'wordlist = ["abc","abd","abe"], secret = "abd"', output: '"abd"', explanation: '' },
         ],
         constraints: ['1 <= wordlist.length <= 100', '1 <= wordlist[i].length <= 10', 'All strings in wordlist have the same length.', 'The secret word is guaranteed to be present in wordlist.'],
-        testCases: [
-            { input: { wordlist: ['acckzz', 'ccbazz', 'eiowzz', 'abcczz'], secret: 'acckzz' }, expectedOutput: 'acckzz' },
-            { input: { wordlist: ['abc', 'abd', 'abe'], secret: 'abd' }, expectedOutput: 'abd' },
-            { input: { wordlist: ['a'], secret: 'a' }, expectedOutput: 'a' },
-            { input: { wordlist: ['xy', 'xz'], secret: 'xz' }, expectedOutput: 'xz', isHidden: true },
-        ],
         starterCode: {
             python: `def find_secret_word(wordlist: list[str]) -> str:
     # You may call guess(word) to compare word against the secret word. It
@@ -11978,12 +10250,6 @@ Given \`n\`, return the value that appears more than \`n / 2\` times in the hidd
             { input: 'n = 3, arr = [0,1,2]', output: '-1', explanation: 'No value appears more than 1.5 times.' },
         ],
         constraints: ['4 <= n <= 100', '0 <= arr[i] <= 1'],
-        testCases: [
-            { input: { n: 5, arr: [0, 0, 1, 0, 1] }, expectedOutput: 0 },
-            { input: { n: 4, arr: [0, 1, 0, 1] }, expectedOutput: -1 },
-            { input: { n: 5, arr: [1, 1, 1, 1, 0] }, expectedOutput: 1 },
-            { input: { n: 4, arr: [1, 1, 1, 0] }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def find_majority_value(n: int) -> int:
     # You may call query(a, b, c, d) with four distinct indices; it returns
@@ -12060,12 +10326,6 @@ Implement:
             { input: 'threadCount = 4, incrementsPerThread = 250', output: '1000', explanation: 'Each of the 4 threads calls increment() 250 times; the final value must be exactly 4 * 250 = 1000.' },
         ],
         constraints: ['1 <= threadCount <= 8', '1 <= incrementsPerThread <= 500'],
-        testCases: [
-            { input: { threadCount: 4, incrementsPerThread: 250 }, expectedOutput: 1000 },
-            { input: { threadCount: 2, incrementsPerThread: 100 }, expectedOutput: 200 },
-            { input: { threadCount: 1, incrementsPerThread: 1 }, expectedOutput: 1 },
-            { input: { threadCount: 5, incrementsPerThread: 100 }, expectedOutput: 500, isHidden: true },
-        ],
         starterCode: {
             python: `class ThreadSafeCounter:
     def __init__(self):
@@ -12176,12 +10436,6 @@ Implement:
             { input: 'nums = [1,2,3,4,5,6,7,8], threadCount = 4', output: '36', explanation: 'Threads sum [1,2], [3,4], [5,6], and [7,8]; the results (3, 7, 11, 15) add up to 36.' },
         ],
         constraints: ['1 <= nums.length <= 1000', '1 <= threadCount <= 8', 'nums.length is a multiple of threadCount.', '-1000 <= nums[i] <= 1000'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 4, 5, 6, 7, 8], threadCount: 4 }, expectedOutput: 36 },
-            { input: { nums: [10, 20, 30, 40, 50, 60], threadCount: 3 }, expectedOutput: 210 },
-            { input: { nums: [5], threadCount: 1 }, expectedOutput: 5 },
-            { input: { nums: [1, 1, 1, 1], threadCount: 2 }, expectedOutput: 4, isHidden: true },
-        ],
         starterCode: {
             python: `class ParallelRangeSum:
     def __init__(self, nums: list[int]):
@@ -12299,12 +10553,6 @@ Implement:
             { input: 'nums = [3,7,2,9,4,1,8,5], threadCount = 4', output: '9', explanation: 'Threads scan [3,7], [2,9], [4,1], and [8,5]; the overall maximum is 9.' },
         ],
         constraints: ['1 <= nums.length <= 1000', '1 <= threadCount <= 8', 'nums.length is a multiple of threadCount.', '-1000 <= nums[i] <= 1000'],
-        testCases: [
-            { input: { nums: [3, 7, 2, 9, 4, 1, 8, 5], threadCount: 4 }, expectedOutput: 9 },
-            { input: { nums: [1, 2, 3, 4, 5, 6], threadCount: 3 }, expectedOutput: 6 },
-            { input: { nums: [100], threadCount: 1 }, expectedOutput: 100 },
-            { input: { nums: [-5, -2, -9, -1], threadCount: 2 }, expectedOutput: -1, isHidden: true },
-        ],
         starterCode: {
             python: `class ParallelRangeMax:
     def __init__(self, nums: list[int]):
@@ -12422,12 +10670,6 @@ Implement:
             { input: 'nums = [1,2,3,4,5,6,7,8], target = 5, threadCount = 4', output: 'true', explanation: '5 falls in the chunk [5,6], so at least one thread reports true.' },
         ],
         constraints: ['1 <= nums.length <= 1000', '1 <= threadCount <= 8', 'nums.length is a multiple of threadCount.', '-1000 <= nums[i], target <= 1000'],
-        testCases: [
-            { input: { nums: [1, 2, 3, 4, 5, 6, 7, 8], target: 5, threadCount: 4 }, expectedOutput: true },
-            { input: { nums: [1, 2, 3, 4], target: 9, threadCount: 2 }, expectedOutput: false },
-            { input: { nums: [7], target: 7, threadCount: 1 }, expectedOutput: true },
-            { input: { nums: [2, 4, 6, 8], target: 3, threadCount: 2 }, expectedOutput: false, isHidden: true },
-        ],
         starterCode: {
             python: `class ParallelContains:
     def __init__(self, nums: list[int], target: int):
@@ -12555,15 +10797,6 @@ Implement the \`MyQueue\` class:
             { input: '["MyQueue","push","push","peek","pop","empty"]\n[[],[1],[2],[],[],[]]', output: '[null,null,null,1,1,false]', explanation: '' },
         ],
         constraints: ['1 <= x <= 9', 'At most 100 calls will be made to push, pop, peek, and empty.', 'All the calls to pop and peek are valid.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MyQueue', 'push', 'push', 'peek', 'pop', 'empty'],
-                    args: [[], [1], [2], [], [], []]
-                },
-                expectedOutput: [null, null, null, 1, 1, false]
-            },
-        ],
         starterCode: {
             python: `class MyQueue:
     def __init__(self):
@@ -12650,15 +10883,6 @@ It is guaranteed that every call to \`ping\` uses a strictly larger value of \`t
             { input: '["RecentCounter","ping","ping","ping","ping"]\n[[],[1],[100],[3001],[3002]]', output: '[null,1,2,3,3]', explanation: '' },
         ],
         constraints: ['1 <= t <= 10^9', 'Each test case will call ping with strictly increasing values of t.', 'At most 10^4 calls will be made to ping.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['RecentCounter', 'ping', 'ping', 'ping', 'ping'],
-                    args: [[], [1], [100], [3001], [3002]]
-                },
-                expectedOutput: [null, 1, 2, 3, 3]
-            },
-        ],
         starterCode: {
             python: `class RecentCounter:
     def __init__(self):
@@ -12714,15 +10938,6 @@ Notice that when there are two middle position choices, the operation is perform
             { input: '["FrontMiddleBackQueue","pushFront","pushBack","pushMiddle","pushMiddle","popFront","popMiddle","popMiddle","popBack"]\n[[],[1],[2],[3],[4],[],[],[],[]]', output: '[null,null,null,null,null,1,3,4,2]', explanation: '' },
         ],
         constraints: ['1 <= val <= 10^9', 'At most 1000 calls will be made to pushFront, pushMiddle, pushBack, popFront, popMiddle, and popBack.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['FrontMiddleBackQueue', 'pushFront', 'pushBack', 'pushMiddle', 'pushMiddle', 'popFront', 'popMiddle', 'popMiddle', 'popBack'],
-                    args: [[], [1], [2], [3], [4], [], [], [], []]
-                },
-                expectedOutput: [null, null, null, null, null, 1, 3, 4, 2]
-            },
-        ],
         starterCode: {
             python: `class FrontMiddleBackQueue:
     def __init__(self):
@@ -12831,12 +11046,6 @@ Fill each empty room with the distance to its nearest gate. If it is impossible 
             { input: 'rooms = [[2147483647,-1,0,2147483647],[2147483647,2147483647,2147483647,-1],[2147483647,-1,2147483647,-1],[0,-1,2147483647,2147483647]]', output: '[[3,-1,0,1],[2,2,1,-1],[1,-1,2,-1],[0,-1,3,4]]', explanation: '' },
         ],
         constraints: ['m == rooms.length', 'n == rooms[i].length', '1 <= m, n <= 250', "rooms[i][j] is -1, 0, or 2^31 - 1."],
-        testCases: [
-            { input: { rooms: [[2147483647, -1, 0, 2147483647], [2147483647, 2147483647, 2147483647, -1], [2147483647, -1, 2147483647, -1], [0, -1, 2147483647, 2147483647]] }, expectedOutput: [[3, -1, 0, 1], [2, 2, 1, -1], [1, -1, 2, -1], [0, -1, 3, 4]] },
-            { input: { rooms: [[0]] }, expectedOutput: [[0]] },
-            { input: { rooms: [[-1]] }, expectedOutput: [[-1]] },
-            { input: { rooms: [[2147483647, 0], [2147483647, -1]] }, expectedOutput: [[1, 0], [2, -1]], isHidden: true },
-        ],
         starterCode: {
             python: `def walls_and_gates(rooms: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -12866,12 +11075,6 @@ The lock initially starts at \`'0000'\`. You are given a list of \`deadends\` de
             { input: 'deadends = ["8888"], target = "0009"', output: '1', explanation: '' },
         ],
         constraints: ['1 <= deadends.length <= 500', 'deadends[i].length == 4', 'target.length == 4', 'target is not in the list deadends.', 'target and deadends[i] consist of digits only.'],
-        testCases: [
-            { input: { deadends: ['0201', '0101', '0102', '1212', '2002'], target: '0202' }, expectedOutput: 6 },
-            { input: { deadends: ['8888'], target: '0009' }, expectedOutput: 1 },
-            { input: { deadends: ['8887', '8889', '8878', '8898', '8788', '8988', '7888', '9888'], target: '8888' }, expectedOutput: -1 },
-            { input: { deadends: [], target: '0000' }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def open_lock(deadends: list[str], target: str) -> int:
     # Write your solution here
@@ -12901,12 +11104,6 @@ A perfect square is an integer that is the square of an integer; in other words,
             { input: 'n = 13', output: '2', explanation: '13 = 4 + 9.' },
         ],
         constraints: ['1 <= n <= 10^4'],
-        testCases: [
-            { input: { n: 12 }, expectedOutput: 3 },
-            { input: { n: 13 }, expectedOutput: 2 },
-            { input: { n: 1 }, expectedOutput: 1 },
-            { input: { n: 4 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def num_squares(n: int) -> int:
     # Write your solution here
@@ -12936,12 +11133,6 @@ The distance between two adjacent cells is \`1\`.`,
             { input: 'mat = [[0,0,0],[0,1,0],[1,1,1]]', output: '[[0,0,0],[0,1,0],[1,2,1]]', explanation: '' },
         ],
         constraints: ['m == mat.length', 'n == mat[i].length', '1 <= m, n <= 10^4', '1 <= m * n <= 10^4', "mat[i][j] is either 0 or 1.", 'There is at least one 0 in mat.'],
-        testCases: [
-            { input: { mat: [[0, 0, 0], [0, 1, 0], [0, 0, 0]] }, expectedOutput: [[0, 0, 0], [0, 1, 0], [0, 0, 0]] },
-            { input: { mat: [[0, 0, 0], [0, 1, 0], [1, 1, 1]] }, expectedOutput: [[0, 0, 0], [0, 1, 0], [1, 2, 1]] },
-            { input: { mat: [[0]] }, expectedOutput: [[0]] },
-            { input: { mat: [[1, 1], [1, 0]] }, expectedOutput: [[2, 1], [1, 0]], isHidden: true },
-        ],
         starterCode: {
             python: `def update_matrix(mat: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -12976,12 +11167,6 @@ Given the two gene strings \`startGene\` and \`endGene\` and the gene bank \`ban
             { input: 'startGene = "AACCGGTT", endGene = "AAACGGTA", bank = ["AACCGGTA","AACCGCTA","AAACGGTA"]', output: '2', explanation: '' },
         ],
         constraints: ['0 <= bank.length <= 10', 'startGene.length == endGene.length == bank[i].length == 8', 'startGene, endGene, and bank[i] consist of only the characters A, C, G, and T.'],
-        testCases: [
-            { input: { startGene: 'AACCGGTT', endGene: 'AACCGGTA', bank: ['AACCGGTA'] }, expectedOutput: 1 },
-            { input: { startGene: 'AACCGGTT', endGene: 'AAACGGTA', bank: ['AACCGGTA', 'AACCGCTA', 'AAACGGTA'] }, expectedOutput: 2 },
-            { input: { startGene: 'AAAAACCC', endGene: 'AACCCCCC', bank: ['AAAACCCC', 'AAACCCCC', 'AACCCCCC'] }, expectedOutput: 3 },
-            { input: { startGene: 'AAAAAAAA', endGene: 'AAAAAAAA', bank: [] }, expectedOutput: 0, isHidden: true },
-        ],
         starterCode: {
             python: `def min_mutation(startGene: str, endGene: str, bank: list[str]) -> int:
     # Write your solution here
@@ -13010,12 +11195,6 @@ Given the two gene strings \`startGene\` and \`endGene\` and the gene bank \`ban
             { input: 'root = [1,null,3]', output: '[1,3]', explanation: '' },
         ],
         constraints: ['The number of nodes in the tree is in the range [0, 100].', '-100 <= Node.val <= 100'],
-        testCases: [
-            { input: { root: [1, 2, 3, null, 5, null, 4] }, expectedOutput: [1, 3, 4] },
-            { input: { root: [1, null, 3] }, expectedOutput: [1, 3] },
-            { input: { root: [] }, expectedOutput: [] },
-            { input: { root: [1, 2] }, expectedOutput: [1, 2], isHidden: true },
-        ],
         starterCode: {
             python: `class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -13079,15 +11258,6 @@ Note that \`insertFront\` and \`insertLast\` take the value to insert as an argu
             { input: '["MyCircularDeque","insertLast","insertLast","insertFront","insertFront","getRear","isFull","deleteLast","insertFront","getFront"]\n[[3],[1],[2],[3],[4],[],[],[],[4],[]]', output: '[null,true,true,true,false,2,true,true,true,4]', explanation: '' },
         ],
         constraints: ['1 <= k <= 1000', '0 <= value <= 1000', 'At most 2000 calls will be made to insertFront, insertLast, deleteFront, deleteLast, getFront, getRear, isEmpty, isFull.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MyCircularDeque', 'insertLast', 'insertLast', 'insertFront', 'insertFront', 'getRear', 'isFull', 'deleteLast', 'insertFront', 'getFront'],
-                    args: [[3], [1], [2], [3], [4], [], [], [], [4], []]
-                },
-                expectedOutput: [null, true, true, true, false, 2, true, true, true, 4]
-            },
-        ],
         starterCode: {
             python: `class MyCircularDeque:
     def __init__(self, k: int):
@@ -13222,12 +11392,6 @@ Note that \`insertFront\` and \`insertLast\` take the value to insert as an argu
             { input: 'nums = [2,-1,2], k = 3', output: '3', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '-10^5 <= nums[i] <= 10^5', '1 <= k <= 10^9'],
-        testCases: [
-            { input: { nums: [1], k: 1 }, expectedOutput: 1 },
-            { input: { nums: [1, 2], k: 4 }, expectedOutput: -1 },
-            { input: { nums: [2, -1, 2], k: 3 }, expectedOutput: 3 },
-            { input: { nums: [17, 85, 93, -45, -21], k: 150 }, expectedOutput: 2, isHidden: true },
-        ],
         starterCode: {
             python: `def shortest_subarray(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -13257,12 +11421,6 @@ A subsequence of an array is obtained by deleting some number of elements (can b
             { input: 'nums = [-1,-2,-3], k = 1', output: '-1', explanation: '' },
         ],
         constraints: ['1 <= k <= nums.length <= 10^5', '-10^4 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { nums: [10, 2, -10, 5, 20], k: 2 }, expectedOutput: 37 },
-            { input: { nums: [-1, -2, -3], k: 1 }, expectedOutput: -1 },
-            { input: { nums: [10, -2, -10, -5, 20], k: 2 }, expectedOutput: 23 },
-            { input: { nums: [5], k: 1 }, expectedOutput: 5, isHidden: true },
-        ],
         starterCode: {
             python: `def constrained_subset_sum(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -13296,12 +11454,6 @@ Return the maximum score you can get.`,
             { input: 'nums = [10,-5,-2,4,0,3], k = 3', output: '17', explanation: '' },
         ],
         constraints: ['1 <= nums.length, k <= 10^5', '-10^4 <= nums[i] <= 10^4'],
-        testCases: [
-            { input: { nums: [1, -1, -2, 4, -7, 3], k: 2 }, expectedOutput: 7 },
-            { input: { nums: [10, -5, -2, 4, 0, 3], k: 3 }, expectedOutput: 17 },
-            { input: { nums: [1, -5, -20, 4, -1, 3, -6, -3], k: 2 }, expectedOutput: 0 },
-            { input: { nums: [1], k: 1 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def max_result(nums: list[int], k: int) -> int:
     # Write your solution here
@@ -13337,12 +11489,6 @@ The change of victory party rule is: rounds happen in order, from the first sena
             { input: 'senate = "RDD"', output: '"Dire"', explanation: '' },
         ],
         constraints: ['n == senate.length', '1 <= n <= 10^4', "senate[i] is either 'R' or 'D'."],
-        testCases: [
-            { input: { senate: 'RD' }, expectedOutput: 'Radiant' },
-            { input: { senate: 'RDD' }, expectedOutput: 'Dire' },
-            { input: { senate: 'R' }, expectedOutput: 'Radiant' },
-            { input: { senate: 'DDRRR' }, expectedOutput: 'Dire', isHidden: true },
-        ],
         starterCode: {
             python: `def predict_party_victory(senate: str) -> str:
     # Write your solution here
@@ -13370,12 +11516,6 @@ The change of victory party rule is: rounds happen in order, from the first sena
             { input: 'arr = [11,81,94,43,3]', output: '444', explanation: '' },
         ],
         constraints: ['1 <= arr.length <= 3 * 10^4', '1 <= arr[i] <= 3 * 10^4'],
-        testCases: [
-            { input: { arr: [3, 1, 2, 4] }, expectedOutput: 17 },
-            { input: { arr: [11, 81, 94, 43, 3] }, expectedOutput: 444 },
-            { input: { arr: [1] }, expectedOutput: 1 },
-            { input: { arr: [1, 1] }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def sum_subarray_mins(arr: list[int]) -> int:
     # Write your solution here
@@ -13407,12 +11547,6 @@ It is guaranteed that there exists at least one pair of points that satisfy the 
             { input: 'points = [[0,0],[3,0],[9,2]], k = 3', output: '3', explanation: '' },
         ],
         constraints: ['2 <= points.length <= 10^5', 'points[i].length == 2', '-10^8 <= xi, yi <= 10^8', '0 <= k <= 2 * 10^8'],
-        testCases: [
-            { input: { points: [[1, 3], [2, 0], [5, 10], [6, -10]], k: 1 }, expectedOutput: 4 },
-            { input: { points: [[0, 0], [3, 0], [9, 2]], k: 3 }, expectedOutput: 3 },
-            { input: { points: [[1, 1], [2, 2]], k: 1 }, expectedOutput: 4 },
-            { input: { points: [[0, 0], [1, 5]], k: 1 }, expectedOutput: 6, isHidden: true },
-        ],
         starterCode: {
             python: `def find_max_value_of_equation(points: list[list[int]], k: int) -> int:
     # Write your solution here
@@ -13440,12 +11574,6 @@ It is guaranteed that there exists at least one pair of points that satisfy the 
             { input: 'nums = [10,1,2,4,7,2], limit = 5', output: '4', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10^5', '1 <= nums[i] <= 10^9', '0 <= limit <= 10^9'],
-        testCases: [
-            { input: { nums: [8, 2, 4, 7], limit: 4 }, expectedOutput: 2 },
-            { input: { nums: [10, 1, 2, 4, 7, 2], limit: 5 }, expectedOutput: 4 },
-            { input: { nums: [4, 2, 2, 2, 4, 4, 2, 2], limit: 0 }, expectedOutput: 3 },
-            { input: { nums: [1], limit: 0 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def longest_subarray(nums: list[int], limit: int) -> int:
     # Write your solution here
@@ -13473,12 +11601,6 @@ It is guaranteed that there exists at least one pair of points that satisfy the 
             { input: 'arr = [-8,2,3,-6,10], k = 2', output: '[-8,0,-6,-6]', explanation: '' },
         ],
         constraints: ['1 <= k <= arr.length <= 10^5', '-10^5 <= arr[i] <= 10^5'],
-        testCases: [
-            { input: { arr: [12, -1, -7, 8, -15, 30, 16, 28], k: 3 }, expectedOutput: [-1, -1, -7, -15, -15, 0] },
-            { input: { arr: [-8, 2, 3, -6, 10], k: 2 }, expectedOutput: [-8, 0, -6, -6] },
-            { input: { arr: [1, 2, 3], k: 2 }, expectedOutput: [0, 0] },
-            { input: { arr: [-1, -2, -3], k: 1 }, expectedOutput: [-1, -2, -3], isHidden: true },
-        ],
         starterCode: {
             python: `def print_first_negatives(arr: list[int], k: int) -> list[int]:
     # Write your solution here
@@ -13510,12 +11632,6 @@ Given an integer \`n\`, return the number of distinct solutions to the n-queens 
             { input: 'n = 1', output: '1', explanation: '' },
         ],
         constraints: ['1 <= n <= 9'],
-        testCases: [
-            { input: { n: 4 }, expectedOutput: 2 },
-            { input: { n: 1 }, expectedOutput: 1 },
-            { input: { n: 2 }, expectedOutput: 0 },
-            { input: { n: 8 }, expectedOutput: 92, isHidden: true },
-        ],
         starterCode: {
             python: `def total_n_queens(n: int) -> int:
     # Write your solution here
@@ -13545,12 +11661,6 @@ Return the answer sorted in ascending order: each combination's numbers in ascen
             { input: 'n = 1, k = 1', output: '[[1]]', explanation: '' },
         ],
         constraints: ['1 <= n <= 20', '1 <= k <= n'],
-        testCases: [
-            { input: { n: 4, k: 2 }, expectedOutput: [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]] },
-            { input: { n: 1, k: 1 }, expectedOutput: [[1]] },
-            { input: { n: 3, k: 3 }, expectedOutput: [[1, 2, 3]] },
-            { input: { n: 3, k: 1 }, expectedOutput: [[1], [2], [3]], isHidden: true },
-        ],
         starterCode: {
             python: `def combine(n: int, k: int) -> list[list[int]]:
     # Write your solution here
@@ -13580,12 +11690,6 @@ Return the result in lexicographic order (treating \`'('\` as less than \`')'\`)
             { input: 'n = 1', output: '["()"]', explanation: '' },
         ],
         constraints: ['0 <= n <= 8'],
-        testCases: [
-            { input: { n: 3 }, expectedOutput: ['((()))', '(()())', '(())()', '()(())', '()()()'] },
-            { input: { n: 1 }, expectedOutput: ['()'] },
-            { input: { n: 2 }, expectedOutput: ['(())', '()()'] },
-            { input: { n: 0 }, expectedOutput: [''], isHidden: true },
-        ],
         starterCode: {
             python: `def generate_parenthesis(n: int) -> list[str]:
     # Write your solution here
@@ -13613,12 +11717,6 @@ Return the result in lexicographic order (treating \`'('\` as less than \`')'\`)
             { input: 'nums = [0,1]', output: '[[0,1],[1,0]]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 6', '-10 <= nums[i] <= 10', 'All the integers of nums are unique.'],
-        testCases: [
-            { input: { nums: [1, 2, 3] }, expectedOutput: [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]] },
-            { input: { nums: [0, 1] }, expectedOutput: [[0, 1], [1, 0]] },
-            { input: { nums: [1] }, expectedOutput: [[1]] },
-            { input: { nums: [1, 2] }, expectedOutput: [[1, 2], [2, 1]], isHidden: true },
-        ],
         starterCode: {
             python: `def permute(nums: list[int]) -> list[list[int]]:
     # Write your solution here
@@ -13650,12 +11748,6 @@ Return the answer sorted in ascending order: each combination's numbers in non-d
             { input: 'candidates = [2,3,5], target = 8', output: '[[2,2,2,2],[2,3,3],[3,5]]', explanation: '' },
         ],
         constraints: ['1 <= candidates.length <= 30', '2 <= candidates[i] <= 40', 'All elements of candidates are distinct.', '1 <= target <= 40'],
-        testCases: [
-            { input: { candidates: [2, 3, 6, 7], target: 7 }, expectedOutput: [[2, 2, 3], [7]] },
-            { input: { candidates: [2, 3, 5], target: 8 }, expectedOutput: [[2, 2, 2, 2], [2, 3, 3], [3, 5]] },
-            { input: { candidates: [2], target: 1 }, expectedOutput: [] },
-            { input: { candidates: [2, 3, 5], target: 5 }, expectedOutput: [[2, 3], [5]], isHidden: true },
-        ],
         starterCode: {
             python: `def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
     # Write your solution here
@@ -13687,12 +11779,6 @@ Return the result sorted in ascending (lexicographic) order.`,
             { input: 's = "0000"', output: '["0.0.0.0"]', explanation: '' },
         ],
         constraints: ['1 <= s.length <= 20', 's consists of digits only.'],
-        testCases: [
-            { input: { s: '25525511135' }, expectedOutput: ['255.255.11.135', '255.255.111.35'] },
-            { input: { s: '0000' }, expectedOutput: ['0.0.0.0'] },
-            { input: { s: '101023' }, expectedOutput: ['1.0.10.23', '1.0.102.3', '10.1.0.23', '10.10.2.3', '101.0.2.3'] },
-            { input: { s: '1111' }, expectedOutput: ['1.1.1.1'], isHidden: true },
-        ],
         starterCode: {
             python: `def restore_ip_addresses(s: str) -> list[str]:
     # Write your solution here
@@ -13722,12 +11808,6 @@ Return an empty list if \`digits\` is empty.`,
             { input: 'digits = ""', output: '[]', explanation: '' },
         ],
         constraints: ['0 <= digits.length <= 4', "digits[i] is a digit in the range ['2', '9']."],
-        testCases: [
-            { input: { digits: '23' }, expectedOutput: ['ad', 'ae', 'af', 'bd', 'be', 'bf', 'cd', 'ce', 'cf'] },
-            { input: { digits: '' }, expectedOutput: [] },
-            { input: { digits: '2' }, expectedOutput: ['a', 'b', 'c'] },
-            { input: { digits: '9' }, expectedOutput: ['w', 'x', 'y', 'z'], isHidden: true },
-        ],
         starterCode: {
             python: `def letter_combinations(digits: str) -> list[str]:
     # Write your solution here
@@ -13757,12 +11837,6 @@ Return the answer sorted in ascending order: each subset's numbers in non-decrea
             { input: 'nums = [0]', output: '[[],[0]]', explanation: '' },
         ],
         constraints: ['1 <= nums.length <= 10', '-10 <= nums[i] <= 10'],
-        testCases: [
-            { input: { nums: [1, 2, 2] }, expectedOutput: [[], [1], [1, 2], [1, 2, 2], [2], [2, 2]] },
-            { input: { nums: [0] }, expectedOutput: [[], [0]] },
-            { input: { nums: [1, 1] }, expectedOutput: [[], [1], [1, 1]] },
-            { input: { nums: [1, 2] }, expectedOutput: [[], [1], [1, 2], [2]], isHidden: true },
-        ],
         starterCode: {
             python: `def subsets_with_dup(nums: list[int]) -> list[list[int]]:
     # Write your solution here
@@ -13794,12 +11868,6 @@ Return the answer sorted in ascending order: each combination's numbers in non-d
             { input: 'candidates = [2,5,2,1,2], target = 5', output: '[[1,2,2],[5]]', explanation: '' },
         ],
         constraints: ['1 <= candidates.length <= 100', '1 <= candidates[i] <= 50', '1 <= target <= 30'],
-        testCases: [
-            { input: { candidates: [10, 1, 2, 7, 6, 1, 5], target: 8 }, expectedOutput: [[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]] },
-            { input: { candidates: [2, 5, 2, 1, 2], target: 5 }, expectedOutput: [[1, 2, 2], [5]] },
-            { input: { candidates: [1, 1], target: 1 }, expectedOutput: [[1]] },
-            { input: { candidates: [1], target: 2 }, expectedOutput: [], isHidden: true },
-        ],
         starterCode: {
             python: `def combination_sum_unique(candidates: list[int], target: int) -> list[list[int]]:
     # Write your solution here
@@ -13833,12 +11901,6 @@ Return \`intervals\` after the insertion.`,
             { input: 'intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]], newInterval = [4,8]', output: '[[1,2],[3,10],[12,16]]', explanation: '' },
         ],
         constraints: ['0 <= intervals.length <= 10^4', 'intervals[i].length == 2', '0 <= starti <= endi <= 10^5', 'intervals is sorted by starti in ascending order.', 'newInterval.length == 2', '0 <= start <= end <= 10^5'],
-        testCases: [
-            { input: { intervals: [[1, 3], [6, 9]], newInterval: [2, 5] }, expectedOutput: [[1, 5], [6, 9]] },
-            { input: { intervals: [[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], newInterval: [4, 8] }, expectedOutput: [[1, 2], [3, 10], [12, 16]] },
-            { input: { intervals: [], newInterval: [5, 7] }, expectedOutput: [[5, 7]] },
-            { input: { intervals: [[1, 5]], newInterval: [6, 8] }, expectedOutput: [[1, 5], [6, 8]], isHidden: true },
-        ],
         starterCode: {
             python: `def insert(intervals: list[list[int]], newInterval: list[int]) -> list[list[int]]:
     # Write your solution here
@@ -13872,12 +11934,6 @@ The intersection of two closed intervals is a set of real numbers that are eithe
             { input: 'firstList = [[1,3],[5,9]], secondList = []', output: '[]', explanation: '' },
         ],
         constraints: ['0 <= firstList.length, secondList.length <= 1000', 'firstList.length + secondList.length >= 1', '0 <= starti < endi <= 10^9', 'endi < starti+1', '0 <= startj < endj <= 10^9', 'endj < startj+1'],
-        testCases: [
-            { input: { firstList: [[0, 2], [5, 10], [13, 23], [24, 25]], secondList: [[1, 5], [8, 12], [15, 24], [25, 26]] }, expectedOutput: [[1, 2], [5, 5], [8, 10], [15, 23], [24, 24], [25, 25]] },
-            { input: { firstList: [[1, 3], [5, 9]], secondList: [] }, expectedOutput: [] },
-            { input: { firstList: [], secondList: [[4, 8]] }, expectedOutput: [] },
-            { input: { firstList: [[1, 7]], secondList: [[3, 10]] }, expectedOutput: [[3, 7]], isHidden: true },
-        ],
         starterCode: {
             python: `def interval_intersection(firstList: list[list[int]], secondList: list[list[int]]) -> list[list[int]]:
     # Write your solution here
@@ -13913,15 +11969,6 @@ Implement the \`MyCalendar\` class:
             { input: '["MyCalendar","book","book","book"]\n[[],[10,20],[15,25],[20,30]]', output: '[null,true,false,true]', explanation: '' },
         ],
         constraints: ['0 <= start < end <= 10^9', 'At most 1000 calls will be made to book.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['MyCalendar', 'book', 'book', 'book'],
-                    args: [[], [10, 20], [15, 25], [20, 30]]
-                },
-                expectedOutput: [null, true, false, true]
-            },
-        ],
         starterCode: {
             python: `class MyCalendar:
     def __init__(self):
@@ -13968,12 +12015,6 @@ Return \`true\` if it is possible to pick up and drop off all passengers for all
             { input: 'trips = [[2,1,5],[3,3,7]], capacity = 5', output: 'true', explanation: '' },
         ],
         constraints: ['1 <= trips.length <= 1000', 'trips[i].length == 3', '1 <= numPassengersi <= 100', '0 <= fromi < toi <= 1000', '1 <= capacity <= 10^5'],
-        testCases: [
-            { input: { trips: [[2, 1, 5], [3, 3, 7]], capacity: 4 }, expectedOutput: false },
-            { input: { trips: [[2, 1, 5], [3, 3, 7]], capacity: 5 }, expectedOutput: true },
-            { input: { trips: [[2, 1, 5]], capacity: 2 }, expectedOutput: true },
-            { input: { trips: [[3, 2, 7], [3, 7, 9], [8, 3, 9]], capacity: 11 }, expectedOutput: true, isHidden: true },
-        ],
         starterCode: {
             python: `def car_pooling(trips: list[list[int]], capacity: int) -> bool:
     # Write your solution here
@@ -14009,15 +12050,6 @@ Implement the \`RangeModule\` class:
             { input: '["RangeModule","addRange","removeRange","queryRange","queryRange","queryRange"]\n[[],[10,20],[14,16],[10,14],[13,15],[16,17]]', output: '[null,null,null,true,false,true]', explanation: '' },
         ],
         constraints: ['1 <= left < right <= 10^9', 'At most 10^4 calls will be made to addRange, queryRange, and removeRange.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['RangeModule', 'addRange', 'removeRange', 'queryRange', 'queryRange', 'queryRange'],
-                    args: [[], [10, 20], [14, 16], [10, 14], [13, 15], [16, 17]]
-                },
-                expectedOutput: [null, null, null, true, false, true]
-            },
-        ],
         starterCode: {
             python: `class RangeModule:
     def __init__(self):
@@ -14092,12 +12124,6 @@ Each range \`[a,b]\` in the list should be output as:
             { input: 'nums = [0,2,3,4,6,8,9]', output: '["0","2->4","6","8->9"]', explanation: '' },
         ],
         constraints: ['0 <= nums.length <= 20', '-2^31 <= nums[i] <= 2^31 - 1', 'All the values of nums are unique.', 'nums is sorted in ascending order.'],
-        testCases: [
-            { input: { nums: [0, 1, 2, 4, 5, 7] }, expectedOutput: ['0->2', '4->5', '7'] },
-            { input: { nums: [0, 2, 3, 4, 6, 8, 9] }, expectedOutput: ['0', '2->4', '6', '8->9'] },
-            { input: { nums: [] }, expectedOutput: [] },
-            { input: { nums: [1] }, expectedOutput: ['1'], isHidden: true },
-        ],
         starterCode: {
             python: `def summary_ranges(nums: list[int]) -> list[str]:
     # Write your solution here
@@ -14130,15 +12156,6 @@ Implement the \`SummaryRanges\` class:
             { input: '["SummaryRanges","addNum","getIntervals","addNum","getIntervals","addNum","getIntervals","addNum","getIntervals","addNum","getIntervals"]\n[[],[1],[],[3],[],[7],[],[2],[],[6],[]]', output: '[null,null,[[1,1]],null,[[1,1],[3,3]],null,[[1,1],[3,3],[7,7]],null,[[1,3],[7,7]],null,[[1,3],[6,7]]]', explanation: '' },
         ],
         constraints: ['0 <= value <= 10^4', 'At most 3 * 10^4 calls will be made to addNum and getIntervals.'],
-        testCases: [
-            {
-                input: {
-                    operations: ['SummaryRanges', 'addNum', 'getIntervals', 'addNum', 'getIntervals', 'addNum', 'getIntervals', 'addNum', 'getIntervals', 'addNum', 'getIntervals'],
-                    args: [[], [1], [], [3], [], [7], [], [2], [], [6], []]
-                },
-                expectedOutput: [null, null, [[1, 1]], null, [[1, 1], [3, 3]], null, [[1, 1], [3, 3], [7, 7]], null, [[1, 3], [7, 7]], null, [[1, 3], [6, 7]]]
-            },
-        ],
         starterCode: {
             python: `class SummaryRanges:
     def __init__(self):
@@ -14197,12 +12214,6 @@ Return the total number of seconds that Ashe is poisoned.`,
             { input: 'timeSeries = [1,2], duration = 2', output: '3', explanation: '' },
         ],
         constraints: ['1 <= timeSeries.length <= 10^4', '0 <= timeSeries[i], duration <= 10^7', 'timeSeries is sorted in non-decreasing order.'],
-        testCases: [
-            { input: { timeSeries: [1, 4], duration: 2 }, expectedOutput: 4 },
-            { input: { timeSeries: [1, 2], duration: 2 }, expectedOutput: 3 },
-            { input: { timeSeries: [1], duration: 5 }, expectedOutput: 5 },
-            { input: { timeSeries: [1, 2, 3], duration: 1 }, expectedOutput: 3, isHidden: true },
-        ],
         starterCode: {
             python: `def find_poisoned_duration(timeSeries: list[int], duration: int) -> int:
     # Write your solution here
@@ -14237,12 +12248,6 @@ Return the minimum number of clips needed so that we can cut the clips into segm
             { input: 'clips = [[0,1],[1,2]], time = 5', output: '-1', explanation: '' },
         ],
         constraints: ['1 <= clips.length <= 100', '0 <= starti <= endi <= 100', '1 <= time <= 100'],
-        testCases: [
-            { input: { clips: [[0, 2], [4, 6], [8, 10], [1, 9], [1, 5], [5, 9]], time: 10 }, expectedOutput: 3 },
-            { input: { clips: [[0, 1], [1, 2]], time: 5 }, expectedOutput: -1 },
-            { input: { clips: [[0, 4], [2, 8]], time: 5 }, expectedOutput: 2 },
-            { input: { clips: [[0, 4]], time: 4 }, expectedOutput: 1, isHidden: true },
-        ],
         starterCode: {
             python: `def video_stitching(clips: list[list[int]], time: int) -> int:
     # Write your solution here
@@ -14259,6 +12264,10 @@ Return the minimum number of clips needed so that we can cut the clips into segm
         }
     }
 ];
+
+for (const p of problems as any[]) {
+    p.testCases = loadTestCases(p.category, p.title);
+}
 
 async function seed() {
     await mongoose.connect(MONGODB_URI);

@@ -84,7 +84,26 @@
       "PowerShell(Stop-Process -Id 37316 -Force)",
       "PowerShell(Stop-Process -Id 12688 -Force)",
       "PowerShell(Stop-Process -Id 40216 -Force)",
-      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\); print\\(json.dumps\\(d.get\\('dependencies',{}\\), indent=2\\)\\)\")"
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\); print\\(json.dumps\\(d.get\\('dependencies',{}\\), indent=2\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "PowerShell(Stop-Process -Id 31780 -Force)",
+      "Bash(xxd)",
+      "Bash(mkdir -p \"C:\\\\Users\\\\Nahom\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-Nahom-Programming-codeduel-web\\\\955dc86d-2162-4224-a09a-e9af1c964121\\\\scratchpad\")",
+      "Bash(npx tsx *)",
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(grep -n \"isHidden: false, expectedOutput: null },$\" scripts/_tmp_gen_graphs.ts)",
+      "Bash(rm -f scripts/_tmp_gen_graphs.ts scripts/_tmp_verify_graphs.ts scripts/_tmp_commit_graphs.ts scripts/_tmp_final_verify2.ts scripts/_tmp_splice_seed2.ts scripts/_tmp_check_seed2.ts)",
+      "Bash(rm -rf \"C:\\\\Users\\\\Nahom\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-Nahom-Programming-codeduel-web\\\\955dc86d-2162-4224-a09a-e9af1c964121\\\\scratchpad\")",
+      "Bash(rm -f scripts/_tmp_final_verify3.ts scripts/_tmp_splice_seed3.ts scripts/_tmp_check_seed3.ts)",
+      "Bash(awk '{ print length, NR }' scripts/seedProblems.ts)",
+      "Bash(NODE_OPTIONS=\"--max-old-space-size=4096\" npx tsx scripts/_tmp_check_seed_sd.ts)",
+      "Bash(rm -f scripts/_tmp_check_fruit.ts)",
+      "Bash(awk '{print $5/1024/1024 \" MB\"}')",
+      "Bash(grep -n \"const words = Array.from\\({ length: randInt\\(r, 1, 10\\) }, \\(\\) => text.slice\\\\|const dictionary = Array.from\\({ length: randInt\\(r, 1, 10\\) }, \\(\\) => str.slice\" scripts/_tmp_gen_batch5c.ts)",
+      "Bash(NODE_OPTIONS=\"--max-old-space-size=8192\" npx tsx scripts/_tmp_check_seed_b5.ts)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(NODE_OPTIONS=\"--max-old-space-size=8192\" npx tsx scripts/_tmp_extract_testcases.ts)",
+      "Bash(awk '{print \"seedProblems.ts: \" $5/1024 \" KB\"}')"
     ],
     "additionalDirectories": [
       "C:\\Users\\Nahom\\AppData\\Local\\Temp\\claude\\c--Users-Nahom-Programming-codeduel-web\\955dc86d-2162-4224-a09a-e9af1c964121\\scratchpad"
