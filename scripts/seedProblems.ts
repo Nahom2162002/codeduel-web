@@ -422,6 +422,8 @@ Each node in the graph contains a value (int) and a list (List[Node]) of its nei
         category: 'graphs',
         isPremium: true,
         functionName: 'clone_graph',
+        graphNodeParams: ['adjList'],
+        returnsGraphNode: true,
         examples: [
             { input: 'adjList = [[2,4],[1,3],[2,4],[1,3]]', output: '[[2,4],[1,3],[2,4],[1,3]]', explanation: 'There are 4 nodes in the graph. Node 1\'s neighbors are 2 and 4. Node 2\'s neighbors are 1 and 3. Node 3\'s neighbors are 2 and 4. Node 4\'s neighbors are 1 and 3.' },
         ],
@@ -435,10 +437,23 @@ Each node in the graph contains a value (int) and a list (List[Node]) of its nei
 def clone_graph(node: Node) -> Node:
     # Write your solution here
     pass`,
-            javascript: `function cloneGraph(node) {
+            javascript: `function Node(val, neighbors) {
+    this.val = (val===undefined ? 0 : val);
+    this.neighbors = (neighbors===undefined ? [] : neighbors);
+}
+
+function cloneGraph(node) {
     // Write your solution here
 }`,
-            java: `class Solution {
+            java: `class Node {
+    public int val;
+    public List<Node> neighbors;
+    public Node() { val = 0; neighbors = new ArrayList<Node>(); }
+    public Node(int _val) { val = _val; neighbors = new ArrayList<Node>(); }
+    public Node(int _val, ArrayList<Node> _neighbors) { val = _val; neighbors = _neighbors; }
+}
+
+class Solution {
     public Node cloneGraph(Node node) {
         // Write your solution here
         return null;

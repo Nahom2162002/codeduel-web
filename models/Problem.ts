@@ -77,6 +77,8 @@ const problemSchema = new Schema({
     returnsListNode:  { type: Boolean, default: false }, // convert the return value ListNode -> array
     treeNodeParams:   { type: [String], default: [] }, // input keys to convert level-order array -> TreeNode
     returnsTreeNode:  { type: Boolean, default: false }, // convert the return value TreeNode -> level-order array
+    graphNodeParams:  { type: [String], default: [] }, // input keys to convert adjList (array of neighbor-value arrays, 1-indexed) -> graph Node
+    returnsGraphNode: { type: Boolean, default: false }, // convert the return value graph Node -> adjList
     customDriver:     customDriverSchema, // full driver code per language, for 'interactive'/'concurrent'
     interactiveSecretKeys: { type: [String], default: [] }, // input keys hidden from the user's function args, only visible to customDriver (e.g. the secret in Guess Number)
 

@@ -599,7 +599,7 @@ export function wrapFunctionTypeScript(solutionCode: string, problem: any): stri
         if (treeParams.includes(p.name)) return `__buildTree(data.${p.name})`;
         return `data.${p.name}`;
     }).join(', ');
-    const helpers = (listParams.length ? TS_LIST_HELPERS : '') + (treeParams.length ? TS_TREE_HELPERS : '');
+    const helpers = (listParams.length || problem.returnsListNode ? TS_LIST_HELPERS : '') + (treeParams.length || problem.returnsTreeNode ? TS_TREE_HELPERS : '');
     const resultLine = problem.returnsListNode
         ? `const result = __listToArray(${funcName}(${dataArgs}));`
         : problem.returnsTreeNode
