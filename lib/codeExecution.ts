@@ -304,6 +304,39 @@ function __listToArray(node) {
 }
 `;
 
+// Graph-node helpers: converts between an adjList (array of neighbor-value
+// arrays, 1-indexed to match node values 1..n) and a graph of Node objects
+// with .val/.neighbors, matching the LeetCode "Clone Graph"-style input
+// format. References Node, which the solution code itself defines (same
+// convention as ListNode/TreeNode) rather than a wrapper-injected class.
+const GRAPH_HELPERS_PY = `
+def __build_graph(adjList):
+    if not adjList:
+        return None
+    nodes = {i + 1: Node(i + 1) for i in range(len(adjList))}
+    for i in range(len(adjList)):
+        nodes[i + 1].neighbors = [nodes[v] for v in adjList[i]]
+    return nodes[1]
+
+def __graph_to_adj_list(node):
+    if not node:
+        return []
+    visited = {}
+    stack = [node]
+    while stack:
+        n = stack.pop()
+        if n.val in visited:
+            continue
+        visited[n.val] = n
+        for nb in n.neighbors:
+            stack.append(nb)
+    max_val = max(visited.keys())
+    result = [[] for _ in range(max_val)]
+    for val, nd in visited.items():
+        result[val - 1] = [nb.val for nb in nd.neighbors]
+    return result
+`;
+
 const TREE_HELPERS_JS = `
 function __buildTree(arr) {
     if (!arr.length || arr[0] === null) return null;
@@ -329,6 +362,31 @@ function __treeToArray(root) {
         else result.push(null);
     }
     while (result.length && result[result.length - 1] === null) result.pop();
+    return result;
+}
+`;
+
+const GRAPH_HELPERS_JS = `
+function __buildGraph(adjList) {
+    if (!adjList.length) return null;
+    const nodes = {};
+    for (let i = 0; i < adjList.length; i++) nodes[i + 1] = new Node(i + 1);
+    for (let i = 0; i < adjList.length; i++) nodes[i + 1].neighbors = adjList[i].map(v => nodes[v]);
+    return nodes[1];
+}
+function __graphToAdjList(node) {
+    if (!node) return [];
+    const visited = new Map();
+    const stack = [node];
+    while (stack.length) {
+        const n = stack.pop();
+        if (visited.has(n.val)) continue;
+        visited.set(n.val, n);
+        for (const nb of n.neighbors) stack.push(nb);
+    }
+    const maxVal = Math.max(...visited.keys());
+    const result = Array.from({ length: maxVal }, () => []);
+    for (const [val, nd] of visited) result[val - 1] = nd.neighbors.map(nb => nb.val);
     return result;
 }
 `;
@@ -373,6 +431,42 @@ const TREE_HELPERS_JAVA = `
             else result.add(null);
         }
         while (!result.isEmpty() && result.get(result.size() - 1) == null) result.remove(result.size() - 1);
+        return result;
+    }`;
+
+const GRAPH_HELPERS_JAVA = `
+    static Node __buildGraph(List<Object> adjList) {
+        if (adjList.isEmpty()) return null;
+        Map<Integer, Node> nodes = new HashMap<>();
+        for (int i = 0; i < adjList.size(); i++) nodes.put(i + 1, new Node(i + 1));
+        for (int i = 0; i < adjList.size(); i++) {
+            @SuppressWarnings("unchecked")
+            List<Object> raw = (List<Object>) adjList.get(i);
+            List<Node> neighbors = new ArrayList<>();
+            for (Object v : raw) neighbors.add(nodes.get(((Number) v).intValue()));
+            nodes.get(i + 1).neighbors = neighbors;
+        }
+        return nodes.get(1);
+    }
+    static List<Object> __graphToAdjList(Node node) {
+        List<Object> result = new ArrayList<>();
+        if (node == null) return result;
+        Map<Integer, Node> visited = new LinkedHashMap<>();
+        Deque<Node> stack = new ArrayDeque<>();
+        stack.push(node);
+        while (!stack.isEmpty()) {
+            Node n = stack.pop();
+            if (visited.containsKey(n.val)) continue;
+            visited.put(n.val, n);
+            for (Node nb : n.neighbors) stack.push(nb);
+        }
+        int maxVal = Collections.max(visited.keySet());
+        for (int i = 0; i < maxVal; i++) result.add(new ArrayList<>());
+        for (Map.Entry<Integer, Node> e : visited.entrySet()) {
+            List<Object> nbVals = new ArrayList<>();
+            for (Node nb : e.getValue().neighbors) nbVals.add(nb.val);
+            result.set(e.getKey() - 1, nbVals);
+        }
         return result;
     }`;
 
@@ -447,19 +541,23 @@ function wrapFunction(solutionCode: string, language: string, problem: any): str
     const inputKeys = Object.keys(sampleInput);
     const listParams: string[] = problem.listNodeParams || [];
     const treeParams: string[] = problem.treeNodeParams || [];
+    const graphParams: string[] = problem.graphNodeParams || [];
 
     if (language === 'python') {
         const dataArgs = inputKeys.map(k => {
             if (listParams.includes(k)) return `__build_list(data["${k}"])`;
             if (treeParams.includes(k)) return `__build_tree(data["${k}"])`;
+            if (graphParams.includes(k)) return `__build_graph(data["${k}"])`;
             return `data["${k}"]`;
         }).join(', ');
-        const helpers = (listParams.length ? LIST_HELPERS_PY : '') + (treeParams.length ? TREE_HELPERS_PY : '');
+        const helpers = (listParams.length || problem.returnsListNode ? LIST_HELPERS_PY : '') + (treeParams.length || problem.returnsTreeNode ? TREE_HELPERS_PY : '') + (graphParams.length || problem.returnsGraphNode ? GRAPH_HELPERS_PY : '');
         const resultLine = problem.returnsListNode
             ? `result = __list_to_array(${funcName}(${dataArgs}))`
             : problem.returnsTreeNode
                 ? `result = __tree_to_array(${funcName}(${dataArgs}))`
-                : `result = ${funcName}(${dataArgs})`;
+                : problem.returnsGraphNode
+                    ? `result = __graph_to_adj_list(${funcName}(${dataArgs}))`
+                    : `result = ${funcName}(${dataArgs})`;
         return `import json
 import sys
 ${helpers}
@@ -476,14 +574,17 @@ if __name__ == "__main__":
         const dataArgs = inputKeys.map(k => {
             if (listParams.includes(k)) return `__buildList(data.${k})`;
             if (treeParams.includes(k)) return `__buildTree(data.${k})`;
+            if (graphParams.includes(k)) return `__buildGraph(data.${k})`;
             return `data.${k}`;
         }).join(', ');
-        const helpers = (listParams.length ? LIST_HELPERS_JS : '') + (treeParams.length ? TREE_HELPERS_JS : '');
+        const helpers = (listParams.length || problem.returnsListNode ? LIST_HELPERS_JS : '') + (treeParams.length || problem.returnsTreeNode ? TREE_HELPERS_JS : '') + (graphParams.length || problem.returnsGraphNode ? GRAPH_HELPERS_JS : '');
         const resultLine = problem.returnsListNode
             ? `const result = __listToArray(${camelName}(${dataArgs}));`
             : problem.returnsTreeNode
                 ? `const result = __treeToArray(${camelName}(${dataArgs}));`
-                : `const result = ${camelName}(${dataArgs});`;
+                : problem.returnsGraphNode
+                    ? `const result = __graphToAdjList(${camelName}(${dataArgs}));`
+                    : `const result = ${camelName}(${dataArgs});`;
         return `${helpers}
 ${solutionCode}
 
@@ -500,9 +601,10 @@ process.stdin.on('end', () => {
         const argBuilders = inputKeys.map(k => {
             if (listParams.includes(k)) return `__args.add(__buildList((List<Object>) data.get("${k}")));`;
             if (treeParams.includes(k)) return `__args.add(__buildTree((List<Object>) data.get("${k}")));`;
+            if (graphParams.includes(k)) return `__args.add(__buildGraph((List<Object>) data.get("${k}")));`;
             return `__args.add(data.get("${k}"));`;
         }).join('\n        ');
-        const helpers = (listParams.length ? LIST_HELPERS_JAVA : '') + (treeParams.length ? TREE_HELPERS_JAVA : '');
+        const helpers = (listParams.length || problem.returnsListNode ? LIST_HELPERS_JAVA : '') + (treeParams.length || problem.returnsTreeNode ? TREE_HELPERS_JAVA : '') + (graphParams.length || problem.returnsGraphNode ? GRAPH_HELPERS_JAVA : '');
         // Java methods follow the camelCase convention (per starter code), while
         // problem.functionName is stored snake_case (shared with Python) — convert
         // before the reflective lookup, same as the JS branch already does.
@@ -511,7 +613,9 @@ process.stdin.on('end', () => {
             ? `Object result = __listToArray((ListNode) ${invokeExpr});`
             : problem.returnsTreeNode
                 ? `Object result = __treeToArray((TreeNode) ${invokeExpr});`
-                : `Object result = ${invokeExpr};`;
+                : problem.returnsGraphNode
+                    ? `Object result = __graphToAdjList((Node) ${invokeExpr});`
+                    : `Object result = ${invokeExpr};`;
         // solutionCode already contains its own top-level `class Solution { ... }`
         // (per the existing starter-code convention) — it must NOT be nested
         // inside another class of the same name, so Main stays separate. Args are
