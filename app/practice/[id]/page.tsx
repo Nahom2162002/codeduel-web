@@ -121,6 +121,15 @@ export default function PracticeSolvePage() {
     const [chatInput, setChatInput] = useState('');
     const [chatSending, setChatSending] = useState(false);
     const [chatError, setChatError] = useState('');
+    const [expandedTests, setExpandedTests] = useState<Set<number>>(new Set());
+
+    const toggleTest = (i: number) => {
+        setExpandedTests(prev => {
+            const next = new Set(prev);
+            if (next.has(i)) next.delete(i); else next.add(i);
+            return next;
+        });
+    };
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -505,19 +514,27 @@ export default function PracticeSolvePage() {
                                 </div>
 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                    {result.testCaseResults.map((tc, i) => (
-                                        <div key={i} style={{ background: PANEL, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: `1px solid ${BORDER_SOFT}` }}>
-                                                <span style={{ fontSize: 12, fontWeight: 600 }}>Test {i + 1}{tc.isHidden && <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9, color: TEXT_DIMMER, textTransform: 'uppercase' }}>Hidden</span>}</span>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '3px 8px', background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>{tc.passed ? '✓' : '✗'}</span>
+                                    {result.testCaseResults.map((tc, i) => {
+                                        const open = expandedTests.has(i);
+                                        return (
+                                            <div key={i} style={{ background: PANEL, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
+                                                <div onClick={() => toggleTest(i)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: open ? `1px solid ${BORDER_SOFT}` : 'none', cursor: 'pointer', userSelect: 'none' }}>
+                                                    <span style={{ fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                        <span className={jetbrainsMono.className} style={{ fontSize: 9, color: TEXT_DIMMER, transition: 'transform 0.15s', display: 'inline-block', transform: open ? 'rotate(90deg)' : 'rotate(0deg)' }}>▶</span>
+                                                        Test {i + 1}{tc.isHidden && <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9, color: TEXT_DIMMER, textTransform: 'uppercase' }}>Hidden</span>}
+                                                    </span>
+                                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '3px 8px', background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>{tc.passed ? '✓' : '✗'}</span>
+                                                </div>
+                                                {open && (
+                                                    <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Input</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.input)}</pre></div>
+                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Expected</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.expectedOutput)}</pre></div>
+                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', margin: '0 0 4px' }}>Your output</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, color: tc.error ? ORANGE : 'oklch(85% 0.01 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{tc.error || formatValue(tc.output)}</pre></div>
+                                                    </div>
+                                                )}
                                             </div>
-                                            <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                                <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Input</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.input)}</pre></div>
-                                                <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Expected</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.expectedOutput)}</pre></div>
-                                                <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', margin: '0 0 4px' }}>Your output</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, color: tc.error ? ORANGE : 'oklch(85% 0.01 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{tc.error || formatValue(tc.output)}</pre></div>
-                                            </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
 
                                 {result.solutionRevealed && (
