@@ -205,7 +205,7 @@ export default function PracticePage() {
     const selectedListEntry = selected?.source === 'list' ? visibleFlatList.find(p => p._id === selected.id) : null;
     const selectedTitle = selectedQueueEntry?.title ?? selectedListEntry?.title ?? null;
 
-    const canInitiate = !!selected || (!!data?.queue && data.queue.length > 0);
+    const canInitiate = !!selected;
 
     const initiateSession = () => {
         if (selected?.source === 'list') {
@@ -217,10 +217,6 @@ export default function PracticePage() {
         if (selected?.source === 'queue') {
             if (!data?.queue) return;
             beginSession(data.queue.map(q => q._id), selected.index);
-            return;
-        }
-        if (data?.queue && data.queue.length > 0) {
-            beginSession(data.queue.map(q => q._id), 0);
         }
     };
 
@@ -387,9 +383,7 @@ export default function PracticePage() {
                                 <>Starting from: <span style={{ color: 'oklch(96% 0.01 260)' }}>{selectedTitle}</span>{' '}
                                     <span onClick={() => setSelected(null)} style={{ color: TEXT_DIMMER, cursor: 'pointer', textDecoration: 'underline' }}>clear</span>
                                 </>
-                            ) : (data?.queue && data.queue.length > 0)
-                                ? 'No routine selected — starts from the top of the weak-spot queue.'
-                                : 'Pick a problem to begin.'}
+                            ) : 'Select a routine below to begin.'}
                         </div>
 
                         <button

@@ -495,11 +495,14 @@ export default function PracticeSolvePage() {
                             {!solutionRevealed && attempts > 0 && <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>Attempt {attempts}/{MAX_ATTEMPTS}</span>}
                             {attempts > 0 && !solutionRevealed && (
                                 <button onClick={handleRevealSolution} disabled={submitting || revealing} className={jetbrainsMono.className} style={{
-                                    background: 'transparent', color: revealing ? TEXT_DIMMER : ORANGE, border: `1px solid ${ORANGE}66`, padding: '8px 16px', fontSize: 12.5, fontWeight: 700, cursor: submitting || revealing ? 'default' : 'pointer'
+                                    background: 'transparent', color: revealing ? TEXT_DIMMER : ORANGE, border: `1px solid ${ORANGE}66`, padding: '8px 16px',
+                                    fontSize: 11.5, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', cursor: submitting || revealing ? 'default' : 'pointer'
                                 }}>{revealing ? 'Revealing…' : 'Solution'}</button>
                             )}
                             <button onClick={handleSubmit} disabled={submitting || revealing || solutionRevealed} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                background: submitting || solutionRevealed ? BORDER : BLUE, color: 'oklch(9% 0.02 260)', border: 'none', padding: '8px 18px', fontSize: 12.5, fontWeight: 700, cursor: submitting || revealing || solutionRevealed ? 'default' : 'pointer'
+                                background: submitting || solutionRevealed ? BORDER : BLUE, color: BG, border: 'none', padding: '8px 18px',
+                                fontSize: 11.5, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', cursor: submitting || revealing || solutionRevealed ? 'default' : 'pointer',
+                                clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                             }}>{submitting ? 'Running…' : 'Submit'}</button>
                         </div>
                     </div>
