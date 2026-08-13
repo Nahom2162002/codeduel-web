@@ -97,6 +97,15 @@ export default function ResultsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<'overview' | 'tests' | 'code' | 'learn'>('overview');
+    const [expandedTests, setExpandedTests] = useState<Set<number>>(new Set());
+
+    const toggleTest = (i: number) => {
+        setExpandedTests(prev => {
+            const next = new Set(prev);
+            if (next.has(i)) next.delete(i); else next.add(i);
+            return next;
+        });
+    };
     const [me, setMe] = useState<Me | null>(null);
 
     useEffect(() => {
@@ -348,49 +357,55 @@ export default function ResultsPage() {
 
                 {activeTab === 'tests' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {duel.testCaseResults?.map((tc, i) => (
-                            <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: `1px solid ${BORDER}` }}>
-                                    <span style={{ fontSize: 13, fontWeight: 700 }}>
-                                        Test Case {i + 1}{tc.isHidden && (
-                                            <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.08em' }}>Hidden</span>
-                                        )}
-                                    </span>
-                                    <div style={{ display: 'flex', gap: 8 }}>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.userPassed ? BLUE_BG : ORANGE_BG, color: tc.userPassed ? BLUE : ORANGE }}>
-                                            You {tc.userPassed ? '✓' : '✗'}
+                        {duel.testCaseResults?.map((tc, i) => {
+                            const open = expandedTests.has(i);
+                            return (
+                                <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
+                                    <div onClick={() => toggleTest(i)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: open ? `1px solid ${BORDER}` : 'none', cursor: 'pointer', userSelect: 'none' }}>
+                                        <span style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 9, color: TEXT_DIMMER, transition: 'transform 0.15s', display: 'inline-block', transform: open ? 'rotate(90deg)' : 'rotate(0deg)' }}>▶</span>
+                                            Test Case {i + 1}{tc.isHidden && (
+                                                <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.08em' }}>Hidden</span>
+                                            )}
                                         </span>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.aiPassed ? BLUE_BG : ORANGE_BG, color: tc.aiPassed ? BLUE : ORANGE }}>
-                                            Claude {tc.aiPassed ? '✓' : '✗'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                    <div>
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Input</p>
-                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
-                                    </div>
-                                    <div>
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Expected Output</p>
-                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
-                                    </div>
-                                    <div className="cd-io-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                                        <div>
-                                            <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Your Output</p>
-                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.userError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                                {tc.userError || formatValue(tc.userOutput)}
-                                            </pre>
-                                        </div>
-                                        <div>
-                                            <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Claude's Output</p>
-                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.aiError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                                {tc.aiError || formatValue(tc.aiOutput)}
-                                            </pre>
+                                        <div style={{ display: 'flex', gap: 8 }}>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.userPassed ? BLUE_BG : ORANGE_BG, color: tc.userPassed ? BLUE : ORANGE }}>
+                                                You {tc.userPassed ? '✓' : '✗'}
+                                            </span>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.aiPassed ? BLUE_BG : ORANGE_BG, color: tc.aiPassed ? BLUE : ORANGE }}>
+                                                Claude {tc.aiPassed ? '✓' : '✗'}
+                                            </span>
                                         </div>
                                     </div>
+                                    {open && (
+                                        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                            <div>
+                                                <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Input</p>
+                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
+                                            </div>
+                                            <div>
+                                                <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Expected Output</p>
+                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
+                                            </div>
+                                            <div className="cd-io-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                                <div>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Your Output</p>
+                                                    <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.userError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                                        {tc.userError || formatValue(tc.userOutput)}
+                                                    </pre>
+                                                </div>
+                                                <div>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Claude's Output</p>
+                                                    <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.aiError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                                        {tc.aiError || formatValue(tc.aiOutput)}
+                                                    </pre>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                         {(!duel.testCaseResults || duel.testCaseResults.length === 0) && (
                             <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24, textAlign: 'center', color: TEXT_DIM, fontSize: 13 }}>
                                 No test case details available for this duel.
