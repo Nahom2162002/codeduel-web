@@ -2,13 +2,12 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { JetBrains_Mono, Chakra_Petch, Press_Start_2P } from 'next/font/google';
+import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
@@ -379,7 +378,7 @@ export default function PracticePage() {
                                                 {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
                                                 <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
                                             </div>
-                                            <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', background: c.bg, color: c.color, flexShrink: 0 }}>{p.difficulty.toUpperCase()}</span>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.04em', padding: '4px 8px', background: c.bg, color: c.color, textTransform: 'uppercase', flexShrink: 0 }}>{p.difficulty}</span>
                                         </div>
                                     );
                                 })}
