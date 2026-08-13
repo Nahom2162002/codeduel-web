@@ -350,7 +350,6 @@ export default function ReviewPage() {
         .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
         .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
-        .cd-btn-dashed:hover { border-color: ${BLUE} !important; color: ${BLUE} !important; }
         .cd-mode-tile { transition: border-color .15s, background .15s; cursor: pointer; }
         .cd-code-line:hover { background: ${CARD} !important; }
         .cd-session-row:hover { background: ${CARD} !important; }
@@ -683,9 +682,9 @@ export default function ReviewPage() {
                             {diagLoading ? 'Loading…' : diagResult ? 'Next sample →' : 'Skip sample'}
                         </button>
                         {!diagResult && (
-                            <button onClick={submitFindings} disabled={diagSubmitting} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                            <button onClick={submitFindings} disabled={diagSubmitting || diagLoading} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
                                 border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700,
-                                letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 22px', cursor: diagSubmitting ? 'default' : 'pointer',
+                                letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 22px', cursor: diagSubmitting || diagLoading ? 'default' : 'pointer',
                                 clipPath: 'polygon(0 0,100% 0,100% 68%,90% 100%,0 100%)'
                             }}>
                                 {diagSubmitting ? 'Analyzing…' : 'Submit findings'}
@@ -708,7 +707,7 @@ export default function ReviewPage() {
                                 Anonymous operator · {DIFFICULTY_CLASS[diagSession.difficulty] || 'CLASS-2'}
                             </span>
                         </div>
-                        <div style={{ padding: '18px 0', overflowX: 'auto' }}>
+                        <div style={{ padding: '18px 0', overflowX: 'auto', opacity: diagLoading ? 0.4 : 1, pointerEvents: diagLoading ? 'none' : 'auto', transition: 'opacity .15s' }}>
                             {lines.map((t, i) => {
                                 const n = i + 1;
                                 const marker = flaggedLineColor(n);
@@ -716,11 +715,11 @@ export default function ReviewPage() {
                                 return (
                                     <div
                                         key={n}
-                                        onClick={() => !diagResult && setDiagPendingLine(n)}
+                                        onClick={() => !diagResult && !diagLoading && setDiagPendingLine(n)}
                                         className="cd-code-line"
                                         style={{
                                             display: 'grid', gridTemplateColumns: '52px 1fr', background: isPending ? CARD : 'transparent',
-                                            borderLeft: `2px solid ${marker || 'transparent'}`, cursor: diagResult ? 'default' : 'pointer'
+                                            borderLeft: `2px solid ${marker || 'transparent'}`, cursor: diagResult || diagLoading ? 'default' : 'pointer'
                                         }}
                                     >
                                         <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.9, color: TEXT_DIMMER, textAlign: 'right', paddingRight: 14, userSelect: 'none' }}>{String(n).padStart(2, '0')}</span>
@@ -798,14 +797,6 @@ export default function ReviewPage() {
                                 </div>
                             )}
 
-                            {!diagResult && diagPendingLine == null && (
-                                <button onClick={() => setDiagPendingLine(1)} className={`${jetbrainsMono.className} cd-btn-dashed`} style={{
-                                    width: '100%', marginTop: 14, border: `1px dashed ${BORDER}`, background: 'transparent', color: TEXT_DIMMER,
-                                    fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', padding: 13, cursor: 'pointer'
-                                }}>
-                                    + Flag another line
-                                </button>
-                            )}
                         </div>
 
                         <div style={{ border: `1px solid ${diagResult ? BORDER : 'oklch(30% 0.06 55)'}`, background: diagResult ? PANEL : `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '20px 22px' }}>
