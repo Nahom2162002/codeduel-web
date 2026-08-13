@@ -232,7 +232,7 @@ export default function LandingPage() {
                 </Link>
             </nav>
 
-            <section className="cd-hero-grid" style={{ maxWidth: 1440, margin: '0 auto', padding: '64px 40px 40px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(420px,0.95fr)', gap: 48, alignItems: 'center' }}>
+            <section className="cd-hero-grid" style={{ maxWidth: 1440, margin: '0 auto', padding: '64px 40px 40px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(420px,0.95fr)', gap: 48, alignItems: 'start' }}>
                 <div>
                     <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE }}>
                         <span style={{ width: 20, height: 1, background: BLUE }} />
