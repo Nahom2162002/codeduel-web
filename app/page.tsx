@@ -205,14 +205,12 @@ export default function LandingPage() {
                 padding: '14px 40px', borderBottom: `1px solid ${BORDER_SOFT}`, position: 'sticky', top: 0,
                 background: 'oklch(9% 0.02 260 / 0.92)', backdropFilter: 'blur(10px)', zIndex: 50
             }}>
-                <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'inherit' }}>
-                    <div style={{ width: 32, height: 32, background: BLUE, display: 'grid', placeItems: 'center', clipPath: 'polygon(0 0,100% 0,100% 74%,74% 100%,0 100%)' }}>
-                        <span className={jetbrainsMono.className} style={{ fontWeight: 700, fontSize: 14, color: 'oklch(9% 0.02 260)' }}>CD</span>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1, gap: 4 }}>
-                        <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase' }}>CodeDuel</span>
-                        <span className={jetbrainsMono.className} style={{ fontSize: 8.5, letterSpacing: '.22em', color: TEXT_DIMMER, textTransform: 'uppercase' }}>Dojo.sys v4.2</span>
-                    </div>
+                <Link href="/" style={{
+                    display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                }}>
+                    <DuelIcon />
+                    <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
                 <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 22px', fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: TEXT_DIM }}>
                     <a href="#how-it-works" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>How it works</a>

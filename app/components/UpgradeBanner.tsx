@@ -1,15 +1,21 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Space_Grotesk, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
 import posthog from 'posthog-js';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 type Reason = 'limit' | 'problem' | 'dashboard' | 'practice' | 'drills' | 'review' | 'flashcards' | 'general';
 
@@ -89,10 +95,10 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
     };
 
     return (
-        <div className={spaceGrotesk.className} style={{
-            background: 'oklch(24% 0.04 220 / 0.2)',
-            border: `1.5px solid ${BLUE}`,
-            borderRadius: 14,
+        <div className={chakraPetch.className} style={{
+            background: `linear-gradient(180deg,${CARD},${PANEL})`,
+            border: `1px solid ${BLUE}`,
+            clipPath: 'polygon(0 0,100% 0,100% 96%,96% 100%,0 100%)',
             padding: '36px 28px',
             textAlign: 'center',
             maxWidth: 420,
@@ -101,24 +107,21 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
             position: 'relative',
             color: 'oklch(96% 0.01 260)'
         }}>
-            <div style={{ position: 'absolute', top: 4, left: 4, width: 14, height: 14, borderTop: `2px solid ${BLUE}`, borderLeft: `2px solid ${BLUE}` }} />
-            <div style={{ position: 'absolute', bottom: 4, right: 4, width: 14, height: 14, borderBottom: `2px solid ${BLUE}`, borderRight: `2px solid ${BLUE}` }} />
-
             {onClose && (
                 <button
                     onClick={onClose}
                     aria-label="Close"
+                    className={jetbrainsMono.className}
                     style={{
                         position: 'absolute',
-                        top: 16,
-                        right: 16,
-                        width: 28,
-                        height: 28,
-                        borderRadius: '50%',
-                        border: '1px solid oklch(45% 0.02 260)',
+                        top: 14,
+                        right: 14,
+                        width: 26,
+                        height: 26,
+                        border: `1px solid ${BORDER}`,
                         background: 'transparent',
-                        color: 'oklch(70% 0.02 260)',
-                        fontSize: 14,
+                        color: TEXT_DIM,
+                        fontSize: 12,
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -132,12 +135,12 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
             <div className={pressStart2P.className} style={{
                 display: 'inline-block',
                 background: BLUE,
-                color: 'oklch(16% 0.02 260)',
+                color: BG,
                 fontSize: 9,
                 letterSpacing: '0.03em',
                 padding: '6px 14px',
-                borderRadius: 4,
-                marginBottom: 18
+                marginBottom: 18,
+                clipPath: 'polygon(0 0,100% 0,100% 70%,90% 100%,0 100%)'
             }}>
                 {hasHadTrial ? 'PRO' : 'MOST POPULAR'}
             </div>
@@ -145,21 +148,21 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
             <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 8px', letterSpacing: '-0.02em' }}>
                 {hasHadTrial ? 'Upgrade to Pro' : BLOCKED_HEADING[reason]}
             </h2>
-            <p style={{ color: 'oklch(70% 0.02 260)', fontSize: 14, lineHeight: 1.7, margin: '0 0 4px' }}>
+            <p style={{ color: TEXT_DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 4px' }}>
                 {SUBTEXT[reason]}
             </p>
 
-            <div className={spaceGrotesk.className} style={{
-                display: 'flex', gap: 4, background: 'oklch(18% 0.02 260)', border: '1px solid oklch(32% 0.02 260)',
-                borderRadius: 8, padding: 4, margin: '16px 0 4px'
+            <div className={jetbrainsMono.className} style={{
+                display: 'flex', gap: 4, background: BG, border: `1px solid ${BORDER}`,
+                padding: 4, margin: '16px 0 4px'
             }}>
                 <button
                     onClick={() => setBillingInterval('month')}
                     style={{
-                        flex: 1, padding: '8px', borderRadius: 6, border: 'none', cursor: 'pointer',
+                        flex: 1, padding: '8px', border: 'none', cursor: 'pointer',
                         background: interval === 'month' ? BLUE : 'transparent',
-                        color: interval === 'month' ? 'oklch(16% 0.02 260)' : 'oklch(75% 0.02 260)',
-                        fontSize: 13, fontWeight: 600
+                        color: interval === 'month' ? BG : TEXT_DIM,
+                        fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase'
                     }}
                 >
                     Monthly
@@ -167,27 +170,27 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
                 <button
                     onClick={() => setBillingInterval('year')}
                     style={{
-                        flex: 1, padding: '8px', borderRadius: 6, border: 'none', cursor: 'pointer',
+                        flex: 1, padding: '8px', border: 'none', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                         background: interval === 'year' ? BLUE : 'transparent',
-                        color: interval === 'year' ? 'oklch(16% 0.02 260)' : 'oklch(75% 0.02 260)',
-                        fontSize: 13, fontWeight: 600
+                        color: interval === 'year' ? BG : TEXT_DIM,
+                        fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase'
                     }}
                 >
                     Annual
-                    <span className={jetbrainsMono.className} style={{
-                        fontSize: 9.5, fontWeight: 700, padding: '2px 6px', borderRadius: 4,
-                        background: interval === 'year' ? 'oklch(16% 0.02 260 / 0.2)' : BLUE_BG,
-                        color: interval === 'year' ? 'oklch(16% 0.02 260)' : BLUE
+                    <span style={{
+                        fontSize: 9.5, fontWeight: 700, padding: '2px 6px',
+                        background: interval === 'year' ? 'oklch(9% 0.02 260 / 0.2)' : BLUE_BG,
+                        color: interval === 'year' ? BG : BLUE
                     }}>
                         SAVE $13
                     </span>
                 </button>
             </div>
 
-            <p style={{ fontSize: 32, fontWeight: 700, margin: '12px 0 4px' }}>
+            <p className={jetbrainsMono.className} style={{ fontSize: 32, fontWeight: 700, margin: '12px 0 4px' }}>
                 {interval === 'year' ? '$59' : '$6'}
-                <span style={{ fontSize: 15, fontWeight: 400, color: 'oklch(65% 0.02 260)' }}>
+                <span style={{ fontSize: 15, fontWeight: 400, color: TEXT_DIM }}>
                     {interval === 'year' ? '/year' : '/month'}
                 </span>
             </p>
@@ -213,7 +216,7 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
                     'Performance analytics',
                     'New problems added weekly'
                 ].map((f, i) => (
-                    <p key={i} style={{ color: 'oklch(85% 0.02 260)', fontSize: 13, margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <p key={i} className={jetbrainsMono.className} style={{ color: 'oklch(85% 0.02 260)', fontSize: 12.5, margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                         <span style={{ color: BLUE, flexShrink: 0 }}>✓</span> {f}
                     </p>
                 ))}
@@ -228,18 +231,20 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
             <button
                 onClick={handleUpgrade}
                 disabled={loading}
-                className={spaceGrotesk.className}
+                className={`${jetbrainsMono.className} cd-upgrade-cta`}
                 style={{
                     width: '100%',
                     padding: '13px',
-                    borderRadius: 8,
                     border: 'none',
                     background: loading ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
-                    color: 'oklch(16% 0.02 260)',
-                    fontSize: 15,
+                    color: BG,
+                    fontSize: 13,
                     fontWeight: 700,
+                    letterSpacing: '.08em',
+                    textTransform: 'uppercase',
                     cursor: loading ? 'not-allowed' : 'pointer',
-                    marginBottom: 8
+                    marginBottom: 8,
+                    clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
                 }}
             >
                 {loading
@@ -251,7 +256,7 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
             </button>
 
             {!hasHadTrial && (
-                <p className={jetbrainsMono.className} style={{ color: 'oklch(55% 0.02 260)', fontSize: 12, margin: 0 }}>
+                <p className={jetbrainsMono.className} style={{ color: TEXT_DIMMER, fontSize: 11.5, margin: 0 }}>
                     No credit card required. Cancel anytime.
                 </p>
             )}

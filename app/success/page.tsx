@@ -2,15 +2,20 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
-const BLUE_BORDER = 'oklch(75% 0.15 220 / 0.5)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 function DuelIcon({ size = 28 }: { size?: number }) {
     return (
@@ -30,9 +35,14 @@ export default function SuccessPage() {
     }, []);
 
     return (
-        <div className={`${spaceGrotesk.className} auth-page`} style={{
-            background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', minHeight: '100vh',
-            display: 'flex', flexDirection: 'column'
+        <div className={`${chakraPetch.className} auth-page`} style={{
+            minHeight: '100vh',
+            background: BG,
+            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+            backgroundSize: '56px 56px',
+            color: 'oklch(96% 0.01 260)',
+            display: 'flex',
+            flexDirection: 'column'
         }}>
             <style>{`
                 @media (max-width: 480px) {
@@ -42,21 +52,21 @@ export default function SuccessPage() {
                     .auth-page footer { padding-left: 20px !important; padding-right: 20px !important; }
                 }
             `}</style>
-            <nav style={{ display: 'flex', alignItems: 'center', padding: '20px 48px', maxWidth: 1280, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+            <nav style={{ display: 'flex', alignItems: 'center', padding: '20px 48px', maxWidth: 1280, margin: '0 auto', width: '100%', boxSizing: 'border-box', borderBottom: `1px solid ${BORDER_SOFT}` }}>
                 <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)' }}>
                     <DuelIcon />
-                    CodeDuel
+                    <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
             </nav>
 
             <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
                 <div className="auth-card" style={{
-                    width: '100%', maxWidth: 440, background: BLUE_BG, border: `1px solid ${BLUE_BORDER}`,
-                    borderRadius: 14, padding: 40, textAlign: 'center', position: 'relative'
+                    width: '100%', maxWidth: 460,
+                    background: `linear-gradient(180deg, ${CARD}, ${PANEL})`,
+                    border: `1px solid ${BLUE}`,
+                    padding: 40, textAlign: 'center', position: 'relative',
+                    clipPath: 'polygon(0 0,100% 0,100% 92%,94% 100%,0 100%)'
                 }}>
-                    <div style={{ position: 'absolute', top: 6, left: 6, width: 16, height: 16, borderTop: `2px solid ${BLUE}`, borderLeft: `2px solid ${BLUE}` }} />
-                    <div style={{ position: 'absolute', bottom: 6, right: 6, width: 16, height: 16, borderBottom: `2px solid ${BLUE}`, borderRight: `2px solid ${BLUE}` }} />
-
                     <p style={{ fontSize: 56, margin: '0 0 16px' }}>🏆</p>
                     <h1 style={{ fontSize: 26, fontWeight: 700, color: BLUE, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
                         Welcome to CodeDuel Pro!
@@ -65,16 +75,19 @@ export default function SuccessPage() {
                         Your Pro access is now active. You have unlimited duels, all problem categories, ELO tracking, and full dashboard access.
                     </p>
                     <div className={jetbrainsMono.className} style={{
-                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 8,
-                        padding: 16, marginBottom: 32, fontSize: 13, color: 'oklch(65% 0.02 260)'
+                        background: PANEL, border: `1px solid ${BORDER}`,
+                        padding: 16, marginBottom: 32, fontSize: 13, color: TEXT_DIM
                     }}>
                         Redirecting to problems in 5 seconds...
                     </div>
                     <Link
                         href="/problems"
+                        className={jetbrainsMono.className}
                         style={{
-                            display: 'block', padding: 13, borderRadius: 8, border: 'none', background: BLUE,
-                            color: 'oklch(16% 0.02 260)', fontSize: 15, fontWeight: 700, textDecoration: 'none'
+                            display: 'block', padding: '14px 20px', border: 'none', background: BLUE,
+                            color: 'oklch(12% 0.02 260)', fontSize: 13, fontWeight: 700, letterSpacing: '.12em',
+                            textTransform: 'uppercase', textDecoration: 'none',
+                            clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
                         }}
                     >
                         Start Dueling
@@ -83,10 +96,10 @@ export default function SuccessPage() {
             </main>
 
             <footer style={{
-                borderTop: '1px solid oklch(28% 0.02 260)', padding: '24px 48px', maxWidth: 1280, margin: '0 auto',
+                borderTop: `1px solid ${BORDER_SOFT}`, padding: '24px 48px', maxWidth: 1280, margin: '0 auto',
                 width: '100%', boxSizing: 'border-box', textAlign: 'center'
             }}>
-                <div style={{ fontSize: 13, color: 'oklch(50% 0.02 260)' }}>
+                <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>
                     © {new Date().getFullYear()} CodeDuel. All rights reserved.
                 </div>
             </footer>

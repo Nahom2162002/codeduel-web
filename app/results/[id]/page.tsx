@@ -2,21 +2,27 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
 import UserMenu from '../../components/UserMenu';
 import posthog from 'posthog-js';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
-const BLUE_BORDER = 'oklch(75% 0.15 220 / 0.5)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
 const NEUTRAL = 'oklch(85% 0.02 260)';
+const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 interface TestCaseResult {
     input: unknown;
@@ -71,12 +77,12 @@ interface Me {
 }
 
 const RESULT_CONFIG = {
-    win: { emoji: '🏆', label: 'You Won!', color: BLUE, bg: BLUE_BG, border: BLUE_BORDER },
-    loss: { emoji: '🤖', label: 'Claude Won', color: ORANGE, bg: ORANGE_BG, border: 'oklch(75% 0.15 55 / 0.5)' },
-    draw: { emoji: '🤝', label: "It's a Draw!", color: NEUTRAL, bg: NEUTRAL_BG, border: 'oklch(50% 0.02 260 / 0.5)' }
+    win: { label: 'You Won', color: BLUE, bg: BLUE_BG },
+    loss: { label: 'Claude Won', color: ORANGE, bg: ORANGE_BG },
+    draw: { label: "It's a Draw", color: NEUTRAL, bg: NEUTRAL_BG }
 };
 
-function DuelIcon({ size = 22 }: { size?: number }) {
+function DuelIcon({ size = 28 }: { size?: number }) {
     return (
         <svg width={size} height={size * (24 / 32)} viewBox="0 0 32 24" fill="none">
             <path d="M4 4L14 12L4 20" stroke={BLUE} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -114,7 +120,7 @@ export default function ResultsPage() {
                 return data;
             })
             .then(data => {
-                if (data) { 
+                if (data) {
                     setDuel(data);
                     posthog.capture('duel_completed', {
                         result: data.result,
@@ -139,22 +145,28 @@ export default function ResultsPage() {
             .catch(() => {});
     }, [id]);
 
+    const pageBg: React.CSSProperties = {
+        minHeight: '100vh', background: BG,
+        backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+        backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+    };
+
     const nav = (
-        <nav className="app-nav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', maxWidth: 1280, margin: '0 auto' }}>
+        <nav className="app-nav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 40px', maxWidth: 1440, margin: '0 auto', borderBottom: `1px solid ${BORDER_SOFT}` }}>
             <div className="app-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)' }}>
                     <DuelIcon />
-                    CodeDuel
+                    <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
-                <div className="app-nav-links" style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 15, fontWeight: 500 }}>
-                    <Link href="/problems" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Problems</Link>
-                    <Link href="/dashboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Dashboard</Link>
-                    <Link href="/practice" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Practice</Link>
-                    <Link href="/drills" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Drills</Link>
-                    <Link href="/flashcards" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Flashcards</Link>
-                    <Link href="/review" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Code Review</Link>
-                    <Link href="/rules" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Rules</Link>
-                    <Link href="/leaderboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Leaderboard</Link>
+                <div className={`${jetbrainsMono.className} app-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+                    <Link href="/problems" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
+                    <Link href="/dashboard" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
+                    <Link href="/practice" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
+                    <Link href="/drills" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
+                    <Link href="/flashcards" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
+                    <Link href="/review" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
+                    <Link href="/rules" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
+                    <Link href="/leaderboard" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
             {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
@@ -162,24 +174,20 @@ export default function ResultsPage() {
     );
 
     if (loading) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            Loading results...
+        <div className={chakraPetch.className} style={{ ...pageBg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Loading results…</span>
         </div>
     );
 
     if (error || !duel) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
-            <div style={{ color: 'oklch(65% 0.02 260)' }}>{error || 'Results not found.'}</div>
+        <div className={chakraPetch.className} style={{ ...pageBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
+            <div className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13 }}>{error || 'Results not found.'}</div>
             <Link href="/problems" style={{ color: BLUE, textDecoration: 'none' }}>← Back to Problems</Link>
         </div>
     );
 
     const config = RESULT_CONFIG[duel.result];
     const formatTime = (s: number) => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
-    // Large-N stress-test cases can carry arrays with tens of thousands of
-    // elements — dumping those raw into a <pre> block is unreadable and makes
-    // the page sluggish, so anything past a modest length gets truncated with
-    // a count instead. Truncating loses no grading information; it's display-only.
     const formatValue = (v: unknown): string => {
         if (v === undefined) return '—';
         if (Array.isArray(v) && v.length > 40) {
@@ -191,96 +199,101 @@ export default function ResultsPage() {
     };
 
     return (
-        <div className={`${spaceGrotesk.className} app-page`} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
+        <div className={`${chakraPetch.className} app-page`} style={pageBg}>
             <style>{`
+                @keyframes cdBootIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+                .cd-tab { transition: background .15s, color .15s; }
+                .cd-rematch:hover { background: oklch(82% 0.15 220) !important; }
+                .cd-back:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
                 @media (max-width: 768px) {
                     .app-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
                     .app-page .app-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
-                    .app-page .app-nav-links { gap: 16px !important; font-size: 13.5px !important; }
+                    .app-page .app-nav-links { gap: 16px !important; font-size: 11px !important; }
                     .app-page .score-grid { grid-template-columns: 1fr !important; }
                     .app-page .score-grid > div:nth-child(2) { padding: 4px 0 !important; }
                 }
             `}</style>
             {nav}
 
-            <div style={{ maxWidth: 900, margin: '0 auto', padding: '20px 24px 100px' }}>
+            <div style={{ maxWidth: 900, margin: '0 auto', padding: '20px 24px 100px', animation: 'cdBootIn .35s ease' }}>
 
-                <div style={{ background: config.bg, border: `1px solid ${config.border}`, borderRadius: 12, padding: 32, textAlign: 'center', marginBottom: 32, position: 'relative' }}>
-                    <div style={{ position: 'absolute', top: 6, left: 6, width: 16, height: 16, borderTop: `2px solid ${config.color}`, borderLeft: `2px solid ${config.color}` }} />
-                    <div style={{ position: 'absolute', bottom: 6, right: 6, width: 16, height: 16, borderBottom: `2px solid ${config.color}`, borderRight: `2px solid ${config.color}` }} />
-                    <p style={{ fontSize: 56, margin: '0 0 8px' }}>{config.emoji}</p>
-                    <h1 style={{ fontSize: 28, fontWeight: 700, color: config.color, margin: '0 0 8px' }}>
+                <div style={{
+                    background: `linear-gradient(180deg,${CARD},${PANEL})`, border: `1px solid ${config.color}`,
+                    clipPath: 'polygon(0 0,100% 0,100% 94%,96% 100%,0 100%)', padding: '32px 28px', textAlign: 'center', marginBottom: 32
+                }}>
+                    <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel result</div>
+                    <h1 className={pressStart2P.className} style={{ fontSize: 22, color: config.color, margin: '0 0 12px' }}>
                         {config.label}
                     </h1>
-                    <p style={{ color: 'oklch(65% 0.02 260)', fontSize: 15, margin: '0 0 16px' }}>
+                    <p style={{ color: TEXT_DIM, fontSize: 14, margin: '0 0 16px' }}>
                         {duel.problemId?.title} — <span style={{ textTransform: 'capitalize' }}>{duel.problemId?.difficulty}</span>
                     </p>
                     <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
                         <span style={{ fontSize: 13, color: duel.eloChange >= 0 ? BLUE : ORANGE, fontWeight: 700 }}>
                             {duel.eloChange >= 0 ? '+' : ''}{duel.eloChange} ELO
                         </span>
-                        <span style={{ color: 'oklch(55% 0.02 260)', fontSize: 13 }}>
+                        <span style={{ color: TEXT_DIMMER, fontSize: 13 }}>
                             → {duel.newElo} ELO
                         </span>
                     </div>
                 </div>
 
                 <div className="score-grid" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, marginBottom: 32, alignItems: 'center' }}>
-                    <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 20, textAlign: 'center' }}>
-                        <p className={jetbrainsMono.className} style={{ color: 'oklch(60% 0.02 260)', fontSize: 12, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>You</p>
-                        <p className={pressStart2P.className} style={{ fontSize: 32, color: BLUE, margin: '0 0 12px' }}>{duel.userScore}</p>
+                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL, clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center' }}>
+                        <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>You</p>
+                        <p className={pressStart2P.className} style={{ fontSize: 30, color: BLUE, margin: '0 0 12px' }}>{duel.userScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                                <span style={{ color: 'oklch(60% 0.02 260)' }}>Tests passed</span>
+                            <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                                <span style={{ color: TEXT_DIM }}>Tests passed</span>
                                 <span>{duel.userTestsPassed}/{duel.totalTests}</span>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                                <span style={{ color: 'oklch(60% 0.02 260)' }}>Time</span>
+                            <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                                <span style={{ color: TEXT_DIM }}>Time</span>
                                 <span>{formatTime(duel.userTime)}</span>
                             </div>
                         </div>
                     </div>
 
-                    <div style={{ fontSize: 20, fontWeight: 700, color: 'oklch(55% 0.02 260)', textAlign: 'center' }}>VS</div>
+                    <div className={jetbrainsMono.className} style={{ fontSize: 18, fontWeight: 700, color: TEXT_DIMMER, textAlign: 'center' }}>VS</div>
 
-                    <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 20, textAlign: 'center' }}>
-                        <p className={jetbrainsMono.className} style={{ color: 'oklch(60% 0.02 260)', fontSize: 12, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Claude</p>
-                        <p className={pressStart2P.className} style={{ fontSize: 32, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
+                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL, clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center' }}>
+                        <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>Claude</p>
+                        <p className={pressStart2P.className} style={{ fontSize: 30, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                                <span style={{ color: 'oklch(60% 0.02 260)' }}>Tests passed</span>
+                            <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                                <span style={{ color: TEXT_DIM }}>Tests passed</span>
                                 <span>{duel.aiTestsPassed}/{duel.totalTests}</span>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                                <span style={{ color: 'oklch(60% 0.02 260)' }}>Time</span>
+                            <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                                <span style={{ color: TEXT_DIM }}>Time</span>
                                 <span>{formatTime(Math.round(duel.aiTime))}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 4, marginBottom: 20, background: 'oklch(21% 0.02 260)', padding: 4, borderRadius: 10 }}>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 2, marginBottom: 20, border: `1px solid ${BORDER}`, background: PANEL, padding: 4 }}>
                     {(['overview', 'tests', 'code', 'learn'] as const).map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
-                            className={spaceGrotesk.className}
+                            className="cd-tab"
                             style={{
-                                flex: 1, padding: 8, borderRadius: 8, border: 'none',
+                                flex: 1, padding: 9, border: 'none', cursor: 'pointer',
                                 background: activeTab === tab ? BLUE : 'transparent',
-                                color: activeTab === tab ? 'oklch(16% 0.02 260)' : 'oklch(65% 0.02 260)',
-                                fontSize: 13, fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize'
+                                color: activeTab === tab ? BG : TEXT_DIM,
+                                fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.08em'
                             }}
                         >
-                            {tab === 'overview' ? '📊 Overview' : tab === 'tests' ? '🧪 Tests' : tab === 'code' ? '💻 Code' : '📚 Learn'}
+                            {tab}
                         </button>
                     ))}
                 </div>
 
                 {activeTab === 'overview' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 24 }}>
-                            <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 16px' }}>Score Breakdown</h3>
+                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 16 }}>Score breakdown</div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                                 {([
                                     { label: 'Correctness', max: 50, user: duel.userCorrectnessScore, ai: duel.aiCorrectnessScore, note: `${duel.userTestsPassed}/${duel.totalTests} vs ${duel.aiTestsPassed}/${duel.totalTests} tests passed` },
@@ -289,23 +302,23 @@ export default function ResultsPage() {
                                 ] as const).map(row => (
                                     <div key={row.label}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
-                                            <span style={{ fontSize: 13, fontWeight: 600 }}>{row.label}</span>
-                                            <span className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)' }}>{row.note}</span>
+                                            <span style={{ fontSize: 13, fontWeight: 700 }}>{row.label}</span>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM }}>{row.note}</span>
                                         </div>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: BLUE, width: 62 }}>You</span>
-                                                <div style={{ flex: 1, height: 8, borderRadius: 999, background: 'oklch(28% 0.02 260)', overflow: 'hidden' }}>
-                                                    <div style={{ width: `${Math.min(100, (row.user / row.max) * 100)}%`, height: '100%', background: BLUE, borderRadius: 999 }} />
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, width: 56 }}>You</span>
+                                                <div style={{ flex: 1, height: 6, background: BORDER, overflow: 'hidden' }}>
+                                                    <div style={{ width: `${Math.min(100, (row.user / row.max) * 100)}%`, height: '100%', background: BLUE }} />
                                                 </div>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(75% 0.02 260)', width: 48, textAlign: 'right' }}>{row.user}/{row.max}</span>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'oklch(75% 0.02 260)', width: 44, textAlign: 'right' }}>{row.user}/{row.max}</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: ORANGE, width: 62 }}>Claude</span>
-                                                <div style={{ flex: 1, height: 8, borderRadius: 999, background: 'oklch(28% 0.02 260)', overflow: 'hidden' }}>
-                                                    <div style={{ width: `${Math.min(100, (row.ai / row.max) * 100)}%`, height: '100%', background: ORANGE, borderRadius: 999 }} />
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, width: 56 }}>Claude</span>
+                                                <div style={{ flex: 1, height: 6, background: BORDER, overflow: 'hidden' }}>
+                                                    <div style={{ width: `${Math.min(100, (row.ai / row.max) * 100)}%`, height: '100%', background: ORANGE }} />
                                                 </div>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(75% 0.02 260)', width: 48, textAlign: 'right' }}>{row.ai}/{row.max}</span>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'oklch(75% 0.02 260)', width: 44, textAlign: 'right' }}>{row.ai}/{row.max}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -313,9 +326,9 @@ export default function ResultsPage() {
                             </div>
                         </div>
 
-                        <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 24 }}>
-                            <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Claude's Assessment</h3>
-                            <p style={{ color: 'oklch(80% 0.02 260)', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{duel.aiExplanation}</p>
+                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Claude's assessment</div>
+                            <p style={{ color: 'oklch(85% 0.02 260)', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{duel.aiExplanation}</p>
                         </div>
                     </div>
                 )}
@@ -323,41 +336,41 @@ export default function ResultsPage() {
                 {activeTab === 'tests' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {duel.testCaseResults?.map((tc, i) => (
-                            <div key={i} style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, overflow: 'hidden' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: '1px solid oklch(30% 0.02 260)' }}>
-                                    <span style={{ fontSize: 13, fontWeight: 600 }}>
+                            <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: `1px solid ${BORDER}` }}>
+                                    <span style={{ fontSize: 13, fontWeight: 700 }}>
                                         Test Case {i + 1}{tc.isHidden && (
-                                            <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 10, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Hidden</span>
+                                            <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.08em' }}>Hidden</span>
                                         )}
                                     </span>
                                     <div style={{ display: 'flex', gap: 8 }}>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 999, background: tc.userPassed ? BLUE_BG : ORANGE_BG, color: tc.userPassed ? BLUE : ORANGE }}>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.userPassed ? BLUE_BG : ORANGE_BG, color: tc.userPassed ? BLUE : ORANGE }}>
                                             You {tc.userPassed ? '✓' : '✗'}
                                         </span>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 999, background: tc.aiPassed ? BLUE_BG : ORANGE_BG, color: tc.aiPassed ? BLUE : ORANGE }}>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.aiPassed ? BLUE_BG : ORANGE_BG, color: tc.aiPassed ? BLUE : ORANGE }}>
                                             Claude {tc.aiPassed ? '✓' : '✗'}
                                         </span>
                                     </div>
                                 </div>
                                 <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                                     <div>
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 6px' }}>Input</p>
-                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12.5, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
+                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Input</p>
+                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
                                     </div>
                                     <div>
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 6px' }}>Expected Output</p>
-                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12.5, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
+                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Expected Output</p>
+                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
                                     </div>
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                                         <div>
-                                            <p className={jetbrainsMono.className} style={{ fontSize: 11, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 6px' }}>Your Output</p>
-                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12.5, color: tc.userError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                            <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Your Output</p>
+                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.userError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                 {tc.userError || formatValue(tc.userOutput)}
                                             </pre>
                                         </div>
                                         <div>
-                                            <p className={jetbrainsMono.className} style={{ fontSize: 11, color: ORANGE, textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 6px' }}>Claude's Output</p>
-                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12.5, color: tc.aiError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                            <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Claude's Output</p>
+                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.aiError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                 {tc.aiError || formatValue(tc.aiOutput)}
                                             </pre>
                                         </div>
@@ -366,7 +379,7 @@ export default function ResultsPage() {
                             </div>
                         ))}
                         {(!duel.testCaseResults || duel.testCaseResults.length === 0) && (
-                            <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 24, textAlign: 'center', color: 'oklch(60% 0.02 260)', fontSize: 14 }}>
+                            <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24, textAlign: 'center', color: TEXT_DIM, fontSize: 13 }}>
                                 No test case details available for this duel.
                             </div>
                         )}
@@ -375,20 +388,20 @@ export default function ResultsPage() {
 
                 {activeTab === 'code' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, overflow: 'hidden' }}>
-                            <div style={{ padding: '12px 16px', borderBottom: '1px solid oklch(30% 0.02 260)', fontSize: 13, fontWeight: 600 }}>
-                                👤 Your Solution
+                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
+                            <div className={jetbrainsMono.className} style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: BLUE }}>
+                                Your Solution
                             </div>
-                            <pre className={jetbrainsMono.className} style={{ padding: 16, margin: 0, fontSize: 13, color: 'oklch(80% 0.02 260)', overflowX: 'auto', lineHeight: 1.6 }}>
+                            <pre className={jetbrainsMono.className} style={{ padding: 16, margin: 0, fontSize: 12.5, color: 'oklch(80% 0.02 260)', overflowX: 'auto', lineHeight: 1.6 }}>
                                 {duel.userCode}
                             </pre>
                         </div>
 
-                        <div style={{ background: 'oklch(21% 0.02 260)', border: `1px solid ${ORANGE_BG}`, borderRadius: 12, overflow: 'hidden' }}>
-                            <div style={{ padding: '12px 16px', borderBottom: '1px solid oklch(30% 0.02 260)', fontSize: 13, fontWeight: 600, color: ORANGE }}>
-                                🤖 Claude's Solution
+                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
+                            <div className={jetbrainsMono.className} style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: ORANGE }}>
+                                Claude's Solution
                             </div>
-                            <pre className={jetbrainsMono.className} style={{ padding: 16, margin: 0, fontSize: 13, color: 'oklch(80% 0.02 260)', overflowX: 'auto', lineHeight: 1.6 }}>
+                            <pre className={jetbrainsMono.className} style={{ padding: 16, margin: 0, fontSize: 12.5, color: 'oklch(80% 0.02 260)', overflowX: 'auto', lineHeight: 1.6 }}>
                                 {duel.aiCode}
                             </pre>
                         </div>
@@ -396,31 +409,33 @@ export default function ResultsPage() {
                 )}
 
                 {activeTab === 'learn' && (
-                    <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 24 }}>
-                        <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Claude's Approach</h3>
-                        <p style={{ color: 'oklch(80% 0.02 260)', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{duel.aiApproach}</p>
+                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Claude's approach</div>
+                        <p style={{ color: 'oklch(85% 0.02 260)', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{duel.aiApproach}</p>
                     </div>
                 )}
 
-                <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 12, marginTop: 24, fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>
                     <Link
                         href="/problems"
+                        className="cd-back"
                         style={{
-                            flex: 1, padding: 12, borderRadius: 8, border: '1px solid oklch(32% 0.02 260)',
-                            background: 'transparent', color: 'oklch(80% 0.02 260)', fontSize: 14, fontWeight: 600,
-                            textAlign: 'center', textDecoration: 'none'
+                            flex: 1, padding: '13px', border: `1px solid ${BORDER}`,
+                            background: 'transparent', color: TEXT_DIM, textAlign: 'center', textDecoration: 'none'
                         }}
                     >
                         ← Back to Problems
                     </Link>
                     <Link
                         href={`/duel/${duel.problemId?._id}`}
+                        className="cd-rematch"
                         style={{
-                            flex: 1, padding: 12, borderRadius: 8, border: 'none', background: BLUE,
-                            color: 'oklch(16% 0.02 260)', fontSize: 14, fontWeight: 700, textAlign: 'center', textDecoration: 'none'
+                            flex: 1, padding: '13px', border: 'none', background: BLUE,
+                            color: BG, textAlign: 'center', textDecoration: 'none',
+                            clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
                         }}
                     >
-                        🔄 Rematch
+                        Rematch
                     </Link>
                 </div>
             </div>

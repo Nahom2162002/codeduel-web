@@ -3,23 +3,28 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Space_Grotesk, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
 import posthog from 'posthog-js';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
-const BLUE_BORDER = 'oklch(75% 0.15 220 / 0.5)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
 const NEUTRAL = 'oklch(85% 0.02 260)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 interface Problem {
     _id: string;
@@ -222,7 +227,7 @@ function diffColors(d: string) {
     return { bg: NEUTRAL_BG, color: NEUTRAL };
 }
 
-function DuelIcon({ size = 22 }: { size?: number }) {
+function DuelIcon({ size = 24 }: { size?: number }) {
     return (
         <svg width={size} height={size * (24 / 32)} viewBox="0 0 32 24" fill="none">
             <path d="M4 4L14 12L4 20" stroke={BLUE} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -237,14 +242,14 @@ function defineMonacoTheme(monaco: any) {
         inherit: true,
         rules: [],
         colors: {
-            'editor.background': '#14161b',
+            'editor.background': '#0d0f13',
             'editor.foreground': '#e4e6ea',
-            'editorLineNumber.foreground': '#585c68',
+            'editorLineNumber.foreground': '#4a4e58',
             'editorLineNumber.activeForeground': '#9aa0ac',
-            'editor.lineHighlightBackground': '#1c1f2740',
+            'editor.lineHighlightBackground': '#16181f40',
             'editorCursor.foreground': '#7cd0f5',
             'editor.selectionBackground': '#7cd0f533',
-            'editorGutter.background': '#14161b'
+            'editorGutter.background': '#0d0f13'
         }
     });
 }
@@ -528,13 +533,13 @@ export default function DuelPage() {
     };
 
     if (loading) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            Loading problem...
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Loading problem…</span>
         </div>
     );
 
     if (error && !problem) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: ORANGE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: ORANGE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {error}
         </div>
     );
@@ -545,8 +550,8 @@ export default function DuelPage() {
     const claudeDisplayCode = claudeCipher.slice(0, claudeChars);
 
     return (
-        <div className={`${spaceGrotesk.className} duel-page`} style={{
-            background: 'oklch(16% 0.02 260)',
+        <div className={`${chakraPetch.className} duel-page`} style={{
+            background: BG,
             color: 'oklch(96% 0.01 260)',
             height: '100vh',
             display: 'flex',
@@ -554,6 +559,9 @@ export default function DuelPage() {
             boxSizing: 'border-box'
         }}>
             <style>{`
+                .duel-submit:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
+                .duel-hint-btn:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+                .duel-menu-row:hover { background: ${CARD} !important; }
                 @media (max-width: 1024px) {
                     .duel-page .duel-nav { flex-wrap: wrap !important; height: auto !important; padding: 10px 16px !important; row-gap: 8px !important; }
                     .duel-page .duel-nav-left { gap: 10px !important; flex-wrap: wrap !important; row-gap: 6px !important; }
@@ -561,8 +569,8 @@ export default function DuelPage() {
                     .duel-page .duel-divider { display: none !important; }
                     .duel-page .duel-category { display: none !important; }
                     .duel-page .duel-columns { flex-direction: column !important; overflow-y: auto !important; }
-                    .duel-page .duel-problem-panel { width: 100% !important; border-right: none !important; border-bottom: 1px solid oklch(28% 0.02 260) !important; }
-                    .duel-page .duel-editor-panel { width: 100% !important; flex: none !important; border-right: none !important; border-bottom: 1px solid oklch(28% 0.02 260) !important; }
+                    .duel-page .duel-problem-panel { width: 100% !important; border-right: none !important; border-bottom: 1px solid ${BORDER} !important; }
+                    .duel-page .duel-editor-panel { width: 100% !important; flex: none !important; border-right: none !important; border-bottom: 1px solid ${BORDER} !important; }
                     .duel-page .duel-claude-panel { width: 100% !important; flex: none !important; }
                     .duel-page .duel-editor-mount { flex: none !important; height: 420px !important; min-height: 420px !important; }
                     .duel-page .duel-claude-mount { flex: none !important; height: 360px !important; min-height: 360px !important; }
@@ -573,15 +581,15 @@ export default function DuelPage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '14px 32px',
-                borderBottom: '1px solid oklch(28% 0.02 260)',
+                borderBottom: `1px solid ${BORDER}`,
                 flexShrink: 0
             }}>
                 <div className="duel-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                    <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: 'oklch(96% 0.01 260)', fontWeight: 700, fontSize: 17 }}>
+                    <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 9, textDecoration: 'none', color: 'oklch(96% 0.01 260)', fontWeight: 700, fontSize: 17 }}>
                         <DuelIcon />
-                        CodeDuel
+                        <span className={chakraPetch.className}>CodeDuel</span>
                     </Link>
-                    <div className="duel-divider" style={{ width: 1, height: 22, background: 'oklch(30% 0.02 260)' }} />
+                    <div className="duel-divider" style={{ width: 1, height: 22, background: BORDER }} />
 
                     <div style={{ position: 'relative' }}>
                         <div
@@ -589,7 +597,7 @@ export default function DuelPage() {
                             style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, userSelect: 'none' }}
                         >
                             {problem.title}
-                            <span style={{ fontSize: 11, color: 'oklch(55% 0.02 260)', transform: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s' }}>▾</span>
+                            <span style={{ fontSize: 11, color: TEXT_DIMMER, transform: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s' }}>▾</span>
                         </div>
 
                         {menuOpen && (
@@ -597,8 +605,8 @@ export default function DuelPage() {
                                 <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
                                 <div style={{
                                     position: 'absolute', top: 32, left: 0, width: 280,
-                                    background: 'oklch(21% 0.02 260)', border: '1px solid oklch(32% 0.02 260)',
-                                    borderRadius: 10, padding: 8, zIndex: 100,
+                                    background: PANEL, border: `1px solid ${BORDER}`,
+                                    padding: 8, zIndex: 100,
                                     boxShadow: '0 12px 32px oklch(0% 0 0 / 0.5)', maxHeight: 340, overflowY: 'auto'
                                 }}>
                                     {problemList.map(p => {
@@ -608,14 +616,15 @@ export default function DuelPage() {
                                             <div
                                                 key={p._id}
                                                 onClick={() => { setMenuOpen(false); router.push(`/duel/${p._id}`); }}
+                                                className="duel-menu-row"
                                                 style={{
                                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-                                                    padding: '10px 12px', borderRadius: 6, cursor: 'pointer',
+                                                    padding: '10px 12px', cursor: 'pointer',
                                                     color: 'oklch(88% 0.02 260)', background: active ? BLUE_BG : 'transparent', fontSize: 14
                                                 }}
                                             >
                                                 <span>{p.title}</span>
-                                                <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', borderRadius: 4, background: c.bg, color: c.color }}>
+                                                <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', background: c.bg, color: c.color }}>
                                                     {p.difficulty.toUpperCase()}
                                                 </span>
                                             </div>
@@ -623,7 +632,7 @@ export default function DuelPage() {
                                     })}
                                     <Link
                                         href="/problems"
-                                        style={{ display: 'block', textAlign: 'center', marginTop: 6, padding: 10, borderTop: '1px solid oklch(30% 0.02 260)', textDecoration: 'none', color: BLUE, fontSize: 13, fontWeight: 600 }}
+                                        style={{ display: 'block', textAlign: 'center', marginTop: 6, padding: 10, borderTop: `1px solid ${BORDER}`, textDecoration: 'none', color: BLUE, fontSize: 13, fontWeight: 600 }}
                                     >
                                         View all problems →
                                     </Link>
@@ -632,31 +641,33 @@ export default function DuelPage() {
                         )}
                     </div>
 
-                    <span className={pressStart2P.className} style={{ fontSize: 8, padding: '5px 9px', borderRadius: 4, background: diffBadge.bg, color: diffBadge.color }}>
+                    <span className={pressStart2P.className} style={{ fontSize: 8, padding: '5px 9px', background: diffBadge.bg, color: diffBadge.color }}>
                         {problem.difficulty.toUpperCase()}
                     </span>
-                    <span className={`${jetbrainsMono.className} duel-category`} style={{ fontSize: 12, color: 'oklch(55% 0.02 260)' }}>
+                    <span className={`${jetbrainsMono.className} duel-category`} style={{ fontSize: 12, color: TEXT_DIMMER }}>
                         {CATEGORY_LABELS[problem.category] || problem.category}
                     </span>
                 </div>
 
                 <div className="duel-nav-right" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                     <div className={pressStart2P.className} style={{
-                        fontSize: 15, color: timerActive ? BLUE : 'oklch(65% 0.02 260)',
-                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)',
-                        padding: '8px 14px', borderRadius: 6
+                        fontSize: 15, color: timerActive ? BLUE : TEXT_DIM,
+                        background: PANEL, border: `1px solid ${BORDER}`,
+                        padding: '8px 14px'
                     }}>
                         {formatTime(timer)}
                     </div>
                     <button
                         onClick={handleSubmit}
                         disabled={submitting}
-                        className={spaceGrotesk.className}
+                        className={`${jetbrainsMono.className} duel-submit`}
                         style={{
                             background: submitting ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
-                            color: 'oklch(16% 0.02 260)', border: 'none',
-                            padding: '10px 20px', borderRadius: 6, fontWeight: 700, fontSize: 14,
-                            cursor: submitting ? 'not-allowed' : 'pointer'
+                            color: BG, border: 'none',
+                            padding: '10px 20px', fontWeight: 700, fontSize: 13,
+                            letterSpacing: '.04em', textTransform: 'uppercase',
+                            cursor: submitting ? 'not-allowed' : 'pointer',
+                            clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                         }}
                     >
                         {submitting ? 'Dueling Claude...' : 'Submit ▸'}
@@ -665,7 +676,7 @@ export default function DuelPage() {
             </nav>
 
             <div className="duel-columns" style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-                <div className="duel-problem-panel" style={{ width: '28%', overflowY: 'auto', padding: '28px 28px', borderRight: '1px solid oklch(28% 0.02 260)', boxSizing: 'border-box' }}>
+                <div className="duel-problem-panel" style={{ width: '28%', overflowY: 'auto', padding: '28px 28px', borderRight: `1px solid ${BORDER}`, boxSizing: 'border-box' }}>
                     <h1 style={{ fontSize: 22, margin: '0 0 16px', fontWeight: 700 }}>{problem.title}</h1>
                     <p style={{ fontSize: 15, lineHeight: 1.7, color: 'oklch(82% 0.02 260)', margin: '0 0 24px', whiteSpace: 'pre-wrap' }}>
                         {problem.description}
@@ -673,12 +684,12 @@ export default function DuelPage() {
 
                     {problem.examples.map((ex, i) => (
                         <div key={i} style={{ marginBottom: i === problem.examples.length - 1 ? 28 : 20 }}>
-                            <div className={jetbrainsMono.className} style={{ fontSize: 12, color: 'oklch(60% 0.02 260)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '.06em' }}>
                                 Example {i + 1}
                             </div>
                             <pre className={jetbrainsMono.className} style={{
-                                margin: 0, background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)',
-                                borderRadius: 8, padding: 16, fontSize: 13, lineHeight: 1.6, color: 'oklch(88% 0.02 260)', whiteSpace: 'pre-wrap'
+                                margin: 0, background: PANEL, border: `1px solid ${BORDER}`,
+                                padding: 16, fontSize: 13, lineHeight: 1.6, color: 'oklch(88% 0.02 260)', whiteSpace: 'pre-wrap'
                             }}>
                                 {`Input: ${ex.input}\nOutput: ${ex.output}`}{ex.explanation ? `\nExplanation: ${ex.explanation}` : ''}
                             </pre>
@@ -686,7 +697,7 @@ export default function DuelPage() {
                     ))}
 
                     <div style={{ marginBottom: 28 }}>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 12, color: 'oklch(60% 0.02 260)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginBottom: 10, textTransform: 'uppercase', letterSpacing: '.06em' }}>
                             Constraints
                         </div>
                         <ul className={jetbrainsMono.className} style={{ fontSize: 13, lineHeight: 1.9, color: 'oklch(75% 0.02 260)', margin: 0, paddingLeft: 20 }}>
@@ -698,19 +709,19 @@ export default function DuelPage() {
                         <div style={{ marginBottom: 20 }}>
                             <button
                                 onClick={() => setShowHint(!showHint)}
-                                className={spaceGrotesk.className}
+                                className={`${jetbrainsMono.className} duel-hint-btn`}
                                 style={{
-                                    padding: '6px 12px', borderRadius: 6, border: '1px solid oklch(32% 0.02 260)',
-                                    background: 'transparent', color: 'oklch(80% 0.02 260)', fontSize: 12,
-                                    cursor: 'pointer', marginBottom: 8
+                                    padding: '7px 12px', border: `1px solid ${BORDER}`,
+                                    background: 'transparent', color: TEXT_DIM, fontSize: 11.5,
+                                    letterSpacing: '.02em', cursor: 'pointer', marginBottom: 8
                                 }}
                             >
-                                {showHint ? 'Hide hint' : '💡 Show hint'}
+                                {showHint ? 'Hide hint' : 'Show hint'}
                             </button>
                             {showHint && (
                                 <div style={{
-                                    background: ORANGE_BG, border: `1px solid oklch(75% 0.15 55 / 0.35)`,
-                                    borderRadius: 8, padding: 12, fontSize: 13, color: ORANGE
+                                    background: ORANGE_BG, border: `1px solid ${ORANGE}`,
+                                    padding: 12, fontSize: 13, color: ORANGE
                                 }}>
                                     {problem.hints[0]}
                                 </div>
@@ -720,10 +731,9 @@ export default function DuelPage() {
 
                     {submitting && (
                         <div style={{
-                            background: 'oklch(24% 0.03 55 / 0.3)', border: '1px solid oklch(75% 0.15 55 / 0.35)',
-                            borderRadius: 10, padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12
+                            background: ORANGE_BG, border: `1px solid ${ORANGE}`,
+                            padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12
                         }}>
-                            <span style={{ fontSize: 18 }}>🤖</span>
                             <div style={{ fontSize: 13.5, color: 'oklch(85% 0.02 260)' }}>
                                 Claude is coding<span className={jetbrainsMono.className}>{'.'.repeat(claudeDots)}</span>
                             </div>
@@ -731,15 +741,15 @@ export default function DuelPage() {
                     )}
                 </div>
 
-                <div className="duel-editor-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, borderRight: '1px solid oklch(28% 0.02 260)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid oklch(28% 0.02 260)', flexShrink: 0, minWidth: 0 }}>
+                <div className="duel-editor-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, borderRight: `1px solid ${BORDER}` }}>
+                    <div style={{ display: 'flex', alignItems: 'center', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0, minWidth: 0 }}>
                         <select
                             value={language}
                             onChange={e => handleLanguageChange(e.target.value)}
                             className={jetbrainsMono.className}
                             style={{
-                                background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6,
-                                padding: '8px 12px', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                                background: PANEL, border: `1px solid ${BORDER}`,
+                                padding: '8px 12px', color: BLUE, fontSize: 12.5, fontWeight: 700, cursor: 'pointer'
                             }}
                         >
                             {LANGUAGES.map(lang => <option key={lang.value} value={lang.value}>{lang.label}</option>)}
@@ -773,18 +783,18 @@ export default function DuelPage() {
                     </div>
 
                     {pasteBlocked && (
-                        <div className={spaceGrotesk.className} style={{
-                            padding: '12px 16px', background: ORANGE_BG, borderTop: '1px solid oklch(75% 0.15 55 / 0.35)',
-                            color: ORANGE, fontSize: 13, flexShrink: 0
+                        <div className={jetbrainsMono.className} style={{
+                            padding: '12px 16px', background: ORANGE_BG, borderTop: `1px solid ${ORANGE}`,
+                            color: ORANGE, fontSize: 12.5, flexShrink: 0
                         }}>
                             Copy/paste is disabled during duels — speed is part of the score.
                         </div>
                     )}
 
                     {error && (
-                        <div className={spaceGrotesk.className} style={{
-                            padding: '12px 16px', background: ORANGE_BG, borderTop: '1px solid oklch(75% 0.15 55 / 0.35)',
-                            color: ORANGE, fontSize: 13, flexShrink: 0
+                        <div className={jetbrainsMono.className} style={{
+                            padding: '12px 16px', background: ORANGE_BG, borderTop: `1px solid ${ORANGE}`,
+                            color: ORANGE, fontSize: 12.5, flexShrink: 0
                         }}>
                             {error}
                         </div>
@@ -801,14 +811,14 @@ export default function DuelPage() {
                 </div>
 
                 <div className="duel-claude-panel" style={{ width: '28%', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: '1px solid oklch(28% 0.02 260)', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ fontSize: 15 }}>🤖</span>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 13, color: 'oklch(80% 0.02 260)', fontWeight: 600 }}>Claude</span>
+                            <DuelIcon size={15} />
+                            <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'oklch(80% 0.02 260)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Claude</span>
                         </div>
                         <span className={jetbrainsMono.className} style={{
-                            fontSize: 11.5,
-                            color: claudeDone ? BLUE : claudeSolving ? ORANGE : 'oklch(50% 0.02 260)'
+                            fontSize: 11,
+                            color: claudeDone ? BLUE : claudeSolving ? ORANGE : TEXT_DIMMER
                         }}>
                             {claudeDone ? `Finished · ${formatTime(claudeElapsed)}` : claudeSolving ? `Coding · ${formatTime(claudeElapsed)}` : 'Waiting for you to start'}
                         </span>
