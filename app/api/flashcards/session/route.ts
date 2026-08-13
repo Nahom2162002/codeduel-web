@@ -77,6 +77,7 @@ export async function GET(req: NextRequest) {
                 description: p.description,
                 difficulty: p.difficulty,
                 examples: p.examples,
+                constraints: p.constraints || [],
                 options
             };
         });

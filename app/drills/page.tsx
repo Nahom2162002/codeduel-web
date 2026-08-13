@@ -1,52 +1,42 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import dynamic from 'next/dynamic';
+import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
+
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
 
-const CATEGORY_LABELS: Record<string, string> = {
-    arrays: 'Arrays', strings: 'Strings', trees: 'Trees', graphs: 'Graphs',
-    'dynamic-programming': 'Dynamic Programming', 'system-design': 'System Design',
-    'binary-search': 'Binary Search', stacks: 'Stacks & Queues', greedy: 'Greedy',
-    'bit-manipulation': 'Bit Manipulation', 'hash-table': 'Hash Table', 'two-pointers': 'Two Pointers',
-    heap: 'Heap (Priority Queue)', 'sliding-window': 'Sliding Window', matrix: 'Matrix', sorting: 'Sorting',
-    'union-find': 'Union-Find', 'topological-sort': 'Topological Sort', simulation: 'Simulation',
-    counting: 'Counting', 'shortest-path': 'Shortest Path', 'number-theory': 'Number Theory',
-    bitmask: 'Bitmask', recursion: 'Recursion', geometry: 'Geometry',
-    'divide-and-conquer': 'Divide and Conquer', 'game-theory': 'Game Theory', 'linked-list': 'Linked List',
-    trie: 'Trie', iterator: 'Iterator', interactive: 'Interactive', concurrency: 'Concurrency',
-    queue: 'Queue', deque: 'Deque', backtracking: 'Backtracking', intervals: 'Intervals'
-};
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+
+const COMPLEXITY_OPTIONS = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2^n)'];
+const DRILL_LANGUAGES = ['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust', 'csharp'];
+const DRILL_LANG_LABEL: Record<string, string> = { python: 'Python', javascript: 'JavaScript', typescript: 'TypeScript', java: 'Java', cpp: 'C++', c: 'C', go: 'Go', rust: 'Rust', csharp: 'C#' };
 
 interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
-
-interface DrillProblem { _id: string; title: string; difficulty: 'easy' | 'medium' | 'hard'; category: string; completed: boolean; }
-
-interface TodayResponse {
-    requiresPro?: boolean;
-    error?: string;
-    problems?: DrillProblem[];
-    allCompleted?: boolean;
-    streak?: { current: number; best: number };
+interface Slot {
+    type: string; title: string; desc: string; timeLimitSeconds: number; subsystem: string; itemCount: number;
+    status: 'locked' | 'ready' | 'done'; started: boolean;
+    content: any; result: { correctCount: number; totalCount: number; elapsedSeconds: number; passed: boolean } | null;
 }
-
-function diffColors(d: string) {
-    if (d === 'easy') return { bg: BLUE_BG, color: BLUE };
-    if (d === 'hard') return { bg: ORANGE_BG, color: ORANGE };
-    return { bg: NEUTRAL_BG, color: NEUTRAL };
-}
+interface Stats { racksCompleted: number; accuracy: number | null; medianReactionSeconds: number | null; }
+interface SubmitResponse { result: Slot['result']; analyzer: any; rackComplete: boolean; nextSlot: { type: string; title: string } | null; }
 
 function DuelIcon({ size = 22 }: { size?: number }) {
     return (
@@ -57,139 +47,516 @@ function DuelIcon({ size = 22 }: { size?: number }) {
     );
 }
 
+function formatClock(totalSeconds: number) {
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = Math.floor(totalSeconds % 60);
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function defineMonacoTheme(monaco: any) {
+    monaco.editor.defineTheme('codeduel-dark', {
+        base: 'vs-dark', inherit: true, rules: [],
+        colors: {
+            'editor.background': '#0e1516', 'editor.foreground': '#dfe7e5',
+            'editorLineNumber.foreground': '#465451', 'editorLineNumber.activeForeground': '#9fb0ac',
+            'editor.lineHighlightBackground': '#0f171840', 'editorCursor.foreground': '#4ee0c8',
+            'editor.selectionBackground': '#4ee0c833', 'editorGutter.background': '#0e1516'
+        }
+    });
+}
+
+function CodeBlock({ code }: { code: string }) {
+    return (
+        <pre className={jetbrainsMono.className} style={{
+            margin: 0, fontSize: 12.5, lineHeight: 1.7, color: 'oklch(88% 0.01 260)', whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 14
+        }}>{code}</pre>
+    );
+}
+
 export default function DrillsPage() {
     const router = useRouter();
     const [me, setMe] = useState<Me | null>(null);
-    const [data, setData] = useState<TodayResponse | null>(null);
+    const [requiresPro, setRequiresPro] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [rack, setRack] = useState<{ slots: Slot[]; resetAt: string } | null>(null);
+    const [stats, setStats] = useState<Stats | null>(null);
+    const [error, setError] = useState('');
+    const [now, setNow] = useState(Date.now());
 
-    useEffect(() => {
+    const [active, setActive] = useState<{ type: string; content: any; startedAt: string; meta: Slot } | null>(null);
+    const [starting, setStarting] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitResult, setSubmitResult] = useState<SubmitResponse | null>(null);
+    const [reviewCache, setReviewCache] = useState<Record<string, SubmitResponse>>({});
+    const [reviewing, setReviewing] = useState<string | null>(null);
+
+    const [mcAnswers, setMcAnswers] = useState<any[]>([]);
+    const [bigOLang, setBigOLang] = useState('python');
+    const [bigOCode, setBigOCode] = useState('');
+
+    const load = useCallback(async () => {
         const token = localStorage.getItem('token');
         if (!token) { router.push('/login'); return; }
+        try {
+            const [rackRes, meRes, statsRes] = await Promise.all([
+                fetch('/api/drills/rack', { headers: { authorization: `Bearer ${token}` } }).then(r => r.json()),
+                fetch('/api/user/me', { headers: { authorization: `Bearer ${token}` } }).then(r => r.json()),
+                fetch('/api/drills/stats', { headers: { authorization: `Bearer ${token}` } }).then(r => r.json())
+            ]);
+            if (rackRes.requiresPro) { setRequiresPro(true); setLoading(false); return; }
+            if (rackRes.error) { setError(rackRes.error); setLoading(false); return; }
+            setRack(rackRes);
+            if (meRes.username) setMe(meRes);
+            if (!statsRes.error) setStats(statsRes);
+            setLoading(false);
+        } catch {
+            setError("Failed to load today's rack");
+            setLoading(false);
+        }
+    }, [router]);
 
-        Promise.all([
-            fetch('/api/drills/today', { headers: { authorization: `Bearer ${token}` } }).then(res => res.json()),
-            fetch('/api/user/me', { headers: { authorization: `Bearer ${token}` } }).then(res => res.json())
-        ]).then(([todayData, userData]) => {
-            setData(todayData);
-            if (userData.username) setMe(userData);
-            setLoading(false);
-        }).catch(() => {
-            setData({ error: 'Failed to load today\'s drills' });
-            setLoading(false);
-        });
-    }, []);
+    useEffect(() => { load(); }, [load]);
+    useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+
+    const startDrill = async (type: string, slot: Slot) => {
+        setStarting(true);
+        setError('');
+        const token = localStorage.getItem('token');
+        try {
+            const res = await fetch('/api/drills/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ type })
+            });
+            const data = await res.json();
+            if (data.error) { setError(data.error); setStarting(false); return; }
+            setActive({ type, content: data.content, startedAt: data.startedAt, meta: slot });
+            setSubmitResult(null);
+            if (type === 'complexity-call' || type === 'off-by-one' || type === 'pattern-match' || type === 'recursion-trace') {
+                setMcAnswers(Array(data.content.items.length).fill(null));
+            } else {
+                setBigOLang('python');
+                setBigOCode('');
+            }
+        } catch {
+            setError('Failed to start drill');
+        } finally {
+            setStarting(false);
+        }
+    };
+
+    const submitDrill = async () => {
+        if (!active) return;
+        setSubmitting(true);
+        setError('');
+        const token = localStorage.getItem('token');
+        const body: any = { type: active.type };
+        if (active.type === 'big-o-budget') {
+            if (!bigOCode.trim()) { setError('Write a solution first'); setSubmitting(false); return; }
+            body.language = bigOLang;
+            body.code = bigOCode;
+        } else {
+            body.answers = mcAnswers;
+        }
+        try {
+            const res = await fetch('/api/drills/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify(body)
+            });
+            const data: SubmitResponse & { error?: string } = await res.json();
+            if (data.error) { setError(data.error); setSubmitting(false); return; }
+            setSubmitResult(data);
+            setReviewCache(c => ({ ...c, [active.type]: data }));
+            await load();
+        } catch {
+            setError('Failed to submit drill');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const backToRack = () => { setActive(null); setSubmitResult(null); setReviewing(null); };
+
+    const cdStyles = `
+        @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+        @keyframes cdBootIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+        .cd-nav-link { transition: color .15s; }
+        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-btn-primary { transition: background .15s; }
+        .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
+        .cd-btn-ghost { transition: border-color .15s, color .15s; }
+        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-drill-card:hover { border-color: ${BLUE} !important; }
+        .cd-opt:hover:not(:disabled) { border-color: ${BLUE} !important; }
+        @media (max-width: 768px) {
+            .cd-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
+            .cd-page .cd-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
+            .cd-page .cd-nav-links { gap: 16px !important; font-size: 11px !important; }
+            .cd-page section, .cd-page main { padding-left: 20px !important; padding-right: 20px !important; }
+            .cd-page .cd-readouts { grid-template-columns: 1fr !important; }
+        }
+    `;
 
     const nav = (
-        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', maxWidth: 1280, margin: '0 auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-                <Link href="/problems" style={{
-                    display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
-                }}>
-                    <DuelIcon />
-                    CodeDuel
+        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 40px', maxWidth: 1440, margin: '0 auto', borderBottom: `1px solid ${BORDER_SOFT}` }}>
+            <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
+                <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)' }}>
+                    <DuelIcon /><span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 15, fontWeight: 500 }}>
-                    <Link href="/problems" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Problems</Link>
-                    <Link href="/dashboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Dashboard</Link>
-                    <Link href="/practice" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Practice</Link>
-                    <Link href="/drills" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Drills</Link>
-                    <Link href="/flashcards" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Flashcards</Link>
-                    <Link href="/review" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Code Review</Link>
-                    <Link href="/rules" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Rules</Link>
-                    <Link href="/leaderboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Leaderboard</Link>
+                <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+                    <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
+                    <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
+                    <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
+                    <Link href="/drills" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${ORANGE}`, paddingBottom: 4 }}>Drills</Link>
+                    <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
+                    <Link href="/review" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
+                    <Link href="/rules" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
+                    <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
             {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
         </nav>
     );
 
-    if (loading) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            Loading today's drills...
-        </div>
-    );
-
-    if (data?.requiresPro) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
+    const pageWrap = (children: React.ReactNode) => (
+        <div className={`${chakraPetch.className} cd-page`} style={{
+            minHeight: '100vh', background: BG,
+            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+        }}>
+            <style>{cdStyles}</style>
             {nav}
-            <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}>
-                <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="drills" />
-            </main>
+            {children}
         </div>
     );
 
-    if (data?.error) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: ORANGE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {data.error}
-        </div>
-    );
+    if (loading) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: TEXT_DIM, fontSize: 13 }}>&gt; loading drill rack…</div>);
+    if (requiresPro) return pageWrap(<main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}><UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="drills" /></main>);
+    if (error && !rack) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: ORANGE, fontSize: 13 }}>&gt; {error}</div>);
+    if (!rack) return null;
 
-    const problems = data?.problems || [];
-    const streak = data?.streak || { current: 0, best: 0 };
-    const doneCount = problems.filter(p => p.completed).length;
+    const doneCount = rack.slots.filter(s => s.status === 'done').length;
+    const cyclePct = Math.round((doneCount / rack.slots.length) * 100);
+    const resetSecondsLeft = Math.max(0, Math.round((new Date(rack.resetAt).getTime() - now) / 1000));
 
-    return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
-            {nav}
-            <main style={{ maxWidth: 720, margin: '0 auto', padding: '60px 24px' }}>
-                <h1 style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 10 }}>Daily Drills</h1>
-                <p style={{ color: 'oklch(70% 0.02 260)', fontSize: 15.5, marginBottom: 32, lineHeight: 1.6 }}>
-                    3 short, focused problems picked from your weak spots. No ELO on the line — just a daily habit.
-                </p>
+    // --- Active drill / review view ---
+    if (active || reviewing) {
+        const slot = active?.meta || rack.slots.find(s => s.type === reviewing)!;
+        const displayResult = submitResult || (reviewing ? reviewCache[reviewing] : null);
+        const elapsedNow = active && !submitResult ? Math.max(0, Math.round((now - new Date(active.startedAt).getTime()) / 1000)) : (displayResult?.result?.elapsedSeconds ?? 0);
+        const overCap = active ? elapsedNow > slot.timeLimitSeconds : false;
 
-                <div style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    background: streak.current > 0 ? BLUE_BG : NEUTRAL_BG, border: `1px solid ${streak.current > 0 ? BLUE + '66' : 'oklch(38% 0.02 260)'}`,
-                    borderRadius: 12, padding: '20px 24px', marginBottom: 28
-                }}>
-                    <div>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 28, fontWeight: 700, color: streak.current > 0 ? BLUE : NEUTRAL }}>
-                            🔥 {streak.current}
+        return pageWrap(
+            <main style={{ maxWidth: 900, margin: '0 auto', padding: '32px 40px 100px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+                    <button onClick={backToRack} className={jetbrainsMono.className} style={{ background: 'none', border: 'none', color: TEXT_DIM, fontSize: 12, cursor: 'pointer', padding: 0 }}>← Back to rack</button>
+                    {active && !submitResult && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ width: 6, height: 6, background: overCap ? ORANGE : BLUE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
+                            <span className={jetbrainsMono.className} style={{ fontSize: 12, color: overCap ? ORANGE : BLUE }}>{formatClock(elapsedNow)} / {formatClock(slot.timeLimitSeconds)} cap</span>
                         </div>
-                        <div style={{ fontSize: 12.5, color: 'oklch(65% 0.02 260)' }}>day streak</div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 15, fontWeight: 600 }}>{doneCount}/3 today</div>
-                        <div style={{ fontSize: 12.5, color: 'oklch(65% 0.02 260)' }}>Best streak: {streak.best}</div>
-                    </div>
+                    )}
                 </div>
 
-                {data?.allCompleted && (
-                    <div style={{ background: BLUE_BG, border: `1px solid ${BLUE}66`, borderRadius: 12, padding: '18px 20px', marginBottom: 20 }}>
-                        <span style={{ color: BLUE, fontWeight: 600, fontSize: 14.5 }}>Today's drill is complete — come back tomorrow to keep the streak alive.</span>
+                <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: ORANGE, marginBottom: 8 }}>{slot.subsystem}</div>
+                <h1 style={{ fontSize: 30, fontWeight: 700, margin: '0 0 20px', textTransform: 'uppercase' }}>{slot.title}</h1>
+
+                {!displayResult && active && active.type === 'complexity-call' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                        {active.content.items.map((it: any, i: number) => (
+                            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <CodeBlock code={it.code} />
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                    {COMPLEXITY_OPTIONS.map((opt, oi) => (
+                                        <button key={opt} onClick={() => setMcAnswers(a => a.map((v, ai) => ai === i ? oi : v))} className={`${jetbrainsMono.className} cd-opt`} style={{
+                                            border: `1px solid ${mcAnswers[i] === oi ? BLUE : BORDER}`, background: mcAnswers[i] === oi ? BLUE_BG : PANEL,
+                                            color: mcAnswers[i] === oi ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 12, padding: '8px 14px', cursor: 'pointer'
+                                        }}>{opt}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {problems.map(p => {
-                        const c = diffColors(p.difficulty);
-                        return (
-                            <div
-                                key={p._id}
-                                onClick={() => router.push(`/drills/${p._id}`)}
-                                style={{
-                                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer',
-                                    background: 'oklch(21% 0.02 260)', border: `1px solid ${p.completed ? BLUE + '66' : 'oklch(30% 0.02 260)'}`,
-                                    borderRadius: 10, padding: '18px 20px'
-                                }}
-                            >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                                    <span style={{ fontSize: 18 }}>{p.completed ? '✅' : '⬜'}</span>
-                                    <div>
-                                        <div style={{ fontSize: 15.5, fontWeight: 600, marginBottom: 4 }}>{p.title}</div>
-                                        <div className={jetbrainsMono.className} style={{ fontSize: 11.5, color: 'oklch(60% 0.02 260)' }}>{CATEGORY_LABELS[p.category] || p.category}</div>
-                                    </div>
-                                </div>
-                                <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '4px 10px', borderRadius: 6, background: c.bg, color: c.color, textTransform: 'capitalize' }}>
-                                    {p.difficulty}
-                                </span>
+                {!displayResult && active && active.type === 'off-by-one' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                        {active.content.items.map((it: any, i: number) => (
+                            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <CodeBlock code={it.code} />
+                                <button onClick={() => setMcAnswers(a => a.map((v, ai) => ai === i ? !v : v))} className={jetbrainsMono.className} style={{
+                                    alignSelf: 'flex-start', border: `1px solid ${mcAnswers[i] ? ORANGE : BORDER}`, background: mcAnswers[i] ? ORANGE_BG : PANEL,
+                                    color: mcAnswers[i] ? ORANGE : TEXT_DIM, fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 16px', cursor: 'pointer'
+                                }}>{mcAnswers[i] ? '✕ Flagged as buggy' : 'Flag as buggy'}</button>
                             </div>
-                        );
-                    })}
-                </div>
+                        ))}
+                    </div>
+                )}
+
+                {!displayResult && active && active.type === 'pattern-match' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                        {active.content.items.map((it: any, i: number) => (
+                            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10, border: `1px solid ${BORDER_SOFT}`, background: CARD, padding: 16 }}>
+                                <div style={{ fontSize: 15, fontWeight: 600 }}>{it.title}</div>
+                                <p className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.6, color: TEXT_DIM, margin: 0, whiteSpace: 'pre-wrap' }}>{it.description}</p>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                                    {it.options.map((opt: string) => (
+                                        <button key={opt} onClick={() => setMcAnswers(a => a.map((v, ai) => ai === i ? opt : v))} className={`${jetbrainsMono.className} cd-opt`} style={{
+                                            border: `1px solid ${mcAnswers[i] === opt ? BLUE : BORDER}`, background: mcAnswers[i] === opt ? BLUE_BG : PANEL,
+                                            color: mcAnswers[i] === opt ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11.5, padding: '8px 14px', cursor: 'pointer', textTransform: 'capitalize'
+                                        }}>{opt.replace(/-/g, ' ')}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {!displayResult && active && active.type === 'recursion-trace' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                        {active.content.items.map((it: any, i: number) => (
+                            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <CodeBlock code={it.code} />
+                                <div className={jetbrainsMono.className} style={{ fontSize: 12.5, color: TEXT_DIM }}>Call: <span style={{ color: BLUE }}>{it.callDescription}</span></div>
+                                <input
+                                    value={mcAnswers[i] || ''}
+                                    onChange={e => setMcAnswers(a => a.map((v, ai) => ai === i ? e.target.value : v))}
+                                    placeholder="Predicted return value"
+                                    className={jetbrainsMono.className}
+                                    style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '10px 12px', color: 'oklch(92% 0.01 260)', fontSize: 13 }}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {!displayResult && active && active.type === 'big-o-budget' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        <p className={jetbrainsMono.className} style={{ fontSize: 12.5, lineHeight: 1.8, color: TEXT_DIM, margin: 0 }}>{active.content.description}</p>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11, color: ORANGE, letterSpacing: '.08em', textTransform: 'uppercase' }}>Target: {active.content.targetComplexity}</div>
+                        <CodeBlock code={active.content.bruteForceCode} />
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER, letterSpacing: '.14em', textTransform: 'uppercase' }}>Example cases</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {active.content.testCases.slice(0, 2).map((tc: any, i: number) => (
+                                <div key={i} className={jetbrainsMono.className} style={{ fontSize: 11.5, color: TEXT_DIM, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: '8px 12px' }}>
+                                    solve({JSON.stringify(tc.input.nums)}) → {tc.expectedOutput}
+                                </div>
+                            ))}
+                        </div>
+                        <select value={bigOLang} onChange={e => setBigOLang(e.target.value)} className={jetbrainsMono.className} style={{ alignSelf: 'flex-start', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '8px 10px', color: BLUE, fontSize: 12.5 }}>
+                            {DRILL_LANGUAGES.map(l => <option key={l} value={l}>{DRILL_LANG_LABEL[l]}</option>)}
+                        </select>
+                        <div style={{ height: 320, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
+                            <MonacoEditor
+                                height="100%" language={bigOLang === 'csharp' ? 'csharp' : bigOLang} value={bigOCode} onChange={v => setBigOCode(v || '')}
+                                theme="codeduel-dark" beforeMount={defineMonacoTheme}
+                                options={{ fontSize: 13.5, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14, bottom: 14 }, lineNumbers: 'on', fontFamily: 'JetBrains Mono, Fira Code, monospace' }}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                {!displayResult && active && (
+                    <button onClick={submitDrill} disabled={submitting} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                        marginTop: 24, width: '100%', border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 13, fontWeight: 700,
+                        letterSpacing: '.14em', textTransform: 'uppercase', padding: 15, cursor: submitting ? 'default' : 'pointer'
+                    }}>
+                        {submitting ? (active.type === 'big-o-budget' ? 'Running…' : 'Submitting…') : 'Submit'}
+                    </button>
+                )}
+                {error && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginTop: 12 }}>&gt; {error}</div>}
+
+                {displayResult && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                        <div style={{ border: `1px solid ${displayResult.result?.passed ? 'oklch(75% 0.15 220 / 0.4)' : 'oklch(30% 0.06 55)'}`, background: displayResult.result?.passed ? BLUE_BG : ORANGE_BG, padding: '18px 20px' }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: displayResult.result?.passed ? BLUE : ORANGE }}>
+                                {displayResult.result?.passed ? '✓ Cleared' : `${displayResult.result?.correctCount}/${displayResult.result?.totalCount} correct`}
+                            </div>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 11.5, color: TEXT_DIM, marginTop: 6 }}>{displayResult.result?.elapsedSeconds}s elapsed</div>
+                        </div>
+
+                        {slot.type === 'complexity-call' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                {displayResult.analyzer.items.map((it: any, i: number) => (
+                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                        <CodeBlock code={it.code} />
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 12, color: it.picked === it.correctIndex ? BLUE : ORANGE }}>
+                                            Correct: {COMPLEXITY_OPTIONS[it.correctIndex]}{it.picked !== it.correctIndex && it.picked != null ? ` · you picked ${COMPLEXITY_OPTIONS[it.picked]}` : ''}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {slot.type === 'off-by-one' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                {displayResult.analyzer.items.map((it: any, i: number) => (
+                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                        <CodeBlock code={it.code} />
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 12, color: !!it.picked === it.buggy ? BLUE : ORANGE }}>{it.buggy ? 'Buggy' : 'Correct as written'} — {it.explanation}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {slot.type === 'pattern-match' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                {displayResult.analyzer.items.map((it: any, i: number) => (
+                                    <div key={i} className={jetbrainsMono.className} style={{ fontSize: 12.5, color: it.picked === it.correctCategory ? BLUE : ORANGE }}>
+                                        {it.title} — correct: {it.correctCategory.replace(/-/g, ' ')}{it.picked !== it.correctCategory ? ` · you picked ${String(it.picked).replace(/-/g, ' ')}` : ''}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {slot.type === 'recursion-trace' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                {displayResult.analyzer.items.map((it: any, i: number) => (
+                                    <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                        <CodeBlock code={it.code} />
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIM }}>Call: {it.callDescription} → correct: <span style={{ color: BLUE }}>{it.correctAnswer}</span>{it.picked !== it.correctAnswer ? ` · you answered "${it.picked}"` : ''}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {slot.type === 'big-o-budget' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {displayResult.analyzer.testCaseResults.map((r: any, i: number) => (
+                                    <div key={i} className={jetbrainsMono.className} style={{ fontSize: 12, color: r.passed ? BLUE : ORANGE }}>Test {i + 1}: {r.passed ? 'passed' : r.error || 'failed'}</div>
+                                ))}
+                                <div className={jetbrainsMono.className} style={{ fontSize: 12, color: displayResult.analyzer.stressResult.passed ? BLUE : ORANGE }}>
+                                    Complexity budget: {displayResult.analyzer.stressResult.passed ? `met (${displayResult.analyzer.stressResult.time}s)` : displayResult.analyzer.stressResult.error || 'over budget'}
+                                </div>
+                            </div>
+                        )}
+
+                        {active && submitResult?.nextSlot && (
+                            <button onClick={() => { backToRack(); }} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                                border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700,
+                                letterSpacing: '.1em', textTransform: 'uppercase', padding: '13px 22px', cursor: 'pointer', alignSelf: 'flex-start'
+                            }}>
+                                Next drill: {submitResult.nextSlot.title} →
+                            </button>
+                        )}
+                        {active && submitResult?.rackComplete && (
+                            <div className={jetbrainsMono.className} style={{ fontSize: 13, color: ORANGE }}>Rack complete for today. Come back after reset for a new set.</div>
+                        )}
+                        {!active && reviewing && (
+                            <button onClick={backToRack} className={`${jetbrainsMono.className} cd-btn-ghost`} style={{ border: `1px solid ${BORDER}`, background: 'transparent', color: TEXT_DIM, fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', padding: '13px 22px', cursor: 'pointer', alignSelf: 'flex-start' }}>
+                                Back to rack
+                            </button>
+                        )}
+                    </div>
+                )}
             </main>
-        </div>
+        );
+    }
+
+    // --- Rack overview ---
+    return pageWrap(
+        <>
+            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '36px 40px 22px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 32, flexWrap: 'wrap' }}>
+                <div>
+                    <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: ORANGE }}>
+                        <span style={{ width: 20, height: 1, background: ORANGE }} />
+                        <span>[ DAILY CYCLE · {doneCount} OF {rack.slots.length} COMPLETE ]</span>
+                    </div>
+                    <h1 style={{ fontSize: 44, fontWeight: 700, margin: '0 0 12px', lineHeight: 1, textTransform: 'uppercase' }}>Drill Rack<span style={{ color: ORANGE }}>_</span></h1>
+                    <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '58ch' }}>
+                        &gt; Five short-cycle drills, rebuilt every 24h. Timed, no opponent, no rating movement — pure reflex maintenance.
+                    </p>
+                </div>
+                <div style={{ border: '1px solid oklch(30% 0.06 55)', background: 'oklch(11% 0.03 55)', padding: '16px 22px', textAlign: 'right', clipPath: 'polygon(0 0,100% 0,100% 82%,90% 100%,0 100%)' }}>
+                    <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 8 }}>Rack resets in</div>
+                    <div className={jetbrainsMono.className} style={{ fontSize: 26, lineHeight: 1, color: ORANGE }}>{formatClock(resetSecondsLeft)}</div>
+                </div>
+            </section>
+
+            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 26px' }}>
+                <div style={{ display: 'flex', gap: 4 }}>
+                    {rack.slots.map((s, i) => (
+                        <div key={i} style={{ flex: 1, height: 6, background: s.status === 'done' ? BLUE : s.status === 'ready' ? ORANGE : BORDER_SOFT }} />
+                    ))}
+                </div>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 9, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                    <span>Cycle progress {cyclePct}%</span>
+                    {stats && stats.racksCompleted > 0 && <span>Racks completed · {stats.racksCompleted}</span>}
+                </div>
+            </section>
+
+            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: 14 }}>
+                {rack.slots.map((s, i) => {
+                    const done = s.status === 'done';
+                    const isActive = s.status === 'ready';
+                    const locked = s.status === 'locked';
+                    const statusLabel = done ? 'Cleared' : isActive ? 'Ready' : 'Locked';
+                    const statusColor = done ? BLUE : isActive ? ORANGE : TEXT_DIMMER;
+                    const statusBg = done ? BLUE_BG : isActive ? ORANGE_BG : CARD;
+                    const timeLine = done && s.result
+                        ? `Cleared · ${s.result.elapsedSeconds}s · ${s.result.correctCount}/${s.result.totalCount}`
+                        : isActive
+                            ? (s.started ? 'In progress · resume below' : 'Loaded · awaiting start')
+                            : `Locked · finish drill ${String(i).padStart(2, '0')}`;
+                    return (
+                        <div key={s.type} className="cd-drill-card" style={{
+                            border: `1px solid ${isActive ? 'oklch(30% 0.06 55)' : BORDER}`,
+                            background: isActive ? 'linear-gradient(140deg,oklch(11% 0.03 55),' + PANEL + ')' : PANEL,
+                            padding: 22, display: 'flex', flexDirection: 'column', gap: 16, opacity: locked ? 0.6 : 1,
+                            clipPath: 'polygon(0 0,100% 0,100% 90%,94% 100%,0 100%)', animation: 'cdBootIn .35s ease both'
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>DRILL {String(i + 1).padStart(2, '0')}</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '4px 8px', background: statusBg, color: statusColor }}>{statusLabel}</span>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <span style={{ fontSize: 19, fontWeight: 700, textTransform: 'uppercase', lineHeight: 1.15 }}>{s.title}</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 11, lineHeight: 1.7, color: TEXT_DIM }}>{s.desc}</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, border: `1px solid ${BORDER_SOFT}`, padding: '3px 8px' }}>{s.timeLimitSeconds}s cap</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, border: `1px solid ${BORDER_SOFT}`, padding: '3px 8px' }}>{s.subsystem}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 2 }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: done ? BLUE : isActive ? 'oklch(75% 0.1 55)' : TEXT_DIMMER }}>{timeLine}</span>
+                                <button
+                                    onClick={() => done ? setReviewing(s.type) : isActive ? startDrill(s.type, s) : undefined}
+                                    disabled={locked || starting}
+                                    className={jetbrainsMono.className}
+                                    style={{
+                                        border: `1px solid ${isActive ? ORANGE : locked ? BORDER : BLUE}`, background: 'transparent',
+                                        color: isActive ? ORANGE : locked ? TEXT_DIMMER : BLUE, fontSize: 10, fontWeight: 700,
+                                        letterSpacing: '.2em', textTransform: 'uppercase', padding: '11px 18px', cursor: locked ? 'default' : 'pointer',
+                                        clipPath: 'polygon(0 0,100% 0,100% 68%,88% 100%,0 100%)'
+                                    }}
+                                >
+                                    {done ? 'Review' : isActive ? (s.started ? 'Resume' : 'Start') : 'Locked'}
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })}
+            </section>
+
+            <section className="cd-readouts" style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 80px', display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
+                {[
+                    { label: 'Median reaction', value: stats?.medianReactionSeconds != null ? `${stats.medianReactionSeconds}s` : '—', color: BLUE },
+                    { label: 'Drill accuracy · 30d', value: stats?.accuracy != null ? `${stats.accuracy}%` : '—', color: 'oklch(93% 0.01 260)' },
+                    { label: 'Racks completed', value: String(stats?.racksCompleted ?? 0), color: 'oklch(75% 0.1 55)' }
+                ].map(r => (
+                    <div key={r.label} style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 }}>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>{r.label}</span>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 20, color: r.color }}>{r.value}</span>
+                    </div>
+                ))}
+            </section>
+
+            <footer style={{ borderTop: `1px solid ${BORDER_SOFT}`, padding: '26px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, maxWidth: 1440, margin: '0 auto', flexWrap: 'wrap' }}>
+                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>CodeDuel — stay sharp</span>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 20, fontSize: 11, color: TEXT_DIMMER }}>
+                    <Link href="/privacy?from=drills" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy</Link>
+                    <Link href="/terms?from=drills" style={{ color: 'inherit', textDecoration: 'none' }}>Terms</Link>
+                </div>
+            </footer>
+        </>
     );
 }

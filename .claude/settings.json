@@ -104,7 +104,8 @@
       "Bash(echo \"EXIT: $?\")",
       "Bash(NODE_OPTIONS=\"--max-old-space-size=8192\" npx tsx scripts/_tmp_extract_testcases.ts)",
       "Bash(awk '{print \"seedProblems.ts: \" $5/1024 \" KB\"}')",
-      "Bash(rm -f scripts/_tmp_gen_simulation.ts scripts/_tmp_validate_batch6.ts scripts/_tmp_verify_batch6.ts scripts/_tmp_commit_batch6.ts scripts/_tmp_batch6_simulation.json)"
+      "Bash(rm -f scripts/_tmp_gen_simulation.ts scripts/_tmp_validate_batch6.ts scripts/_tmp_verify_batch6.ts scripts/_tmp_commit_batch6.ts scripts/_tmp_batch6_simulation.json)",
+      "Read(//c/Users/Nahom/AppData/Local/Temp/**)"
     ],
     "additionalDirectories": [
       "C:\\Users\\Nahom\\AppData\\Local\\Temp\\claude\\c--Users-Nahom-Programming-codeduel-web\\955dc86d-2162-4224-a09a-e9af1c964121\\scratchpad"

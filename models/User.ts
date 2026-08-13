@@ -41,6 +41,15 @@ const userSchema = new Schema({
         currentStreak:    { type: Number, default: 0 },
         bestStreak:       { type: Number, default: 0 },
         lastCompletedDate: { type: Date, default: null }
+    },
+    // Rolling personal record for Diagnostics Bay (app/api/diagnostics) — how
+    // often the operator's own flags overlap the planted ground-truth defects.
+    diagnosticsStats: {
+        reviewsLogged:     { type: Number, default: 0 },
+        totalGroundTruth:  { type: Number, default: 0 },
+        totalMatched:      { type: Number, default: 0 },
+        totalUserFindings: { type: Number, default: 0 },
+        totalFalseFlags:   { type: Number, default: 0 }
     }
 });
 

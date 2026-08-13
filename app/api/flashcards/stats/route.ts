@@ -46,10 +46,19 @@ export async function GET(req: NextRequest) {
             .sort((a, b) => a.accuracy - b.accuracy)
             .slice(0, 3);
 
+        // Broader than weakestPatterns (which is capped to the bottom 3, min 2
+        // attempts) — this is every attempted category ranked by volume, for
+        // UI that wants a general "recognition by subsystem" picture rather
+        // than just the weak spots.
+        const patternsByVolume = Object.entries(byCategory)
+            .map(([category, s]) => ({ category, accuracy: Math.round((s.correct / s.total) * 100), attempts: s.total }))
+            .sort((a, b) => b.attempts - a.attempts);
+
         return NextResponse.json({
             totalAttempts,
             overallAccuracy,
-            weakestPatterns
+            weakestPatterns,
+            patternsByVolume
         }, { headers: corsHeaders });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });

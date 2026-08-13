@@ -1,43 +1,39 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
-const BLUE_BORDER = 'oklch(75% 0.15 220 / 0.5)';
-const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
+
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 interface Entry {
     rank: number;
     username: string;
     plan: string;
     eloRating: number;
+    eloChange?: number;
     wins: number;
     losses: number;
     draws: number;
     totalDuels: number;
 }
 
-interface You {
-    rank: number;
-    username: string;
-    eloRating: number;
-    totalDuels: number;
-}
-
-interface Me {
-    username: string;
-    plan: string;
-    hasHadTrial?: boolean;
-    isTrialing?: boolean;
-}
+interface You { rank: number; username: string; eloRating: number; totalDuels: number; }
+interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
+type Window_ = 'all' | 'week';
 
 function DuelIcon({ size = 28 }: { size?: number }) {
     return (
@@ -48,13 +44,6 @@ function DuelIcon({ size = 28 }: { size?: number }) {
     );
 }
 
-function rankBadge(rank: number) {
-    if (rank === 1) return '🥇';
-    if (rank === 2) return '🥈';
-    if (rank === 3) return '🥉';
-    return null;
-}
-
 export default function LeaderboardClient() {
     const [leaderboard, setLeaderboard] = useState<Entry[]>([]);
     const [you, setYou] = useState<You | null>(null);
@@ -62,11 +51,13 @@ export default function LeaderboardClient() {
     const [me, setMe] = useState<Me | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [win, setWin] = useState<Window_>('all');
 
     useEffect(() => {
         const token = localStorage.getItem('token');
+        setLoading(true);
 
-        fetch('/api/leaderboard', {
+        fetch(`/api/leaderboard?window=${win}`, {
             headers: token ? { authorization: `Bearer ${token}` } : {}
         })
             .then(res => res.json())
@@ -82,212 +73,231 @@ export default function LeaderboardClient() {
             })
             .catch(() => { setError('Failed to load leaderboard'); setLoading(false); });
 
-        if (token) {
+        if (token && !me) {
             fetch('/api/user/me', { headers: { authorization: `Bearer ${token}` } })
                 .then(res => res.json())
                 .then(data => { if (data.username) setMe(data); })
                 .catch(() => {});
         }
-    }, []);
+    }, [win]);
 
-    const inTop100 = you && leaderboard.some(e => e.username === you.username);
+    const cdStyles = `
+        @keyframes cdBootIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+        .cd-nav-link { transition: color .15s; }
+        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-filter:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-row:hover { background: ${CARD} !important; }
+        @media (max-width: 900px) {
+            .cd-page .cd-hero { grid-template-columns: 1fr !important; }
+        }
+        @media (max-width: 768px) {
+            .cd-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
+            .cd-page .cd-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
+            .cd-page .cd-nav-links { gap: 16px !important; font-size: 11px !important; }
+            .cd-page section, .cd-page footer { padding-left: 20px !important; padding-right: 20px !important; }
+            .cd-page .cd-row { grid-template-columns: 60px 1fr 90px !important; }
+            .cd-page .cd-hide-mobile { display: none !important; }
+        }
+    `;
+
+    const inTop = you && leaderboard.some(e => e.username === you.username);
 
     return (
-        <div className={`${spaceGrotesk.className} app-page`} style={{ background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', minHeight: '100vh' }}>
-            <style>{`
-                @media (max-width: 768px) {
-                    .app-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
-                    .app-page .app-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
-                    .app-page .app-nav-links { gap: 16px !important; font-size: 13.5px !important; }
-                    .app-page main { padding-left: 20px !important; padding-right: 20px !important; }
-                    .app-page h1 { font-size: 30px !important; }
-                    .app-page .lb-row { grid-template-columns: 40px 1fr 70px !important; }
-                    .app-page .lb-hide-mobile { display: none !important; }
-                }
-            `}</style>
-            <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', maxWidth: 1280, margin: '0 auto' }}>
-                <div className="app-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
+        <div className={`${chakraPetch.className} cd-page`} style={{
+            minHeight: '100vh',
+            background: BG,
+            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+            backgroundSize: '56px 56px',
+            color: 'oklch(96% 0.01 260)'
+        }}>
+            <style>{cdStyles}</style>
+
+            <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 40px', maxWidth: 1440, margin: '0 auto', borderBottom: `1px solid ${BORDER_SOFT}` }}>
+                <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                     <Link href={me ? '/problems' : '/'} style={{
                         display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
                         letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
                     }}>
                         <DuelIcon />
-                        CodeDuel
+                        <span className={chakraPetch.className}>CodeDuel</span>
                     </Link>
                     {me && (
-                        <div className="app-nav-links" style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 15, fontWeight: 500 }}>
-                            <Link href="/problems" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Problems</Link>
-                            <Link href="/dashboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Dashboard</Link>
-                            <Link href="/practice" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Practice</Link>
-                            <Link href="/drills" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Drills</Link>
-                            <Link href="/flashcards" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Flashcards</Link>
-                            <Link href="/review" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Code Review</Link>
-                            <Link href="/rules" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Rules</Link>
-                            <Link href="/leaderboard" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Leaderboard</Link>
+                        <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+                            <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
+                            <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
+                            <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
+                            <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
+                            <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
+                            <Link href="/review" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
+                            <Link href="/rules" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
+                            <Link href="/leaderboard" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Leaderboard</Link>
                         </div>
                     )}
                 </div>
                 {me ? (
                     <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />
                 ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 15, fontWeight: 500 }}>
+                    <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase' }}>
                         <Link href="/login" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none' }}>Log in</Link>
-                        <Link href="/register" style={{ background: BLUE, color: 'oklch(16% 0.02 260)', padding: '10px 20px', borderRadius: 6, textDecoration: 'none', fontWeight: 700 }}>
-                            Start Dueling
+                        <Link href="/register" style={{ background: BLUE, color: 'oklch(9% 0.02 260)', padding: '10px 18px', textDecoration: 'none', fontWeight: 700 }}>
+                            Start dueling
                         </Link>
                     </div>
                 )}
             </nav>
 
-            <main style={{ maxWidth: 860, margin: '0 auto', padding: '24px 48px 100px' }}>
-                <div className={pressStart2P.className} style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 10, letterSpacing: '0.04em',
-                    color: ORANGE, background: 'oklch(24% 0.03 55 / 0.4)', border: `1px solid oklch(75% 0.15 55 / 0.35)`,
-                    padding: '10px 16px', borderRadius: 4, marginBottom: 20
-                }}>
-                    [ GLOBAL RANKINGS ]
+            <section className="cd-hero" style={{ maxWidth: 1440, margin: '0 auto', padding: '48px 40px 30px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 380px', gap: 40, alignItems: 'end' }}>
+                <div>
+                    <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: BLUE }}>
+                        <span style={{ width: 20, height: 1, background: BLUE }} />
+                        <span>[ GLOBAL RANKINGS // LIVE ]</span>
+                    </div>
+                    <h1 style={{ fontSize: 52, fontWeight: 700, margin: '0 0 12px', lineHeight: 1, textTransform: 'uppercase' }}>
+                        Standings<span style={{ color: BLUE }}>_</span>
+                    </h1>
+                    <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '58ch' }}>
+                        &gt; Ranked by ELO. These operators are currently out-computing the opponent unit.
+                    </p>
                 </div>
 
-                <h1 style={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 12px' }}>Leaderboard</h1>
-                <p style={{ fontSize: 17, color: 'oklch(70% 0.02 260)', margin: '0 0 32px' }}>
-                    Ranked by ELO — the coders currently outperforming Claude.
-                </p>
+                <div style={{ border: `1px solid ${BORDER}`, background: `linear-gradient(180deg,${CARD},${PANEL})`, padding: '20px 22px', clipPath: 'polygon(0 0,100% 0,100% 86%,94% 100%,0 100%)' }}>
+                    <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Your position</div>
+                    {you ? (
+                        <>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6 }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 34, lineHeight: 1, color: BLUE }}>#{you.rank}</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIM }}>of {totalRanked.toLocaleString()} operators</span>
+                            </div>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>
+                                ELO {you.eloRating}{win === 'week' ? ` · ${you.totalDuels} duel${you.totalDuels === 1 ? '' : 's'} this week` : ''}
+                            </div>
+                        </>
+                    ) : me ? (
+                        <>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 15, color: TEXT_DIM, marginBottom: 14, lineHeight: 1.6 }}>
+                                {win === 'week' ? 'No duels logged this week yet.' : "You haven't been ranked yet."}
+                            </div>
+                            <Link href="/problems" className={jetbrainsMono.className} style={{
+                                display: 'inline-block', background: BLUE, color: 'oklch(9% 0.02 260)', padding: '10px 16px',
+                                textDecoration: 'none', fontWeight: 700, fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase'
+                            }}>
+                                Start a duel →
+                            </Link>
+                        </>
+                    ) : (
+                        <>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 15, color: TEXT_DIM, marginBottom: 14, lineHeight: 1.6 }}>
+                                Sign up free and see where you'd rank.
+                            </div>
+                            <Link href="/register" className={jetbrainsMono.className} style={{
+                                display: 'inline-block', background: BLUE, color: 'oklch(9% 0.02 260)', padding: '10px 16px',
+                                textDecoration: 'none', fontWeight: 700, fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase'
+                            }}>
+                                Start dueling →
+                            </Link>
+                        </>
+                    )}
+                </div>
+            </section>
 
-                {you ? (
-                    <div style={{
-                        background: BLUE_BG, border: `1px solid ${BLUE_BORDER}`, borderRadius: 12,
-                        padding: '18px 24px', marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12
-                    }}>
-                        <div>
-                            <p className={jetbrainsMono.className} style={{ fontSize: 12, color: 'oklch(70% 0.05 220)', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                Your rank
-                            </p>
-                            <p style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>
-                                #{you.rank} <span style={{ fontWeight: 500, fontSize: 16, color: 'oklch(80% 0.02 260)' }}>of {totalRanked}</span>
-                            </p>
-                        </div>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 18, color: BLUE, fontWeight: 700 }}>
-                            {you.eloRating} ELO
-                        </div>
-                    </div>
-                ) : me ? (
-                    <div style={{
-                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12,
-                        padding: '18px 24px', marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12
-                    }}>
-                        <p style={{ fontSize: 14.5, color: 'oklch(80% 0.02 260)', margin: 0 }}>
-                            You haven't been ranked yet — play a duel to enter the leaderboard.
-                        </p>
-                        <Link href="/problems" style={{ background: BLUE, color: 'oklch(16% 0.02 260)', padding: '9px 16px', borderRadius: 6, textDecoration: 'none', fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap' }}>
-                            Start a duel →
-                        </Link>
-                    </div>
-                ) : (
-                    <div style={{
-                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12,
-                        padding: '18px 24px', marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12
-                    }}>
-                        <p style={{ fontSize: 14.5, color: 'oklch(80% 0.02 260)', margin: 0 }}>
-                            Sign up free and see where you'd rank.
-                        </p>
-                        <Link href="/register" style={{ background: BLUE, color: 'oklch(16% 0.02 260)', padding: '9px 16px', borderRadius: 6, textDecoration: 'none', fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap' }}>
-                            Start Dueling →
-                        </Link>
-                    </div>
-                )}
+            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 20px', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginRight: 8 }}>Window</span>
+                {(['all', 'week'] as const).map(w => (
+                    <button
+                        key={w}
+                        onClick={() => setWin(w)}
+                        className={`${jetbrainsMono.className} ${win === w ? '' : 'cd-filter'}`}
+                        style={{
+                            border: `1px solid ${win === w ? BLUE : BORDER}`, background: win === w ? BLUE_BG : PANEL,
+                            color: win === w ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11, letterSpacing: '.08em',
+                            textTransform: 'uppercase', padding: '8px 15px', cursor: 'pointer'
+                        }}
+                    >
+                        {w === 'all' ? 'All time' : 'This week'}
+                    </button>
+                ))}
+            </section>
 
+            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 80px' }}>
                 {loading && (
-                    <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '60px 0', color: 'oklch(55% 0.02 260)', fontSize: 14 }}>
-                        Loading leaderboard...
-                    </div>
+                    <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '60px 0', color: TEXT_DIMMER, fontSize: 13 }}>&gt; loading standings…</div>
                 )}
-
                 {error && !loading && (
-                    <div style={{ textAlign: 'center', padding: '60px 0', color: ORANGE, fontSize: 14 }}>
-                        {error}
-                    </div>
+                    <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '60px 0', color: ORANGE, fontSize: 13 }}>&gt; {error}</div>
                 )}
-
                 {!loading && !error && leaderboard.length === 0 && (
-                    <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '60px 0', color: 'oklch(55% 0.02 260)', fontSize: 14 }}>
-                        No duels completed yet — be the first to get ranked.
+                    <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '60px 0', color: TEXT_DIMMER, fontSize: 13 }}>
+                        {win === 'week' ? 'No duels completed this week yet.' : 'No duels completed yet — be the first to get ranked.'}
                     </div>
                 )}
 
                 {!loading && !error && leaderboard.length > 0 && (
-                    <div style={{
-                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12,
-                        overflow: 'hidden', position: 'relative'
-                    }}>
-                        <div style={{ position: 'absolute', top: 6, left: 6, width: 16, height: 16, borderTop: `2px solid ${BLUE}`, borderLeft: `2px solid ${BLUE}`, zIndex: 1 }} />
-                        <div style={{ position: 'absolute', bottom: 6, right: 6, width: 16, height: 16, borderBottom: `2px solid ${BLUE}`, borderRight: `2px solid ${BLUE}`, zIndex: 1 }} />
-
-                        <div className={`${jetbrainsMono.className} lb-row`} style={{
-                            display: 'grid', gridTemplateColumns: '56px 1fr 100px 140px 90px', gap: 8,
-                            padding: '12px 20px', fontSize: 11.5, color: 'oklch(55% 0.02 260)',
-                            textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid oklch(30% 0.02 260)'
+                    <>
+                        <div className={`${jetbrainsMono.className} cd-row`} style={{
+                            display: 'grid', gridTemplateColumns: '90px minmax(0,1fr) 110px 130px 110px', gap: 20,
+                            padding: '0 20px 10px', borderBottom: `1px solid ${BORDER_SOFT}`, fontSize: 9,
+                            letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER
                         }}>
-                            <span>Rank</span>
-                            <span>Player</span>
-                            <span style={{ textAlign: 'right' }}>ELO</span>
-                            <span className="lb-hide-mobile" style={{ textAlign: 'right' }}>Record</span>
-                            <span className="lb-hide-mobile" style={{ textAlign: 'right' }}>Win %</span>
+                            <span>Node</span><span>Operator</span><span>ELO</span>
+                            <span className="cd-hide-mobile">Record</span>
+                            <span className="cd-hide-mobile">Win rate</span>
                         </div>
 
                         {leaderboard.map(entry => {
                             const isYou = you?.username === entry.username;
                             const winRate = entry.totalDuels > 0 ? Math.round((entry.wins / entry.totalDuels) * 100) : 0;
-                            const medal = rankBadge(entry.rank);
-
+                            const accent = entry.rank === 1 ? ORANGE : entry.rank <= 3 ? BLUE : isYou ? BLUE : BORDER;
                             return (
                                 <div
                                     key={entry.username}
-                                    className="lb-row"
+                                    className="cd-row"
                                     style={{
-                                        display: 'grid', gridTemplateColumns: '56px 1fr 100px 140px 90px', gap: 8,
-                                        padding: '13px 20px', alignItems: 'center', fontSize: 14.5,
-                                        background: isYou ? BLUE_BG : 'transparent',
-                                        borderBottom: entry.rank === leaderboard.length ? 'none' : '1px solid oklch(26% 0.02 260)'
+                                        display: 'grid', gridTemplateColumns: '90px minmax(0,1fr) 110px 130px 110px', gap: 20,
+                                        alignItems: 'center', padding: '15px 20px', borderBottom: `1px solid ${BORDER_SOFT}`,
+                                        background: isYou ? BLUE_BG : 'transparent', animation: 'cdBootIn .3s ease both'
                                     }}
                                 >
-                                    <span className={pressStart2P.className} style={{ fontSize: medal ? 15 : 11, color: medal ? undefined : 'oklch(60% 0.02 260)' }}>
-                                        {medal || `#${entry.rank}`}
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                        <div style={{ width: 3, height: 32, background: accent }} />
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 14, color: accent }}>#{String(entry.rank).padStart(3, '0')}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                                        <div className={jetbrainsMono.className} style={{ width: 28, height: 28, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, display: 'grid', placeItems: 'center', fontSize: 10, color: TEXT_DIM, clipPath: 'polygon(0 0,100% 0,100% 72%,72% 100%,0 100%)', flexShrink: 0 }}>
+                                            {entry.username.slice(0, 2).toUpperCase()}
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                                            <span style={{ fontSize: 15, fontWeight: 600, color: 'oklch(93% 0.01 260)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.username}</span>
+                                            {isYou && <span className={jetbrainsMono.className} style={{ fontSize: 11, color: BLUE, flexShrink: 0 }}>(you)</span>}
+                                            {entry.plan === 'pro' && (
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', background: BLUE, color: 'oklch(9% 0.02 260)', flexShrink: 0 }}>PRO</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 14, color: 'oklch(93% 0.01 260)' }}>
+                                        {entry.eloRating}{win === 'week' && typeof entry.eloChange === 'number' ? <span style={{ color: entry.eloChange >= 0 ? BLUE : ORANGE, fontSize: 11 }}> {entry.eloChange >= 0 ? '▲' : '▼'}{Math.abs(entry.eloChange)}</span> : null}
                                     </span>
-                                    <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: isYou ? 700 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {entry.username}
-                                        {isYou && <span style={{ color: BLUE, fontSize: 12.5, fontWeight: 500 }}>(you)</span>}
-                                        {entry.plan === 'pro' && (
-                                            <span className={jetbrainsMono.className} style={{ fontSize: 9.5, fontWeight: 700, padding: '2px 7px', borderRadius: 20, background: BLUE, color: 'oklch(16% 0.02 260)' }}>
-                                                PRO
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span className={jetbrainsMono.className} style={{ textAlign: 'right', fontWeight: 700, color: BLUE }}>
-                                        {entry.eloRating}
-                                    </span>
-                                    <span className={`${jetbrainsMono.className} lb-hide-mobile`} style={{ textAlign: 'right', fontSize: 13, color: 'oklch(70% 0.02 260)' }}>
-                                        {entry.wins}-{entry.losses}-{entry.draws}
-                                    </span>
-                                    <span className={`${jetbrainsMono.className} lb-hide-mobile`} style={{ textAlign: 'right', fontSize: 13, color: 'oklch(70% 0.02 260)' }}>
-                                        {winRate}%
-                                    </span>
+                                    <span className={`${jetbrainsMono.className} cd-hide-mobile`} style={{ fontSize: 12, color: TEXT_DIM }}>{entry.wins}-{entry.losses}-{entry.draws}</span>
+                                    <div className="cd-hide-mobile" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM }}>{winRate}%</span>
+                                        <div style={{ height: 4, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
+                                            <div style={{ height: '100%', width: `${winRate}%`, background: `repeating-linear-gradient(90deg,${BLUE} 0 4px,oklch(11% 0.02 260) 4px 6px)` }} />
+                                        </div>
+                                    </div>
                                 </div>
                             );
                         })}
-                    </div>
+
+                        <p className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER, textAlign: 'center', margin: '20px 0 0' }}>
+                            Showing top {leaderboard.length} of {totalRanked.toLocaleString()} ranked operators · updates after every duel
+                        </p>
+                    </>
                 )}
 
-                {!loading && !error && leaderboard.length > 0 && (
-                    <p className={jetbrainsMono.className} style={{ fontSize: 12, color: 'oklch(50% 0.02 260)', textAlign: 'center', margin: '20px 0 0' }}>
-                        Showing top {leaderboard.length} of {totalRanked} ranked players · updates after every duel
-                    </p>
-                )}
-
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 24, marginTop: 48, fontSize: 13 }}>
-                    <Link href="/privacy" style={{ color: 'oklch(55% 0.02 260)', textDecoration: 'none' }}>Privacy Policy</Link>
-                    <Link href="/terms" style={{ color: 'oklch(55% 0.02 260)', textDecoration: 'none' }}>Terms of Service</Link>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'center', gap: 24, marginTop: 40, fontSize: 11, color: TEXT_DIMMER }}>
+                    <Link href="/privacy" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy Policy</Link>
+                    <Link href="/terms" style={{ color: 'inherit', textDecoration: 'none' }}>Terms of Service</Link>
                 </div>
-            </main>
+            </section>
         </div>
     );
 }
