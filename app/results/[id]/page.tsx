@@ -202,6 +202,7 @@ export default function ResultsPage() {
         <div className={`${chakraPetch.className} app-page`} style={pageBg}>
             <style>{`
                 @keyframes cdBootIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+                @keyframes cdScanSweep { from { transform: translateY(-100%); } to { transform: translateY(700%); } }
                 .cd-tab { transition: background .15s, color .15s; }
                 .cd-rematch:hover { background: oklch(82% 0.15 220) !important; }
                 .cd-back:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
@@ -219,8 +220,10 @@ export default function ResultsPage() {
 
                 <div style={{
                     background: `linear-gradient(180deg,${CARD},${PANEL})`, border: `1px solid ${config.color}`,
+                    boxShadow: `0 0 32px -10px ${config.color}`, position: 'relative', overflow: 'hidden',
                     clipPath: 'polygon(0 0,100% 0,100% 94%,96% 100%,0 100%)', padding: '32px 28px', textAlign: 'center', marginBottom: 32
                 }}>
+                    <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 44, background: `linear-gradient(180deg,${config.bg},transparent)`, animation: 'cdScanSweep 6s linear infinite', pointerEvents: 'none' }} />
                     <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel result</div>
                     <h1 className={pressStart2P.className} style={{ fontSize: 22, color: config.color, margin: '0 0 12px' }}>
                         {config.label}
@@ -239,7 +242,12 @@ export default function ResultsPage() {
                 </div>
 
                 <div className="score-grid" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, marginBottom: 32, alignItems: 'center' }}>
-                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL, clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center' }}>
+                    <div style={{
+                        border: `1px solid ${duel.result === 'win' ? BLUE : BORDER}`,
+                        background: duel.result === 'win' ? `linear-gradient(180deg,${CARD},${PANEL})` : PANEL,
+                        boxShadow: duel.result === 'win' ? `0 0 24px -10px ${BLUE}` : 'none',
+                        clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center'
+                    }}>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>You</p>
                         <p className={pressStart2P.className} style={{ fontSize: 30, color: BLUE, margin: '0 0 12px' }}>{duel.userScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -256,7 +264,12 @@ export default function ResultsPage() {
 
                     <div className={jetbrainsMono.className} style={{ fontSize: 18, fontWeight: 700, color: TEXT_DIMMER, textAlign: 'center' }}>VS</div>
 
-                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL, clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center' }}>
+                    <div style={{
+                        border: `1px solid ${duel.result === 'loss' ? ORANGE : BORDER}`,
+                        background: duel.result === 'loss' ? `linear-gradient(180deg,${CARD},${PANEL})` : PANEL,
+                        boxShadow: duel.result === 'loss' ? `0 0 24px -10px ${ORANGE}` : 'none',
+                        clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center'
+                    }}>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>Claude</p>
                         <p className={pressStart2P.className} style={{ fontSize: 30, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

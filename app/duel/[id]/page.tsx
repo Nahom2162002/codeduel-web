@@ -559,6 +559,7 @@ export default function DuelPage() {
             boxSizing: 'border-box'
         }}>
             <style>{`
+                @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
                 .duel-submit:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
                 .duel-hint-btn:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
                 .duel-menu-row:hover { background: ${CARD} !important; }
@@ -650,12 +651,18 @@ export default function DuelPage() {
                 </div>
 
                 <div className="duel-nav-right" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                    <div className={pressStart2P.className} style={{
-                        fontSize: 15, color: timerActive ? BLUE : TEXT_DIM,
-                        background: PANEL, border: `1px solid ${BORDER}`,
-                        padding: '8px 14px'
+                    <div style={{
+                        display: 'flex', alignItems: 'center', gap: 9,
+                        background: PANEL, border: `1px solid ${timerActive ? BLUE : BORDER}`,
+                        padding: '8px 14px', clipPath: 'polygon(0 0,100% 0,100% 70%,88% 100%,0 100%)'
                     }}>
-                        {formatTime(timer)}
+                        <span style={{
+                            width: 6, height: 6, background: timerActive ? BLUE : TEXT_DIMMER,
+                            animation: timerActive ? 'cdBlink 1.2s steps(1,end) infinite' : 'none'
+                        }} />
+                        <span className={pressStart2P.className} style={{ fontSize: 14, color: timerActive ? BLUE : TEXT_DIM }}>
+                            {formatTime(timer)}
+                        </span>
                     </div>
                     <button
                         onClick={handleSubmit}
@@ -816,11 +823,17 @@ export default function DuelPage() {
                             <DuelIcon size={15} />
                             <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'oklch(80% 0.02 260)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Claude</span>
                         </div>
-                        <span className={jetbrainsMono.className} style={{
-                            fontSize: 11,
-                            color: claudeDone ? BLUE : claudeSolving ? ORANGE : TEXT_DIMMER
-                        }}>
-                            {claudeDone ? `Finished · ${formatTime(claudeElapsed)}` : claudeSolving ? `Coding · ${formatTime(claudeElapsed)}` : 'Waiting for you to start'}
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                            <span style={{
+                                width: 6, height: 6, background: claudeDone ? BLUE : claudeSolving ? ORANGE : TEXT_DIMMER,
+                                animation: claudeSolving ? 'cdBlink 1.2s steps(1,end) infinite' : 'none'
+                            }} />
+                            <span className={jetbrainsMono.className} style={{
+                                fontSize: 11,
+                                color: claudeDone ? BLUE : claudeSolving ? ORANGE : TEXT_DIMMER
+                            }}>
+                                {claudeDone ? `Finished · ${formatTime(claudeElapsed)}` : claudeSolving ? `Coding · ${formatTime(claudeElapsed)}` : 'Waiting for you to start'}
+                            </span>
                         </span>
                     </div>
 

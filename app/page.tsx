@@ -275,7 +275,7 @@ export default function LandingPage() {
                                     Score <span style={{ color: BLUE, fontWeight: 700 }}>{scoreYou || '—'}</span>
                                 </span>
                             </div>
-                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', minHeight: 190, whiteSpace: 'pre-wrap' }}>
+                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
                                 {youCodeShown}<span style={{ opacity: youCursorOpacity }}>▍</span>
                             </pre>
                         </div>
@@ -291,7 +291,7 @@ export default function LandingPage() {
                                     Score <span style={{ color: ORANGE, fontWeight: 700 }}>{scoreClaude || '—'}</span>
                                 </span>
                             </div>
-                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', minHeight: 190, whiteSpace: 'pre-wrap' }}>
+                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
                                 {claudeCodeShown}<span style={{ opacity: claudeCursorOpacity }}>▍</span>
                             </pre>
                         </div>
