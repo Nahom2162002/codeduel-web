@@ -752,17 +752,18 @@ export default function DuelPage() {
                         <select
                             value={language}
                             onChange={e => handleLanguageChange(e.target.value)}
+                            disabled={submitting}
                             className={jetbrainsMono.className}
                             style={{
                                 background: PANEL, border: `1px solid ${BORDER}`,
-                                padding: '8px 12px', color: BLUE, fontSize: 12.5, fontWeight: 700, cursor: 'pointer'
+                                padding: '8px 12px', color: BLUE, fontSize: 12.5, fontWeight: 700, cursor: submitting ? 'default' : 'pointer'
                             }}
                         >
                             {LANGUAGES.map(lang => <option key={lang.value} value={lang.value}>{lang.label}</option>)}
                         </select>
                     </div>
 
-                    <div className="duel-editor-mount" style={{ flex: 1, minHeight: 0 }}>
+                    <div className="duel-editor-mount" style={{ flex: 1, minHeight: 0, opacity: submitting ? 0.5 : 1, pointerEvents: submitting ? 'none' : 'auto', transition: 'opacity .15s' }}>
                         <MonacoEditor
                             height="100%"
                             language={language === 'cpp' ? 'cpp' : language}
@@ -783,7 +784,8 @@ export default function DuelPage() {
                                 fontLigatures: true,
                                 fontFamily: 'JetBrains Mono, Fira Code, monospace',
                                 contextmenu: false,
-                                dragAndDrop: false
+                                dragAndDrop: false,
+                                readOnly: submitting
                             }}
                         />
                     </div>
