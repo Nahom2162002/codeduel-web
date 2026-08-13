@@ -306,21 +306,27 @@ export default function LandingPage() {
                         </div>
                     </div>
 
-                    {showWinner && (
-                        <div style={{
-                            border: `1px solid ${winnerColor}`, background: `linear-gradient(180deg,${CARD},${PANEL})`,
-                            padding: '16px 20px', textAlign: 'center', position: 'relative', overflow: 'hidden',
-                            clipPath: 'polygon(0 0,100% 0,100% 84%,94% 100%,0 100%)', animation: 'cdFloat 2s ease-in-out infinite'
-                        }}>
-                            <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel complete</div>
-                            <div className={pressStart2P.className} style={{ fontSize: 15, color: winnerColor }}>
-                                {youWon ? 'You Win' : 'Claude Wins'}
-                            </div>
-                            <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginTop: 10 }}>
-                                {scoreYou} <span style={{ color: TEXT_DIMMER }}>—</span> {scoreClaude}
-                            </div>
+                    {/* Always mounted (visibility toggled, not conditionally rendered) so this
+                        reserves its layout space at all times — otherwise the arena's height
+                        changes when it appears, which shifts the hero grid row (alignItems:
+                        center) and makes the copy on the left visibly jump. */}
+                    <div style={{
+                        border: `1px solid ${winnerColor}`, background: `linear-gradient(180deg,${CARD},${PANEL})`,
+                        padding: '16px 20px', textAlign: 'center', position: 'relative', overflow: 'hidden',
+                        clipPath: 'polygon(0 0,100% 0,100% 84%,94% 100%,0 100%)',
+                        visibility: showWinner ? 'visible' : 'hidden',
+                        opacity: showWinner ? 1 : 0,
+                        transition: 'opacity .3s ease',
+                        animation: showWinner ? 'cdFloat 2s ease-in-out infinite' : 'none'
+                    }}>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel complete</div>
+                        <div className={pressStart2P.className} style={{ fontSize: 15, color: winnerColor }}>
+                            {youWon ? 'You Win' : 'Claude Wins'}
                         </div>
-                    )}
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginTop: 10 }}>
+                            {scoreYou} <span style={{ color: TEXT_DIMMER }}>—</span> {scoreClaude}
+                        </div>
+                    </div>
                 </div>
             </section>
 
