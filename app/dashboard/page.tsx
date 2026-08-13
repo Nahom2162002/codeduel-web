@@ -375,23 +375,27 @@ export default function DashboardPage() {
                     <div style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16,
                         border: `1px solid ${drills.streak.current > 0 ? BLUE + '55' : BORDER}`,
-                        background: drills.streak.current > 0 ? BLUE_BG : PANEL,
-                        padding: '20px 24px'
+                        background: drills.streak.current > 0 ? `linear-gradient(100deg,${BLUE_BG} 0%,${PANEL} 60%)` : PANEL,
+                        padding: '20px 24px', clipPath: 'polygon(0 0,100% 0,100% 88%,95% 100%,0 100%)'
                     }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-                            <div className={pressStart2P.className} style={{ fontSize: 20, color: drills.streak.current > 0 ? BLUE : NEUTRAL }}>
-                                🔥 {drills.streak.current}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+                            <div style={{ border: `1px solid ${drills.streak.current > 0 ? BLUE : BORDER}`, padding: '10px 16px', textAlign: 'center', clipPath: 'polygon(0 0,100% 0,100% 70%,80% 100%,0 100%)' }}>
+                                <div className={pressStart2P.className} style={{ fontSize: 18, color: drills.streak.current > 0 ? BLUE : NEUTRAL }}>
+                                    {drills.streak.current}
+                                </div>
+                                <div className={jetbrainsMono.className} style={{ fontSize: 8, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIMMER, marginTop: 4 }}>Day chain</div>
                             </div>
                             <div>
-                                <div className={chakraPetch.className} style={{ fontSize: 15, fontWeight: 600, marginBottom: 4, textTransform: 'uppercase' }}>Daily drills</div>
-                                <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM }}>
+                                <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 6 }}>Daily drills</div>
+                                <div style={{ fontSize: 15, fontWeight: 600, textTransform: 'uppercase' }}>
                                     {drills.problems.filter(p => p.completed).length}/3 done today{drills.allCompleted ? ' · complete' : ''}
                                 </div>
                             </div>
                         </div>
                         <Link href="/drills" className="cd-btn-primary" style={{
                             background: BLUE, color: 'oklch(12% 0.02 260)', padding: '10px 18px', fontFamily: jetbrainsMono.style.fontFamily,
-                            textDecoration: 'none', fontWeight: 700, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap'
+                            textDecoration: 'none', fontWeight: 700, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+                            clipPath: 'polygon(0 0,100% 0,100% 62%,90% 100%,0 100%)'
                         }}>
                             {drills.allCompleted ? 'View drills' : 'Start drilling →'}
                         </Link>

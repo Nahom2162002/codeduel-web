@@ -2,15 +2,20 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from './UpgradeBanner';
 import posthog from 'posthog-js';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
 
 interface UserMenuProps {
     username: string;
@@ -89,72 +94,77 @@ export default function UserMenu({ username, plan, hasHadTrial = false, isTriali
         boxSizing: 'border-box',
         textAlign: 'left',
         padding: '10px 12px',
-        borderRadius: 6,
         border: 'none',
         background: 'transparent',
-        color: 'oklch(88% 0.02 260)',
-        fontSize: 14,
+        color: TEXT_DIM,
+        fontSize: 11,
+        fontWeight: 700,
+        letterSpacing: '.1em',
+        textTransform: 'uppercase',
         textDecoration: 'none',
         cursor: 'pointer'
     };
 
     return (
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-            {isPro && (
-                <span className={jetbrainsMono.className} style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: '3px 9px',
-                    borderRadius: 20,
-                    background: BLUE,
-                    color: 'oklch(16% 0.02 260)'
-                }}>
-                    PRO
-                </span>
-            )}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span className={jetbrainsMono.className} style={{
+                fontSize: 10,
+                fontWeight: 700,
+                letterSpacing: '.16em',
+                padding: '4px 9px',
+                border: `1px solid ${isPro ? BLUE : BORDER}`,
+                color: isPro ? BLUE : TEXT_DIM
+            }}>
+                {isPro ? 'PRO' : 'FREE'}
+            </span>
 
             <div
                 onClick={() => setOpen(o => !o)}
-                className={spaceGrotesk.className}
-                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, color: 'oklch(85% 0.02 260)', userSelect: 'none' }}
+                className={chakraPetch.className}
+                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, fontSize: 15, fontWeight: 600, color: 'oklch(92% 0.01 260)', userSelect: 'none' }}
             >
                 {username}
-                <span style={{ fontSize: 11, color: 'oklch(55% 0.02 260)', transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s' }}>▾</span>
+                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s' }}>▾</span>
             </div>
 
             {open && (
                 <>
                     <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
                     <div style={{
-                        position: 'absolute', top: 32, right: 0, width: 220,
-                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(32% 0.02 260)',
-                        borderRadius: 10, padding: 8, zIndex: 100,
+                        position: 'absolute', top: 36, right: 0, width: 220,
+                        background: `linear-gradient(180deg,${CARD},${PANEL})`, border: `1px solid ${BORDER}`,
+                        padding: 8, zIndex: 100,
+                        clipPath: 'polygon(0 0,100% 0,100% 94%,95% 100%,0 100%)',
                         boxShadow: '0 12px 32px oklch(0% 0 0 / 0.5)'
                     }}>
-                        <button onClick={handleMenuClick} disabled={loading} className={spaceGrotesk.className} style={{ ...itemStyle, cursor: loading ? 'not-allowed' : 'pointer' }}>
+                        <button onClick={handleMenuClick} disabled={loading} className={`${jetbrainsMono.className} cd-menu-item`} style={{ ...itemStyle, cursor: loading ? 'not-allowed' : 'pointer' }}>
                             {loading ? 'Loading...' : isPro ? (isTrialing ? 'Cancel Trial' : 'Manage Subscription') : 'Upgrade to Pro'}
                         </button>
 
                         {error && (
-                            <p style={{ color: ORANGE, fontSize: 12, lineHeight: 1.5, margin: '0 4px 6px', padding: '0 8px' }}>
+                            <p className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 11, lineHeight: 1.5, margin: '0 4px 6px', padding: '0 8px' }}>
                                 {error}
                             </p>
                         )}
 
                         {isPro && (
-                            <Link href="/dashboard" onClick={() => setOpen(false)} className={spaceGrotesk.className} style={itemStyle}>
+                            <Link href="/dashboard" onClick={() => setOpen(false)} className={`${jetbrainsMono.className} cd-menu-item`} style={itemStyle}>
                                 Dashboard
                             </Link>
                         )}
 
-                        <div style={{ height: 1, background: 'oklch(30% 0.02 260)', margin: '6px 4px' }} />
+                        <div style={{ height: 1, background: BORDER, margin: '6px 4px' }} />
 
-                        <button onClick={handleLogout} className={spaceGrotesk.className} style={itemStyle}>
+                        <button onClick={handleLogout} className={`${jetbrainsMono.className} cd-menu-item`} style={itemStyle}>
                             Log out
                         </button>
                     </div>
                 </>
             )}
+
+            <style>{`
+                .cd-menu-item:hover:not(:disabled) { background: ${BG} !important; color: oklch(96% 0.01 260) !important; }
+            `}</style>
 
             {showUpgrade && (
                 <div style={{

@@ -280,8 +280,9 @@ export default function ProblemsPage() {
                 <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 30px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28, flexWrap: 'wrap', border: `1px solid ${drills.streak.current > 0 ? 'oklch(75% 0.15 55 / 0.4)' : BORDER}`, background: `linear-gradient(100deg,${ORANGE_BG} 0%,${PANEL} 60%)`, padding: '20px 24px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                            <div className={pressStart2P.className} style={{ width: 50, height: 50, border: `1px solid ${ORANGE}`, display: 'grid', placeItems: 'center', fontSize: 14, color: ORANGE, clipPath: 'polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)' }}>
-                                🔥{drills.streak.current}
+                            <div style={{ width: 50, height: 50, border: `1px solid ${ORANGE}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', clipPath: 'polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)' }}>
+                                <span className={pressStart2P.className} style={{ fontSize: 13, color: ORANGE }}>{drills.streak.current}</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 6.5, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER, marginTop: 3 }}>Days</span>
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: ORANGE }}>Priority directive · daily drills</span>

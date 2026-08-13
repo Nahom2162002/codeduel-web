@@ -160,7 +160,8 @@ export default function LandingPage() {
     const claudeCodeShown = CLAUDE_CODE.slice(0, claudeIdx);
     const youCursorOpacity = youIdx < YOU_CODE.length ? (cursorOn ? 1 : 0) : 0;
     const claudeCursorOpacity = claudeIdx < CLAUDE_CODE.length ? (cursorOn ? 1 : 0) : 0;
-    const winnerText = scoreYou >= scoreClaude ? 'YOU WIN — 87 to 82' : 'CLAUDE WINS — 82 to 87';
+    const youWon = scoreYou >= scoreClaude;
+    const winnerColor = youWon ? BLUE : ORANGE;
 
     const cdStyles = `
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
@@ -245,13 +246,6 @@ export default function LandingPage() {
                         &gt; Because the best way to stay sharp in the age of AI is to compete with it.
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
-                        <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                            background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700, letterSpacing: '.2em',
-                            textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '17px 30px', textDecoration: 'none',
-                            clipPath: 'polygon(0 0,100% 0,100% 70%,94% 100%,0 100%)'
-                        }}>
-                            Start dueling
-                        </Link>
                         <a href="#how-it-works" className={`${jetbrainsMono.className} cd-btn-ghost`} style={{
                             border: `1px solid ${BORDER}`, color: TEXT_DIM, fontSize: 12, fontWeight: 700, letterSpacing: '.2em',
                             textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '17px 26px', textDecoration: 'none'
@@ -308,8 +302,18 @@ export default function LandingPage() {
                     </div>
 
                     {showWinner && (
-                        <div className={pressStart2P.className} style={{ textAlign: 'center', fontSize: 11, color: BLUE, animation: 'cdFloat 2s ease-in-out infinite' }}>
-                            🏆 {winnerText}
+                        <div style={{
+                            border: `1px solid ${winnerColor}`, background: `linear-gradient(180deg,${CARD},${PANEL})`,
+                            padding: '16px 20px', textAlign: 'center', position: 'relative', overflow: 'hidden',
+                            clipPath: 'polygon(0 0,100% 0,100% 84%,94% 100%,0 100%)', animation: 'cdFloat 2s ease-in-out infinite'
+                        }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel complete</div>
+                            <div className={pressStart2P.className} style={{ fontSize: 15, color: winnerColor }}>
+                                {youWon ? 'You Win' : 'Claude Wins'}
+                            </div>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginTop: 10 }}>
+                                {scoreYou} <span style={{ color: TEXT_DIMMER }}>—</span> {scoreClaude}
+                            </div>
                         </div>
                     )}
                 </div>
