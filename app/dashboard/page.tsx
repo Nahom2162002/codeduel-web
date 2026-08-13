@@ -200,6 +200,8 @@ export default function DashboardPage() {
         }
         @media (max-width: 420px) {
             .cd-page .cd-stat-grid { grid-template-columns: 1fr !important; }
+            .cd-page .cd-combat-row { grid-template-columns: 48px minmax(0,1fr) auto !important; gap: 10px !important; }
+            .cd-page .cd-combat-row .cd-hide-mobile { display: none !important; }
         }
     `;
 
@@ -467,7 +469,7 @@ export default function DashboardPage() {
                             const bg = duel.result === 'win' ? BLUE_BG : duel.result === 'loss' ? ORANGE_BG : NEUTRAL_BG;
                             const fg = duel.result === 'win' ? BLUE : duel.result === 'loss' ? ORANGE : NEUTRAL;
                             return (
-                                <Link key={duel._id} href={`/results/${duel._id}`} className="cd-row" style={{
+                                <Link key={duel._id} href={`/results/${duel._id}`} className="cd-row cd-combat-row" style={{
                                     display: 'grid', gridTemplateColumns: '64px minmax(120px,1fr) auto auto auto', gap: 14, alignItems: 'center',
                                     padding: '15px 20px', borderBottom: `1px solid ${BORDER_SOFT}`, textDecoration: 'none', color: 'inherit'
                                 }}>
@@ -477,8 +479,8 @@ export default function DashboardPage() {
                                     <span className={chakraPetch.className} style={{ fontSize: 14.5, fontWeight: 600, color: 'oklch(93% 0.01 260)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                         {duel.problemId?.title || 'Unknown Problem'}
                                     </span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, whiteSpace: 'nowrap' }}>{duel.userScore} – {duel.aiScore}</span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER, whiteSpace: 'nowrap' }}>{timeAgo(duel.completedAt)}</span>
+                                    <span className={`${jetbrainsMono.className} cd-hide-mobile`} style={{ fontSize: 11, color: TEXT_DIM, whiteSpace: 'nowrap' }}>{duel.userScore} – {duel.aiScore}</span>
+                                    <span className={`${jetbrainsMono.className} cd-hide-mobile`} style={{ fontSize: 11, color: TEXT_DIMMER, whiteSpace: 'nowrap' }}>{timeAgo(duel.completedAt)}</span>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11, textAlign: 'right', whiteSpace: 'nowrap', minWidth: 40, color: duel.eloChange < 0 ? ORANGE : BLUE }}>
                                         {duel.eloChange >= 0 ? '+' : ''}{duel.eloChange}
                                     </span>

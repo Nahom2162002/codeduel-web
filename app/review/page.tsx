@@ -364,6 +364,8 @@ export default function ReviewPage() {
             .cd-page .cd-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
             .cd-page .cd-nav-links { gap: 16px !important; font-size: 11px !important; }
             .cd-page main, .cd-page section { padding-left: 20px !important; padding-right: 20px !important; }
+            .cd-page .cd-mode-grid { grid-template-columns: 1fr !important; }
+            .cd-page .cd-diag-stats { grid-template-columns: 1fr !important; }
         }
     `;
 
@@ -435,7 +437,7 @@ export default function ReviewPage() {
                     &gt; Two ways to sharpen up: get Claude's eyes on code you wrote, or find the defects in a planted submission before the analyzer does.
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 30, maxWidth: 760 }}>
+                <div className="cd-mode-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 30, maxWidth: 760 }}>
                     <div
                         onClick={() => setMode('own')}
                         className="cd-mode-tile"
@@ -601,7 +603,7 @@ export default function ReviewPage() {
 
                 {mode === 'diagnostics' && (
                     <div style={{ maxWidth: 720 }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 20 }}>
+                        <div className="cd-diag-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 20 }}>
                             {[
                                 { value: diagStats?.matchRate != null ? `${diagStats.matchRate}%` : '—', label: 'Findings matched', color: BLUE },
                                 { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'oklch(93% 0.01 260)' },
@@ -843,7 +845,7 @@ export default function ReviewPage() {
                             </div>
                         </div>
 
-                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+                        <div className="cd-diag-stats" style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
                             {[
                                 { value: diagStats?.matchRate != null ? `${diagStats.matchRate}%` : '—', label: 'Findings matched', color: BLUE },
                                 { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'oklch(93% 0.01 260)' },
