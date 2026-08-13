@@ -43,7 +43,7 @@ export interface PracticeSessionConfig {
     position: number;
     // The queue index the session actually began at — "Session length" counts
     // routines from here, not from the front of queueIds, since a session can
-    // be started mid-queue (see startFromQueueRow).
+    // be started from any selected row, not just the first.
     startPosition: number;
     sessionLength: number | 'endless';
     timerMode: TimerMode;
@@ -90,6 +90,7 @@ export default function PracticePage() {
 
     const [sessionLength, setSessionLength] = useState<number | 'endless'>(6);
     const [timerMode, setTimerMode] = useState<TimerMode>('off');
+    const [selected, setSelected] = useState<{ source: 'queue'; index: number } | { source: 'list'; id: string } | null>(null);
 
     const toggleCategory = (cat: string) => {
         setExpandedCategories(prev => {
@@ -122,20 +123,6 @@ export default function PracticePage() {
         const config: PracticeSessionConfig = { queueIds, position: startPosition, startPosition, sessionLength, timerMode };
         sessionStorage.setItem(PRACTICE_SESSION_KEY, JSON.stringify(config));
         router.push(`/practice/${queueIds[startPosition]}`);
-    };
-
-    const startFromQueueRow = (index: number) => {
-        if (!data?.queue) return;
-        beginSession(data.queue.map(q => q._id), index);
-    };
-
-    const initiateSession = () => {
-        if (!data?.queue || data.queue.length === 0) return;
-        beginSession(data.queue.map(q => q._id), 0);
-    };
-
-    const startAdhoc = (problemId: string) => {
-        beginSession([problemId], 0);
     };
 
     const cdStyles = `
@@ -201,6 +188,42 @@ export default function PracticePage() {
     const groupedProblems = filteredProblems.reduce((acc, p) => { (acc[p.category] ||= []).push(p); return acc; }, {} as Record<string, ProblemSummary[]>);
     const sortedCategories = Object.keys(groupedProblems).sort((a, b) => (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b));
 
+    // Same top-to-bottom order the list below actually renders in (grouped by
+    // category, alphabetically) — "Session length" walks through this same
+    // sequence starting at whichever row was picked, mirroring how the
+    // weak-spot queue works, and skips anything the free plan can't open.
+    const visibleFlatList = sortedCategories.flatMap(cat => groupedProblems[cat]).filter(p => !(p.isPremium && !isPro));
+
+    const toggleQueueSelection = (index: number) => {
+        setSelected(prev => (prev?.source === 'queue' && prev.index === index) ? null : { source: 'queue', index });
+    };
+    const toggleListSelection = (id: string) => {
+        setSelected(prev => (prev?.source === 'list' && prev.id === id) ? null : { source: 'list', id });
+    };
+
+    const selectedQueueEntry = selected?.source === 'queue' ? data?.queue?.[selected.index] : null;
+    const selectedListEntry = selected?.source === 'list' ? visibleFlatList.find(p => p._id === selected.id) : null;
+    const selectedTitle = selectedQueueEntry?.title ?? selectedListEntry?.title ?? null;
+
+    const canInitiate = !!selected || (!!data?.queue && data.queue.length > 0);
+
+    const initiateSession = () => {
+        if (selected?.source === 'list') {
+            const idx = visibleFlatList.findIndex(p => p._id === selected.id);
+            if (idx === -1) return;
+            beginSession(visibleFlatList.map(p => p._id), idx);
+            return;
+        }
+        if (selected?.source === 'queue') {
+            if (!data?.queue) return;
+            beginSession(data.queue.map(q => q._id), selected.index);
+            return;
+        }
+        if (data?.queue && data.queue.length > 0) {
+            beginSession(data.queue.map(q => q._id), 0);
+        }
+    };
+
     const searchInput = (
         <input
             value={search}
@@ -229,14 +252,18 @@ export default function PracticePage() {
                         </div>
                         {isOpen && groupedProblems[cat].map(p => {
                             const locked = p.isPremium && !isPro;
+                            const isSelected = selected?.source === 'list' && selected.id === p._id;
                             const c = diffColors(p.difficulty);
                             return (
-                                <div key={p._id} onClick={() => !locked && startAdhoc(p._id)} className="cd-row" style={{
+                                <div key={p._id} onClick={() => !locked && toggleListSelection(p._id)} className="cd-row" style={{
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                                    padding: '12px 16px 12px 32px', cursor: locked ? 'default' : 'pointer', borderBottom: `1px solid ${BORDER_SOFT}`, opacity: locked ? 0.6 : 1
+                                    padding: '12px 16px 12px 32px', cursor: locked ? 'default' : 'pointer', borderBottom: `1px solid ${BORDER_SOFT}`,
+                                    opacity: locked ? 0.6 : 1, background: isSelected ? BLUE_BG : 'transparent'
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                                        {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
+                                        {locked ? <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span> : (
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 12, color: isSelected ? BLUE : TEXT_DIMMER, flexShrink: 0 }}>{isSelected ? '✓' : '○'}</span>
+                                        )}
                                         <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
                                     </div>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.04em', padding: '4px 8px', background: c.bg, color: c.color, textTransform: 'uppercase', flexShrink: 0 }}>{p.difficulty}</span>
@@ -294,10 +321,12 @@ export default function PracticePage() {
                         {data?.queue && data.queue.map((q, i) => {
                             const tag = TAG_META[q.tag];
                             const c = diffColors(q.difficulty);
+                            const isSelected = selected?.source === 'queue' && selected.index === i;
                             return (
-                                <div key={q._id} className="cd-row cd-queue-row" style={{
+                                <div key={q._id} onClick={() => toggleQueueSelection(i)} className="cd-row cd-queue-row" style={{
                                     display: 'grid', gridTemplateColumns: '56px minmax(0,1fr) 160px 120px', gap: 18, alignItems: 'center',
-                                    padding: '17px 24px', borderBottom: `1px solid ${BORDER_SOFT}`, animation: 'cdBootIn .3s ease both'
+                                    padding: '17px 24px', borderBottom: `1px solid ${BORDER_SOFT}`, animation: 'cdBootIn .3s ease both',
+                                    cursor: 'pointer', background: isSelected ? BLUE_BG : 'transparent'
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                         <div style={{ width: 3, height: 40, background: tag.color }} />
@@ -308,13 +337,12 @@ export default function PracticePage() {
                                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.06em', color: TEXT_DIM, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.reason}</span>
                                     </div>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '4px 8px', justifySelf: 'start', background: tag.bg, color: tag.color }}>{tag.label}</span>
-                                    <button onClick={() => startFromQueueRow(i)} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                        justifySelf: 'end', border: `1px solid ${BORDER}`, background: 'transparent', color: BLUE, fontSize: 10, fontWeight: 700,
-                                        letterSpacing: '.18em', textTransform: 'uppercase', padding: '10px 14px', cursor: 'pointer',
-                                        clipPath: 'polygon(0 0,100% 0,100% 68%,88% 100%,0 100%)'
+                                    <span className={jetbrainsMono.className} style={{
+                                        justifySelf: 'end', fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase',
+                                        color: isSelected ? BLUE : TEXT_DIMMER
                                     }}>
-                                        Train
-                                    </button>
+                                        {isSelected ? '✓ Selected' : 'Select'}
+                                    </span>
                                 </div>
                             );
                         })}
@@ -353,14 +381,25 @@ export default function PracticePage() {
                                 </div>
                             </div>
                         </div>
+
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11, color: selectedTitle ? BLUE : TEXT_DIMMER, marginTop: 18, lineHeight: 1.6 }}>
+                            {selectedTitle ? (
+                                <>Starting from: <span style={{ color: 'oklch(96% 0.01 260)' }}>{selectedTitle}</span>{' '}
+                                    <span onClick={() => setSelected(null)} style={{ color: TEXT_DIMMER, cursor: 'pointer', textDecoration: 'underline' }}>clear</span>
+                                </>
+                            ) : (data?.queue && data.queue.length > 0)
+                                ? 'No routine selected — starts from the top of the weak-spot queue.'
+                                : 'Pick a problem to begin.'}
+                        </div>
+
                         <button
                             onClick={initiateSession}
-                            disabled={!data?.queue || data.queue.length === 0}
+                            disabled={!canInitiate}
                             className={`${jetbrainsMono.className} cd-btn-primary`}
                             style={{
-                                width: '100%', marginTop: 22, border: 'none', background: (!data?.queue || data.queue.length === 0) ? BORDER : BLUE,
+                                width: '100%', marginTop: 10, border: 'none', background: canInitiate ? BLUE : BORDER,
                                 color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.22em', textTransform: 'uppercase',
-                                padding: 15, cursor: (!data?.queue || data.queue.length === 0) ? 'default' : 'pointer',
+                                padding: 15, cursor: canInitiate ? 'pointer' : 'default',
                                 clipPath: 'polygon(0 0,100% 0,100% 72%,96% 100%,0 100%)'
                             }}
                         >
