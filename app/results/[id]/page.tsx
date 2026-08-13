@@ -211,6 +211,7 @@ export default function ResultsPage() {
                     .app-page .app-nav-links { gap: 16px !important; font-size: 11px !important; }
                     .app-page .score-grid { grid-template-columns: 1fr !important; }
                     .app-page .score-grid > div:nth-child(2) { padding: 4px 0 !important; }
+                    .app-page .cd-io-grid { grid-template-columns: 1fr !important; }
                 }
             `}</style>
             {nav}
@@ -373,7 +374,7 @@ export default function ResultsPage() {
                                         <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Expected Output</p>
                                         <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
                                     </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                    <div className="cd-io-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                                         <div>
                                             <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Your Output</p>
                                             <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.userError ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
