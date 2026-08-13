@@ -27,7 +27,7 @@ const TEXT_DIM = 'oklch(62% 0.02 260)';
 const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 const MAX_ATTEMPTS = 3;
-const TIMER_SECONDS = 15 * 60;
+const TIMER_SECONDS = 30 * 60;
 
 interface Problem {
     _id: string; title: string; description: string; difficulty: 'easy' | 'medium' | 'hard'; category: string;
@@ -317,13 +317,20 @@ export default function PracticeSolvePage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER_SOFT}`, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
                 <Link href="/practice" style={{ color: TEXT_DIM, textDecoration: 'none', fontSize: 13 }}>← Back to Practice</Link>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    {sessionConfig && sessionConfig.queueIds.length > 1 && (
-                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>
-                            Routine {sessionConfig.position - sessionConfig.startPosition + 1} of {sessionConfig.sessionLength === 'endless'
-                                ? sessionConfig.queueIds.length - sessionConfig.startPosition
-                                : Math.min(sessionConfig.sessionLength, sessionConfig.queueIds.length - sessionConfig.startPosition)}
-                        </span>
-                    )}
+                    {sessionConfig && sessionConfig.queueIds.length > 1 && (() => {
+                        const remaining = sessionConfig.queueIds.length - sessionConfig.startPosition;
+                        const total = sessionConfig.sessionLength === 'endless' ? remaining : Math.min(sessionConfig.sessionLength, remaining);
+                        const wasCapped = sessionConfig.sessionLength !== 'endless' && remaining < sessionConfig.sessionLength;
+                        return (
+                            <span
+                                className={jetbrainsMono.className}
+                                style={{ fontSize: 11, color: TEXT_DIMMER }}
+                                title={wasCapped ? `Only ${remaining} routine${remaining === 1 ? '' : 's'} were available from where this session started, so it's running ${remaining} instead of the ${sessionConfig.sessionLength} selected.` : undefined}
+                            >
+                                Routine {sessionConfig.position - sessionConfig.startPosition + 1} of {total}{wasCapped ? '*' : ''}
+                            </span>
+                        );
+                    })()}
                     {timerActive && (
                         <span className={jetbrainsMono.className} style={{ fontSize: 12, color: timerWarn ? ORANGE : BLUE, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span style={{ width: 6, height: 6, background: timerWarn ? ORANGE : BLUE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
