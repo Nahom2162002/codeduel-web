@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
-import UpgradeBanner from '../components/UpgradeBanner';
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
@@ -196,9 +195,58 @@ export default function PracticePage() {
     if (loading) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: TEXT_DIM, fontSize: 13 }}>&gt; loading practice queue…</div>);
     if (data?.error && !data.requiresPro) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: ORANGE, fontSize: 13 }}>&gt; {data.error}</div>);
 
+    const isPro = me?.plan === 'pro';
     const filteredProblems = problems.filter(p => p.title.toLowerCase().includes(search.trim().toLowerCase()));
     const groupedProblems = filteredProblems.reduce((acc, p) => { (acc[p.category] ||= []).push(p); return acc; }, {} as Record<string, ProblemSummary[]>);
     const sortedCategories = Object.keys(groupedProblems).sort((a, b) => (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b));
+
+    const searchInput = (
+        <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search problems…"
+            className={jetbrainsMono.className}
+            style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '10px 14px', fontSize: 13, color: 'oklch(92% 0.01 260)', outline: 'none' }}
+        />
+    );
+
+    const problemList = (
+        <>
+            {filteredProblems.length === 0 && (
+                <div className={jetbrainsMono.className} style={{ padding: 24, textAlign: 'center', color: TEXT_DIMMER, fontSize: 12.5 }}>No problems match &quot;{search}&quot;</div>
+            )}
+            {sortedCategories.map(cat => {
+                const isOpen = search.trim() !== '' || expandedCategories.has(cat);
+                return (
+                    <div key={cat}>
+                        <div onClick={() => toggleCategory(cat)} className={jetbrainsMono.className} style={{
+                            position: 'sticky', top: 0, zIndex: 1, cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 8,
+                            background: CARD, padding: '7px 16px', fontSize: 10, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', borderBottom: `1px solid ${BORDER_SOFT}`
+                        }}>
+                            <span style={{ display: 'inline-block', transition: 'transform 0.15s', transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 9 }}>▶</span>
+                            {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
+                        </div>
+                        {isOpen && groupedProblems[cat].map(p => {
+                            const locked = p.isPremium && !isPro;
+                            const c = diffColors(p.difficulty);
+                            return (
+                                <div key={p._id} onClick={() => !locked && startAdhoc(p._id)} className="cd-row" style={{
+                                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                                    padding: '12px 16px 12px 32px', cursor: locked ? 'default' : 'pointer', borderBottom: `1px solid ${BORDER_SOFT}`, opacity: locked ? 0.6 : 1
+                                }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                        {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
+                                        <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                                    </div>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.04em', padding: '4px 8px', background: c.bg, color: c.color, textTransform: 'uppercase', flexShrink: 0 }}>{p.difficulty}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                );
+            })}
+        </>
+    );
 
     const paramOption = <T,>(current: T, value: T, onClick: () => void, label: string) => (
         <button key={label} onClick={onClick} className={`${jetbrainsMono.className} cd-param-opt`} style={{
@@ -221,56 +269,66 @@ export default function PracticePage() {
             </section>
 
             <section className="cd-practice-grid" style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 26px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 420px', gap: 14, alignItems: 'start' }}>
-                <div style={{ border: `1px solid ${BORDER}`, background: PANEL }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: `1px solid ${BORDER_SOFT}`, flexWrap: 'wrap', gap: 8 }}>
-                        <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Weak-spot queue · auto-assembled</span>
-                        {data?.queue && <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: BLUE }}>{data.queue.length} routine{data.queue.length === 1 ? '' : 's'} staged</span>}
-                    </div>
-
-                    {data?.requiresPro && <div style={{ padding: 24 }}><UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="practice" /></div>}
-
-                    {data?.noWeakCategories && (
-                        <div style={{ padding: '32px 24px' }}>
-                            <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Not enough data yet</div>
-                            <div className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12.5, lineHeight: 1.7 }}>{data.message}</div>
+                {isPro ? (
+                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: `1px solid ${BORDER_SOFT}`, flexWrap: 'wrap', gap: 8 }}>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Weak-spot queue · auto-assembled</span>
+                            {data?.queue && <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: BLUE }}>{data.queue.length} routine{data.queue.length === 1 ? '' : 's'} staged</span>}
                         </div>
-                    )}
 
-                    {data?.queueComplete && (
-                        <div style={{ padding: '32px 24px' }}>
-                            <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: BLUE }}>Queue cleared</div>
-                            <div className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12.5, lineHeight: 1.7 }}>{data.message}</div>
-                        </div>
-                    )}
-
-                    {data?.queue && data.queue.map((q, i) => {
-                        const tag = TAG_META[q.tag];
-                        const c = diffColors(q.difficulty);
-                        return (
-                            <div key={q._id} className="cd-row cd-queue-row" style={{
-                                display: 'grid', gridTemplateColumns: '56px minmax(0,1fr) 160px 120px', gap: 18, alignItems: 'center',
-                                padding: '17px 24px', borderBottom: `1px solid ${BORDER_SOFT}`, animation: 'cdBootIn .3s ease both'
-                            }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                    <div style={{ width: 3, height: 40, background: tag.color }} />
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>Q-{String(i + 1).padStart(2, '0')}</span>
-                                </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                                    <span style={{ fontFamily: chakraPetch.style.fontFamily, fontSize: 16, fontWeight: 600, color: 'oklch(93% 0.01 260)' }}>{q.title}</span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.06em', color: TEXT_DIM, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.reason}</span>
-                                </div>
-                                <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '4px 8px', justifySelf: 'start', background: tag.bg, color: tag.color }}>{tag.label}</span>
-                                <button onClick={() => startFromQueueRow(i)} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                    justifySelf: 'end', border: `1px solid ${BORDER}`, background: 'transparent', color: BLUE, fontSize: 10, fontWeight: 700,
-                                    letterSpacing: '.18em', textTransform: 'uppercase', padding: '10px 14px', cursor: 'pointer',
-                                    clipPath: 'polygon(0 0,100% 0,100% 68%,88% 100%,0 100%)'
-                                }}>
-                                    Train
-                                </button>
+                        {data?.noWeakCategories && (
+                            <div style={{ padding: '32px 24px' }}>
+                                <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Not enough data yet</div>
+                                <div className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12.5, lineHeight: 1.7 }}>{data.message}</div>
                             </div>
-                        );
-                    })}
-                </div>
+                        )}
+
+                        {data?.queueComplete && (
+                            <div style={{ padding: '32px 24px' }}>
+                                <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: BLUE }}>Queue cleared</div>
+                                <div className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12.5, lineHeight: 1.7 }}>{data.message}</div>
+                            </div>
+                        )}
+
+                        {data?.queue && data.queue.map((q, i) => {
+                            const tag = TAG_META[q.tag];
+                            const c = diffColors(q.difficulty);
+                            return (
+                                <div key={q._id} className="cd-row cd-queue-row" style={{
+                                    display: 'grid', gridTemplateColumns: '56px minmax(0,1fr) 160px 120px', gap: 18, alignItems: 'center',
+                                    padding: '17px 24px', borderBottom: `1px solid ${BORDER_SOFT}`, animation: 'cdBootIn .3s ease both'
+                                }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                        <div style={{ width: 3, height: 40, background: tag.color }} />
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>Q-{String(i + 1).padStart(2, '0')}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                                        <span style={{ fontFamily: chakraPetch.style.fontFamily, fontSize: 16, fontWeight: 600, color: 'oklch(93% 0.01 260)' }}>{q.title}</span>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.06em', color: TEXT_DIM, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.reason}</span>
+                                    </div>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '4px 8px', justifySelf: 'start', background: tag.bg, color: tag.color }}>{tag.label}</span>
+                                    <button onClick={() => startFromQueueRow(i)} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                                        justifySelf: 'end', border: `1px solid ${BORDER}`, background: 'transparent', color: BLUE, fontSize: 10, fontWeight: 700,
+                                        letterSpacing: '.18em', textTransform: 'uppercase', padding: '10px 14px', cursor: 'pointer',
+                                        clipPath: 'polygon(0 0,100% 0,100% 68%,88% 100%,0 100%)'
+                                    }}>
+                                        Train
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL }}>
+                        <div style={{ padding: '18px 24px', borderBottom: `1px solid ${BORDER_SOFT}` }}>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Pick a problem</span>
+                        </div>
+                        <div style={{ padding: '16px 24px 0' }}>{searchInput}</div>
+                        <div style={{ maxHeight: 520, overflowY: 'auto', marginTop: 12 }}>
+                            {problemList}
+                        </div>
+                    </div>
+                )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <div style={{ border: `1px solid ${BORDER}`, background: `linear-gradient(180deg,${CARD},${PANEL})`, padding: '22px 24px', position: 'relative', overflow: 'hidden' }}>
@@ -329,55 +387,19 @@ export default function PracticePage() {
                 </div>
             </section>
 
-            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 80px' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-                    <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Or pick any problem</span>
-                </div>
+            {isPro && (
+                <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 80px' }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Or pick any problem</span>
+                    </div>
 
-                <input
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder="Search problems…"
-                    className={jetbrainsMono.className}
-                    style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '10px 14px', fontSize: 13, color: 'oklch(92% 0.01 260)', outline: 'none', marginBottom: 12, maxWidth: 500 }}
-                />
+                    <div style={{ marginBottom: 12, maxWidth: 500 }}>{searchInput}</div>
 
-                <div style={{ border: `1px solid ${BORDER}`, background: PANEL, maxHeight: 400, overflowY: 'auto', maxWidth: 700 }}>
-                    {filteredProblems.length === 0 && (
-                        <div className={jetbrainsMono.className} style={{ padding: 24, textAlign: 'center', color: TEXT_DIMMER, fontSize: 12.5 }}>No problems match &quot;{search}&quot;</div>
-                    )}
-                    {sortedCategories.map(cat => {
-                        const isOpen = search.trim() !== '' || expandedCategories.has(cat);
-                        return (
-                            <div key={cat}>
-                                <div onClick={() => toggleCategory(cat)} className={jetbrainsMono.className} style={{
-                                    position: 'sticky', top: 0, zIndex: 1, cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 8,
-                                    background: CARD, padding: '7px 16px', fontSize: 10, fontWeight: 700, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', borderBottom: `1px solid ${BORDER_SOFT}`
-                                }}>
-                                    <span style={{ display: 'inline-block', transition: 'transform 0.15s', transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 9 }}>▶</span>
-                                    {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
-                                </div>
-                                {isOpen && groupedProblems[cat].map(p => {
-                                    const locked = p.isPremium && me?.plan !== 'pro';
-                                    const c = diffColors(p.difficulty);
-                                    return (
-                                        <div key={p._id} onClick={() => !locked && startAdhoc(p._id)} className="cd-row" style={{
-                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                                            padding: '12px 16px 12px 32px', cursor: locked ? 'default' : 'pointer', borderBottom: `1px solid ${BORDER_SOFT}`, opacity: locked ? 0.6 : 1
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                                                {locked && <span style={{ fontSize: 12.5, flexShrink: 0 }}>🔒</span>}
-                                                <span style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
-                                            </div>
-                                            <span className={jetbrainsMono.className} style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.04em', padding: '4px 8px', background: c.bg, color: c.color, textTransform: 'uppercase', flexShrink: 0 }}>{p.difficulty}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        );
-                    })}
-                </div>
-            </section>
+                    <div style={{ border: `1px solid ${BORDER}`, background: PANEL, maxHeight: 400, overflowY: 'auto', maxWidth: 700 }}>
+                        {problemList}
+                    </div>
+                </section>
+            )}
 
             <footer style={{ borderTop: `1px solid ${BORDER_SOFT}`, padding: '26px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, maxWidth: 1440, margin: '0 auto', flexWrap: 'wrap' }}>
                 <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>CodeDuel — stay sharp</span>

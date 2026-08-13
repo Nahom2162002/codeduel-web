@@ -80,11 +80,8 @@ export async function POST(req: NextRequest) {
             const dayKey = new Date();
             dayKey.setHours(0, 0, 0, 0);
             const existing = await DailyDuelCount.findOne({ userId: user._id, date: dayKey });
-            if (existing && existing.practiceCount >= 1) {
-                return NextResponse.json({ error: 'Guided Practice is limited to 1 session per day on the free plan.', practiceLimitReached: true }, { status: 403, headers: corsHeaders });
-            }
-            if (existing && existing.count >= 3) {
-                return NextResponse.json({ error: 'Free tier limit reached. Upgrade to Pro for unlimited duels.', limitReached: true }, { status: 403, headers: corsHeaders });
+            if (existing && existing.practiceCount >= 2) {
+                return NextResponse.json({ error: 'Guided Practice is limited to 2 sessions per day on the free plan.', practiceLimitReached: true }, { status: 403, headers: corsHeaders });
             }
         }
 

@@ -72,32 +72,25 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
         }
 
-        // Free users get 3 total free slots/day (shared with real duels), but
-        // only 1 of those may be spent on Practice — reserved once, on the
-        // first attempt of a session, not on every retry within it.
+        // Free users get 3 duels/day and, separately, 2 Guided Practice
+        // sessions/day — the two no longer share a pool. Reserved once, on
+        // the first attempt of a session, not on every retry within it.
         if (user.plan === 'free' && attemptNumber === 1) {
             dayKey = new Date();
             dayKey.setHours(0, 0, 0, 0);
 
             try {
                 await DailyDuelCount.findOneAndUpdate(
-                    { userId: user._id, date: dayKey, count: { $lt: 3 }, practiceCount: { $lt: 1 } },
-                    { $inc: { count: 1, practiceCount: 1 } },
+                    { userId: user._id, date: dayKey, practiceCount: { $lt: 2 } },
+                    { $inc: { practiceCount: 1 } },
                     { upsert: true, new: true }
                 );
                 reservedSlot = true;
             } catch (reserveErr: any) {
                 if (reserveErr.code === 11000) {
-                    const existing = await DailyDuelCount.findOne({ userId: user._id, date: dayKey });
-                    if (existing && existing.practiceCount >= 1) {
-                        return NextResponse.json({
-                            error: 'Guided Practice is limited to 1 session per day on the free plan.',
-                            practiceLimitReached: true
-                        }, { status: 403, headers: corsHeaders });
-                    }
                     return NextResponse.json({
-                        error: 'Free tier limit reached. Upgrade to Pro for unlimited duels.',
-                        limitReached: true
+                        error: 'Guided Practice is limited to 2 sessions per day on the free plan.',
+                        practiceLimitReached: true
                     }, { status: 403, headers: corsHeaders });
                 }
                 throw reserveErr;
@@ -205,7 +198,7 @@ Explain the approach and the key insight, in 3-5 sentences, directly to the stud
             try {
                 await DailyDuelCount.findOneAndUpdate(
                     { userId, date: dayKey },
-                    { $inc: { count: -1, practiceCount: -1 } }
+                    { $inc: { practiceCount: -1 } }
                 );
             } catch {}
         }
