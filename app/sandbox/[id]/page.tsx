@@ -3,12 +3,12 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
@@ -17,6 +17,12 @@ const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
 const NEUTRAL = 'oklch(85% 0.02 260)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 interface Problem {
     _id: string;
@@ -69,14 +75,14 @@ function defineMonacoTheme(monaco: any) {
         inherit: true,
         rules: [],
         colors: {
-            'editor.background': '#14161b',
+            'editor.background': '#0d0f13',
             'editor.foreground': '#e4e6ea',
-            'editorLineNumber.foreground': '#585c68',
+            'editorLineNumber.foreground': '#4a4e58',
             'editorLineNumber.activeForeground': '#9aa0ac',
-            'editor.lineHighlightBackground': '#1c1f2740',
+            'editor.lineHighlightBackground': '#16181f40',
             'editorCursor.foreground': '#7cd0f5',
             'editor.selectionBackground': '#7cd0f533',
-            'editorGutter.background': '#14161b'
+            'editorGutter.background': '#0d0f13'
         }
     });
 }
@@ -174,19 +180,19 @@ export default function SandboxPage() {
     };
 
     if (loading) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            Loading problem...
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Loading problem…</span>
         </div>
     );
 
     if (requiresPro) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
             <UpgradeBanner hasHadTrial={hasHadTrial} reason="problem" />
         </div>
     );
 
     if (error && !problem) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: ORANGE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: ORANGE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {error}
         </div>
     );
@@ -196,26 +202,29 @@ export default function SandboxPage() {
     const diffBadge = diffColors(problem.difficulty);
 
     return (
-        <div className={`${spaceGrotesk.className} sandbox-page`} style={{
-            background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)',
+        <div className={`${chakraPetch.className} sandbox-page`} style={{
+            background: BG, color: 'oklch(96% 0.01 260)',
             height: '100vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
         }}>
             <style>{`
+                .sandbox-tab { transition: color .15s, border-color .15s; }
+                .sandbox-run:hover:not(:disabled) { background: oklch(82% 0.15 55) !important; }
                 @media (max-width: 1024px) {
                     .sandbox-page .sandbox-columns { flex-direction: column !important; overflow-y: auto !important; }
-                    .sandbox-page .sandbox-problem-panel { width: 100% !important; border-right: none !important; border-bottom: 1px solid oklch(28% 0.02 260) !important; }
+                    .sandbox-page .sandbox-problem-panel { width: 100% !important; border-right: none !important; border-bottom: 1px solid ${BORDER} !important; }
                 }
             `}</style>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: '1px solid oklch(28% 0.02 260)', flexShrink: 0 }}>
-                <Link href="/problems" style={{ color: 'oklch(70% 0.02 260)', textDecoration: 'none', fontSize: 13.5 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
+                <Link href="/problems" className={jetbrainsMono.className} style={{ color: TEXT_DIM, textDecoration: 'none', fontSize: 12, letterSpacing: '.04em' }}>
                     ← Back to Problems
                 </Link>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <span className={jetbrainsMono.className} style={{ fontSize: 12, color: ORANGE }}>Sandbox · No score, no time limit</span>
+                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.06em', color: ORANGE, textTransform: 'uppercase' }}>Sandbox · No score, no time limit</span>
                     <Link href={`/duel/${id}`} className={jetbrainsMono.className} style={{
-                        fontSize: 12.5, color: 'oklch(16% 0.02 260)', background: BLUE, padding: '6px 14px',
-                        borderRadius: 6, textDecoration: 'none', fontWeight: 700
+                        fontSize: 11.5, color: BG, background: BLUE, padding: '7px 16px', fontWeight: 700,
+                        letterSpacing: '.06em', textTransform: 'uppercase', textDecoration: 'none',
+                        clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                     }}>
                         Ready to Duel? →
                     </Link>
@@ -223,16 +232,16 @@ export default function SandboxPage() {
             </div>
 
             <div className="sandbox-columns" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-                <div className="sandbox-problem-panel" style={{ width: '42%', display: 'flex', flexDirection: 'column', minHeight: 0, borderRight: '1px solid oklch(28% 0.02 260)' }}>
-                    <div style={{ display: 'flex', gap: 4, padding: '10px 20px 0', borderBottom: '1px solid oklch(28% 0.02 260)', flexShrink: 0 }}>
+                <div className="sandbox-problem-panel" style={{ width: '42%', display: 'flex', flexDirection: 'column', minHeight: 0, borderRight: `1px solid ${BORDER}` }}>
+                    <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 4, padding: '10px 20px 0', borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
                         {(['problem', 'result'] as const).map(tab => (
                             <div
                                 key={tab}
                                 onClick={() => setActiveTab(tab)}
-                                className={jetbrainsMono.className}
+                                className="sandbox-tab"
                                 style={{
-                                    cursor: 'pointer', padding: '8px 16px', fontSize: 13, fontWeight: 600,
-                                    color: activeTab === tab ? BLUE : 'oklch(60% 0.02 260)',
+                                    cursor: 'pointer', padding: '8px 16px', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase',
+                                    color: activeTab === tab ? BLUE : TEXT_DIM,
                                     borderBottom: activeTab === tab ? `2px solid ${BLUE}` : '2px solid transparent',
                                     marginBottom: -1
                                 }}
@@ -247,7 +256,7 @@ export default function SandboxPage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                                 <div>
                                     <div style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 6, background: diffBadge.bg, color: diffBadge.color, textTransform: 'capitalize' }}>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '4px 10px', background: diffBadge.bg, color: diffBadge.color, textTransform: 'capitalize' }}>
                                             {problem.difficulty}
                                         </span>
                                     </div>
@@ -256,17 +265,17 @@ export default function SandboxPage() {
                                 </div>
 
                                 {problem.examples.map((ex, i) => (
-                                    <div key={i} style={{ background: NEUTRAL_BG, borderRadius: 10, padding: 16 }}>
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 8px' }}>Example {i + 1}</p>
+                                    <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 16 }}>
+                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 8px' }}>Example {i + 1}</p>
                                         <pre className={jetbrainsMono.className} style={{ margin: '0 0 4px', fontSize: 13, whiteSpace: 'pre-wrap' }}>Input: {ex.input}</pre>
                                         <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, whiteSpace: 'pre-wrap' }}>Output: {ex.output}</pre>
-                                        {ex.explanation && <p style={{ fontSize: 13, color: 'oklch(70% 0.02 260)', marginTop: 8 }}>{ex.explanation}</p>}
+                                        {ex.explanation && <p style={{ fontSize: 13, color: TEXT_DIM, marginTop: 8 }}>{ex.explanation}</p>}
                                     </div>
                                 ))}
 
                                 {problem.constraints?.length > 0 && (
                                     <div>
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 8px' }}>Constraints</p>
+                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 8px' }}>Constraints</p>
                                         <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13.5, color: 'oklch(80% 0.02 260)', lineHeight: 1.8 }}>
                                             {problem.constraints.map((c, i) => <li key={i}>{c}</li>)}
                                         </ul>
@@ -277,44 +286,44 @@ export default function SandboxPage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                                 <div style={{
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                    background: result.testsPassed === result.totalTests ? BLUE_BG : ORANGE_BG, borderRadius: 10, padding: '14px 16px'
+                                    background: result.testsPassed === result.totalTests ? BLUE_BG : ORANGE_BG, padding: '14px 16px'
                                 }}>
-                                    <span style={{ fontSize: 14.5, fontWeight: 600, color: result.testsPassed === result.totalTests ? BLUE : ORANGE }}>
+                                    <span style={{ fontSize: 14, fontWeight: 700, color: result.testsPassed === result.totalTests ? BLUE : ORANGE }}>
                                         {result.testsPassed}/{result.totalTests} tests passed
                                     </span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11.5, color: 'oklch(60% 0.02 260)' }}>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM }}>
                                         Run #{runCount}
                                     </span>
                                 </div>
 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                                     {result.testCaseResults.map((tc, i) => (
-                                        <div key={i} style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 10, overflow: 'hidden' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: '1px solid oklch(30% 0.02 260)' }}>
-                                                <span style={{ fontSize: 12.5, fontWeight: 600 }}>Test Case {i + 1}</span>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 999, background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>
+                                        <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: `1px solid ${BORDER}` }}>
+                                                <span style={{ fontSize: 12.5, fontWeight: 700 }}>Test Case {i + 1}</span>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>
                                                     {tc.passed ? '✓' : '✗'}
                                                 </span>
                                             </div>
                                             <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                 <div>
-                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 4px' }}>Input</p>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Input</p>
                                                     <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
                                                 </div>
                                                 <div>
-                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 4px' }}>Expected</p>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Expected</p>
                                                     <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
                                                 </div>
                                                 <div>
-                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 4px' }}>Your Output</p>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Your Output</p>
                                                     <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.error ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                         {tc.error || formatValue(tc.output)}
                                                     </pre>
                                                 </div>
                                                 {tc.consoleOutput && (
                                                     <div>
-                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 4px' }}>Console Output</p>
-                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(70% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'oklch(16% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 6, padding: '8px 10px' }}>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Console Output</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: TEXT_DIM, whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: CARD, border: `1px solid ${BORDER}`, padding: '8px 10px' }}>
                                                             {tc.consoleOutput}
                                                         </pre>
                                                     </div>
@@ -325,7 +334,7 @@ export default function SandboxPage() {
                                 </div>
                             </div>
                         ) : (
-                            <div style={{ textAlign: 'center', padding: '60px 0', color: 'oklch(55% 0.02 260)', fontSize: 13.5 }}>
+                            <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '60px 0', color: TEXT_DIMMER, fontSize: 12.5 }}>
                                 Run your code to see results here.
                             </div>
                         )}
@@ -333,14 +342,14 @@ export default function SandboxPage() {
                 </div>
 
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: '1px solid oklch(28% 0.02 260)', flexShrink: 0, gap: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0, gap: 12 }}>
                         <select
                             value={language}
                             onChange={e => handleLanguageChange(e.target.value)}
                             className={jetbrainsMono.className}
                             style={{
-                                background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6,
-                                padding: '8px 12px', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                                background: PANEL, border: `1px solid ${BORDER}`,
+                                padding: '8px 12px', color: BLUE, fontSize: 12.5, fontWeight: 700, cursor: 'pointer'
                             }}
                         >
                             {LANGUAGES.map(lang => <option key={lang.value} value={lang.value}>{lang.label}</option>)}
@@ -348,11 +357,13 @@ export default function SandboxPage() {
                         <button
                             onClick={handleRun}
                             disabled={running}
-                            className={jetbrainsMono.className}
+                            className={`${jetbrainsMono.className} sandbox-run`}
                             style={{
-                                background: running ? 'oklch(40% 0.02 260)' : ORANGE, color: 'oklch(16% 0.02 260)',
-                                border: 'none', borderRadius: 6, padding: '8px 18px', fontSize: 13, fontWeight: 700,
-                                cursor: running ? 'default' : 'pointer'
+                                background: running ? BORDER : ORANGE, color: BG,
+                                border: 'none', padding: '8px 18px', fontSize: 12.5, fontWeight: 700,
+                                letterSpacing: '.04em', textTransform: 'uppercase',
+                                cursor: running ? 'default' : 'pointer',
+                                clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                             }}
                         >
                             {running ? 'Running…' : 'Run Tests'}
@@ -383,7 +394,7 @@ export default function SandboxPage() {
                     </div>
 
                     {error && (
-                        <div style={{ padding: '12px 16px', background: ORANGE_BG, borderTop: '1px solid oklch(75% 0.15 55 / 0.35)', color: ORANGE, fontSize: 13, flexShrink: 0 }}>
+                        <div className={jetbrainsMono.className} style={{ padding: '12px 16px', background: ORANGE_BG, borderTop: `1px solid ${ORANGE}`, color: ORANGE, fontSize: 12.5, flexShrink: 0 }}>
                             {error}
                         </div>
                     )}

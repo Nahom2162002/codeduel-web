@@ -1,16 +1,21 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import posthog from 'posthog-js';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const GREEN = 'oklch(75% 0.15 155)';
-const RED = 'oklch(68% 0.18 25)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 function DuelIcon({ size = 28 }: { size?: number }) {
     return (
@@ -77,14 +82,18 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className={`${spaceGrotesk.className} auth-page`} style={{
-            background: 'oklch(16% 0.02 260)',
-            color: 'oklch(96% 0.01 260)',
+        <div className={`${chakraPetch.className} auth-page`} style={{
             minHeight: '100vh',
+            background: BG,
+            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+            backgroundSize: '56px 56px',
+            color: 'oklch(96% 0.01 260)',
             display: 'flex',
             flexDirection: 'column'
         }}>
             <style>{`
+                .cd-input:focus { border-color: ${BLUE} !important; }
+                .cd-btn-submit:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
                 @media (max-width: 480px) {
                     .auth-page nav { padding-left: 20px !important; padding-right: 20px !important; }
                     .auth-page main { padding: 24px 16px !important; }
@@ -100,7 +109,8 @@ export default function RegisterPage() {
                 maxWidth: 1280,
                 margin: '0 auto',
                 width: '100%',
-                boxSizing: 'border-box'
+                boxSizing: 'border-box',
+                borderBottom: `1px solid ${BORDER_SOFT}`
             }}>
                 <Link href="/" style={{
                     display: 'flex',
@@ -113,29 +123,26 @@ export default function RegisterPage() {
                     color: 'oklch(96% 0.01 260)'
                 }}>
                     <DuelIcon />
-                    CodeDuel
+                    <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
             </nav>
 
             <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
                 <div className="auth-card" style={{
                     width: '100%',
-                    maxWidth: 400,
-                    background: 'oklch(21% 0.02 260)',
-                    border: '1px solid oklch(30% 0.02 260)',
-                    borderRadius: 14,
+                    maxWidth: 420,
+                    background: `linear-gradient(180deg, ${CARD}, ${PANEL})`,
+                    border: `1px solid ${BORDER}`,
                     padding: 40,
-                    position: 'relative'
+                    position: 'relative',
+                    clipPath: 'polygon(0 0,100% 0,100% 92%,94% 100%,0 100%)'
                 }}>
-                    <div style={{ position: 'absolute', top: 6, left: 6, width: 16, height: 16, borderTop: `2px solid ${BLUE}`, borderLeft: `2px solid ${BLUE}` }} />
-                    <div style={{ position: 'absolute', bottom: 6, right: 6, width: 16, height: 16, borderBottom: `2px solid ${BLUE}`, borderRight: `2px solid ${BLUE}` }} />
-
                     <div style={{ textAlign: 'center', marginBottom: 32 }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 14 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
                             <DuelIcon size={30} />
                         </div>
                         <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 8px' }}>Join CodeDuel</h1>
-                        <p style={{ fontSize: 15, color: 'oklch(65% 0.02 260)', margin: 0 }}>Create your account and start dueling</p>
+                        <p className={jetbrainsMono.className} style={{ fontSize: 13, color: TEXT_DIM, margin: 0 }}>Create your account and start dueling</p>
                     </div>
 
                     {message ? (
@@ -145,19 +152,8 @@ export default function RegisterPage() {
                             </p>
                             <Link
                                 href="/login"
-                                style={{
-                                    display: 'block',
-                                    width: '100%',
-                                    boxSizing: 'border-box',
-                                    textAlign: 'center',
-                                    background: BLUE,
-                                    color: 'oklch(16% 0.02 260)',
-                                    padding: 13,
-                                    borderRadius: 8,
-                                    textDecoration: 'none',
-                                    fontWeight: 700,
-                                    fontSize: 16
-                                }}
+                                className={jetbrainsMono.className}
+                                style={linkButtonStyle}
                             >
                                 Go to Login
                             </Link>
@@ -173,7 +169,7 @@ export default function RegisterPage() {
                                         onChange={e => setUsername(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleRegister()}
                                         placeholder="yourhandle"
-                                        className={spaceGrotesk.className}
+                                        className={`${chakraPetch.className} cd-input`}
                                         style={inputStyle}
                                     />
                                 </div>
@@ -185,7 +181,7 @@ export default function RegisterPage() {
                                         onChange={e => setEmail(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleRegister()}
                                         placeholder="you@example.com"
-                                        className={spaceGrotesk.className}
+                                        className={`${chakraPetch.className} cd-input`}
                                         style={inputStyle}
                                     />
                                 </div>
@@ -197,7 +193,7 @@ export default function RegisterPage() {
                                         onChange={e => setPassword(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleRegister()}
                                         placeholder="••••••••"
-                                        className={spaceGrotesk.className}
+                                        className={`${chakraPetch.className} cd-input`}
                                         style={inputStyle}
                                     />
                                 </div>
@@ -207,7 +203,7 @@ export default function RegisterPage() {
                                         {requirements.map((req, i) => (
                                             <p key={i} style={{
                                                 fontSize: 11,
-                                                color: req.met ? GREEN : RED,
+                                                color: req.met ? BLUE : ORANGE,
                                                 margin: 0
                                             }}>
                                                 {req.met ? '✓' : '✗'} {req.text}
@@ -224,14 +220,14 @@ export default function RegisterPage() {
                                         onChange={e => setConfirm(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleRegister()}
                                         placeholder="••••••••"
-                                        className={spaceGrotesk.className}
+                                        className={`${chakraPetch.className} cd-input`}
                                         style={inputStyle}
                                     />
                                 </div>
                             </div>
 
                             {error && (
-                                <p style={{ color: RED, fontSize: 13, textAlign: 'center', margin: '0 0 16px' }}>
+                                <p className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 13, textAlign: 'center', margin: '0 0 16px' }}>
                                     {error}
                                 </p>
                             )}
@@ -239,28 +235,15 @@ export default function RegisterPage() {
                             <button
                                 onClick={handleRegister}
                                 disabled={loading}
-                                style={{
-                                    display: 'block',
-                                    width: '100%',
-                                    textAlign: 'center',
-                                    background: loading ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
-                                    color: 'oklch(16% 0.02 260)',
-                                    padding: 13,
-                                    border: 'none',
-                                    borderRadius: 8,
-                                    fontWeight: 700,
-                                    fontSize: 16,
-                                    marginBottom: 20,
-                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                    fontFamily: 'inherit'
-                                }}
+                                className={`${jetbrainsMono.className} cd-btn-submit`}
+                                style={submitButtonStyle(loading)}
                             >
                                 {loading ? 'Creating account...' : 'Create account'}
                             </button>
 
-                            <div style={{ textAlign: 'center', fontSize: 14, color: 'oklch(60% 0.02 260)' }}>
+                            <div className={jetbrainsMono.className} style={{ textAlign: 'center', fontSize: 12.5, color: TEXT_DIM }}>
                                 Already have an account?{' '}
-                                <Link href="/login" style={{ color: BLUE, textDecoration: 'none', fontWeight: 600 }}>Sign in</Link>
+                                <Link href="/login" style={{ color: BLUE, textDecoration: 'none', fontWeight: 700 }}>Sign in</Link>
                             </div>
                         </>
                     )}
@@ -268,7 +251,7 @@ export default function RegisterPage() {
             </main>
 
             <footer style={{
-                borderTop: '1px solid oklch(28% 0.02 260)',
+                borderTop: `1px solid ${BORDER_SOFT}`,
                 padding: '24px 48px',
                 maxWidth: 1280,
                 margin: '0 auto',
@@ -276,7 +259,7 @@ export default function RegisterPage() {
                 boxSizing: 'border-box',
                 textAlign: 'center'
             }}>
-                <div style={{ fontSize: 13, color: 'oklch(50% 0.02 260)' }}>
+                <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>
                     © {new Date().getFullYear()} CodeDuel. All rights reserved.
                 </div>
             </footer>
@@ -286,19 +269,55 @@ export default function RegisterPage() {
 
 const labelStyle: React.CSSProperties = {
     display: 'block',
-    fontSize: 12,
-    color: 'oklch(65% 0.02 260)',
-    marginBottom: 8
+    fontSize: 11,
+    color: TEXT_DIM,
+    marginBottom: 8,
+    letterSpacing: '.08em',
+    textTransform: 'uppercase'
 };
 
 const inputStyle: React.CSSProperties = {
     width: '100%',
     boxSizing: 'border-box',
-    background: 'oklch(18% 0.02 260)',
-    border: '1px solid oklch(32% 0.02 260)',
-    borderRadius: 8,
+    background: PANEL,
+    border: `1px solid ${BORDER}`,
     padding: '12px 14px',
     fontSize: 15,
     color: 'oklch(96% 0.01 260)',
     outline: 'none'
+};
+
+function submitButtonStyle(loading: boolean): React.CSSProperties {
+    return {
+        display: 'block',
+        width: '100%',
+        textAlign: 'center',
+        background: loading ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
+        color: 'oklch(12% 0.02 260)',
+        padding: '14px 20px',
+        border: 'none',
+        fontWeight: 700,
+        fontSize: 13,
+        letterSpacing: '.12em',
+        textTransform: 'uppercase',
+        marginBottom: 20,
+        cursor: loading ? 'not-allowed' : 'pointer',
+        clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
+    };
+}
+
+const linkButtonStyle: React.CSSProperties = {
+    display: 'block',
+    width: '100%',
+    boxSizing: 'border-box',
+    textAlign: 'center',
+    background: BLUE,
+    color: 'oklch(12% 0.02 260)',
+    padding: '14px 20px',
+    textDecoration: 'none',
+    fontWeight: 700,
+    fontSize: 13,
+    letterSpacing: '.12em',
+    textTransform: 'uppercase',
+    clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
 };

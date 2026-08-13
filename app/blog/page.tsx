@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BLUE_BG = 'oklch(24% 0.03 220 / 0.4)';
-const BLUE_BORDER = 'oklch(75% 0.15 220 / 0.35)';
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 export const metadata: Metadata = {
     title: 'Blog — CodeDuel',
@@ -42,103 +46,143 @@ function DuelIcon({ size = 28 }: { size?: number }) {
     );
 }
 
+function InstagramIcon({ size = 17 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.8" />
+            <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.8" />
+            <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" />
+        </svg>
+    );
+}
+
+function TikTokIcon({ size = 17 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+            <path d="M16.6 5.82s.51.5 0 0A4.278 4.278 0 0 1 15.54 3h-3.09v12.4a2.592 2.592 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z" />
+        </svg>
+    );
+}
+
+function XIcon({ size = 17 }: { size?: number }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.9 3H21.6l-5.85 6.69L22.6 21H17.3l-4.16-5.44L8.4 21H5.7l6.26-7.16L5.4 3h5.44l3.76 4.98L18.9 3zm-.93 16.3h1.48L8.1 4.62H6.5l11.47 14.68z" />
+        </svg>
+    );
+}
+
+const cdStyles = `
+    @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    @keyframes cdBootIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .cd-nav-link { transition: color .15s; }
+    .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+    .cd-btn-primary { transition: background .15s; }
+    .cd-btn-primary:hover { background: oklch(82% 0.15 220) !important; }
+    .cd-card { transition: border-color .15s, background .15s; }
+    .cd-card:hover { border-color: ${BLUE} !important; background: ${CARD} !important; }
+    .cd-social:hover { color: oklch(92% 0.01 260) !important; }
+    @media (max-width: 768px) {
+        .cd-page nav { padding: 12px 20px !important; }
+        .cd-page .cd-nav-links { display: none !important; }
+        .cd-page main, .cd-page footer { padding-left: 20px !important; padding-right: 20px !important; }
+        .cd-page h1 { font-size: 34px !important; }
+    }
+`;
+
 export default function BlogPage() {
     return (
-        <div className={spaceGrotesk.className} style={{ background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', minHeight: '100vh' }}>
-            <style>{`
-                .blog-post-card { transition: border-color 0.15s; }
-                .blog-post-card:hover { border-color: ${BLUE_BORDER}; }
-                @media (max-width: 768px) {
-                    .blog-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
-                    .blog-page .nav-links { gap: 14px !important; }
-                    .blog-page .nav-anchor { display: none !important; }
-                    .blog-page main { padding-left: 20px !important; padding-right: 20px !important; }
-                    .blog-page h1 { font-size: 30px !important; }
-                    .blog-page footer { padding-left: 20px !important; padding-right: 20px !important; justify-content: center !important; text-align: center !important; }
-                }
-            `}</style>
-            <div className="blog-page">
-                <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', maxWidth: 1280, margin: '0 auto' }}>
-                    <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)' }}>
-                        <DuelIcon />
-                        CodeDuel
-                    </Link>
-                    <div className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: 36, fontSize: 15, fontWeight: 500 }}>
-                        <a href="/#how-it-works" className="nav-anchor" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>How it works</a>
-                        <a href="/#features" className="nav-anchor" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Features</a>
-                        <a href="/#pricing" className="nav-anchor" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Pricing</a>
-                        <Link href="/blog" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Blog</Link>
-                        <Link href="/register" style={{ background: BLUE, color: 'oklch(16% 0.02 260)', padding: '10px 20px', borderRadius: 6, textDecoration: 'none', fontWeight: 700 }}>
-                            Start Dueling
-                        </Link>
-                    </div>
-                </nav>
+        <div className={`${chakraPetch.className} cd-page`} style={{
+            minHeight: '100vh', background: BG,
+            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+        }}>
+            <style>{cdStyles}</style>
 
-                <main style={{ maxWidth: 760, margin: '0 auto', padding: '24px 48px 100px' }}>
-                    <div className={pressStart2P.className} style={{
-                        display: 'inline-block', fontSize: 9, letterSpacing: '0.04em', color: BLUE,
-                        background: BLUE_BG, border: `1px solid ${BLUE_BORDER}`, padding: '8px 14px', borderRadius: 4, marginBottom: 24
-                    }}>
-                        [ BLOG ]
-                    </div>
-
-                    <h1 style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 12px' }}>Blog</h1>
-                    <p style={{ fontSize: 17, color: 'oklch(70% 0.02 260)', margin: '0 0 48px', lineHeight: 1.6 }}>
-                        Thoughts on coding, AI tools, and staying sharp as a Developer.
-                    </p>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        {POSTS.map(post => (
-                            <Link
-                                key={post.slug}
-                                href={`/blog/${post.slug}`}
-                                className="blog-post-card"
-                                style={{
-                                    display: 'block',
-                                    background: 'oklch(21% 0.02 260)',
-                                    border: '1px solid oklch(30% 0.02 260)',
-                                    borderRadius: 12,
-                                    padding: 24,
-                                    textDecoration: 'none',
-                                    position: 'relative'
-                                }}
-                            >
-                                <div style={{ position: 'absolute', top: 6, left: 6, width: 14, height: 14, borderTop: `2px solid ${BLUE}`, borderLeft: `2px solid ${BLUE}` }} />
-                                <div style={{ position: 'absolute', bottom: 6, right: 6, width: 14, height: 14, borderBottom: `2px solid ${BLUE}`, borderRight: `2px solid ${BLUE}` }} />
-
-                                <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 10, marginBottom: 10, fontSize: 12, color: 'oklch(55% 0.02 260)' }}>
-                                    <span>{post.date}</span>
-                                    <span>·</span>
-                                    <span>{post.readTime}</span>
-                                </div>
-                                <h2 style={{ fontSize: 18, fontWeight: 700, color: 'oklch(96% 0.01 260)', margin: '0 0 8px' }}>
-                                    {post.title}
-                                </h2>
-                                <p style={{ color: 'oklch(70% 0.02 260)', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                                    {post.description}
-                                </p>
-                            </Link>
-                        ))}
-                    </div>
-                </main>
-
-                <footer style={{
-                    borderTop: '1px solid oklch(28% 0.02 260)', padding: '32px 48px', maxWidth: 1280, margin: '0 auto',
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16
+            <nav style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px 20px',
+                padding: '14px 40px', borderBottom: `1px solid ${BORDER_SOFT}`, position: 'sticky', top: 0,
+                background: 'oklch(9% 0.02 260 / 0.92)', backdropFilter: 'blur(10px)', zIndex: 50
+            }}>
+                <Link href="/" style={{
+                    display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
-                        <DuelIcon size={19} />
-                        CodeDuel
-                    </div>
-                    <div style={{ fontSize: 13.5, color: 'oklch(55% 0.02 260)' }}>
-                        © {new Date().getFullYear()} CodeDuel. All rights reserved.
-                    </div>
-                    <div style={{ display: 'flex', gap: 24, fontSize: 13.5 }}>
-                        <Link href="/privacy" style={{ color: 'oklch(65% 0.02 260)', textDecoration: 'none' }}>Privacy Policy</Link>
-                        <Link href="/terms" style={{ color: 'oklch(65% 0.02 260)', textDecoration: 'none' }}>Terms of Service</Link>
-                    </div>
-                </footer>
-            </div>
+                    <DuelIcon />
+                    <span className={chakraPetch.className}>CodeDuel</span>
+                </Link>
+                <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 22px', fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: TEXT_DIM }}>
+                    <Link href="/#how-it-works" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>How it works</Link>
+                    <Link href="/#features" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Features</Link>
+                    <Link href="/#pricing" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Pricing</Link>
+                    <Link href="/blog" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Blog</Link>
+                    <Link href="/contact" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Contact</Link>
+                </div>
+                <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                    background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
+                    textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
+                    clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
+                }}>
+                    Start dueling
+                </Link>
+            </nav>
+
+            <main style={{ maxWidth: 880, margin: '0 auto', padding: '56px 40px 90px' }}>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE }}>
+                    <span style={{ width: 20, height: 1, background: BLUE }} />
+                    <span>[ BLOG // FIELD NOTES ]</span>
+                </div>
+
+                <h1 style={{ fontSize: 48, fontWeight: 700, letterSpacing: '-0.01em', margin: '0 0 16px', textTransform: 'uppercase', lineHeight: 1.05 }}>
+                    Blog<span style={{ color: BLUE }}>_</span>
+                </h1>
+                <p className={jetbrainsMono.className} style={{ fontSize: 14, color: TEXT_DIM, margin: '0 0 48px', lineHeight: 1.85, maxWidth: '58ch' }}>
+                    &gt; Thoughts on coding, AI tools, and staying sharp as a Developer.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {POSTS.map((post, i) => (
+                        <Link
+                            key={post.slug}
+                            href={`/blog/${post.slug}`}
+                            className="cd-card"
+                            style={{
+                                display: 'block',
+                                border: `1px solid ${BORDER}`,
+                                background: `linear-gradient(180deg, ${CARD}, ${PANEL})`,
+                                padding: 26,
+                                textDecoration: 'none',
+                                animation: 'cdBootIn .35s ease both',
+                                clipPath: 'polygon(0 0,100% 0,100% 92%,96% 100%,0 100%)'
+                            }}
+                        >
+                            <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 10, marginBottom: 12, fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                                <span>{post.date}</span>
+                                <span>·</span>
+                                <span>{post.readTime}</span>
+                            </div>
+                            <h2 style={{ fontSize: 19, fontWeight: 700, color: 'oklch(96% 0.01 260)', margin: '0 0 10px', textTransform: 'uppercase', lineHeight: 1.3 }}>
+                                {post.title}
+                            </h2>
+                            <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.75, margin: 0 }}>
+                                {post.description}
+                            </p>
+                        </Link>
+                    ))}
+                </div>
+            </main>
+
+            <footer style={{ borderTop: `1px solid ${BORDER_SOFT}`, padding: '26px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, maxWidth: 1440, margin: '0 auto' }}>
+                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>CodeDuel // dojo.sys — © {new Date().getFullYear()}</span>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 20, fontSize: 11, color: TEXT_DIMMER }}>
+                    <a href="https://x.com/Duel_with_AI" target="_blank" rel="noopener noreferrer" aria-label="CodeDuel on X" className="cd-social" style={{ color: 'inherit', display: 'flex' }}><XIcon /></a>
+                    <a href="https://www.instagram.com/code.duel/" target="_blank" rel="noopener noreferrer" aria-label="CodeDuel on Instagram" className="cd-social" style={{ color: 'inherit', display: 'flex' }}><InstagramIcon /></a>
+                    <a href="https://www.tiktok.com/@duel_ai" target="_blank" rel="noopener noreferrer" aria-label="CodeDuel on TikTok" className="cd-social" style={{ color: 'inherit', display: 'flex' }}><TikTokIcon /></a>
+                    <Link href="/contact" className="cd-social" style={{ color: 'inherit', textDecoration: 'none' }}>Contact</Link>
+                    <Link href="/privacy" className="cd-social" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy</Link>
+                    <Link href="/terms" className="cd-social" style={{ color: 'inherit', textDecoration: 'none' }}>Terms</Link>
+                </div>
+            </footer>
         </div>
     );
 }
