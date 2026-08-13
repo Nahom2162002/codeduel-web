@@ -73,9 +73,9 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
         }
 
-        // Read-only check mirroring /api/practice/hint — doesn't reserve a slot
-        // itself (that happens at submit), just blocks chatting once the
-        // free-tier daily allowance is already spent.
+        // Read-only check — doesn't reserve a slot itself (that happens at
+        // submit), just blocks chatting once the free-tier daily allowance is
+        // already spent.
         if (user.plan === 'free') {
             const dayKey = new Date();
             dayKey.setHours(0, 0, 0, 0);

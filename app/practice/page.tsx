@@ -37,13 +37,15 @@ const CATEGORY_LABELS: Record<string, string> = {
     queue: 'Queue', deque: 'Deque', backtracking: 'Backtracking', intervals: 'Intervals'
 };
 
-export type HintMode = 'silent' | 'on-request' | 'proactive';
 export type TimerMode = 'off' | 'soft' | 'hard';
 export interface PracticeSessionConfig {
     queueIds: string[];
     position: number;
+    // The queue index the session actually began at — "Session length" counts
+    // routines from here, not from the front of queueIds, since a session can
+    // be started mid-queue (see startFromQueueRow).
+    startPosition: number;
     sessionLength: number | 'endless';
-    hintMode: HintMode;
     timerMode: TimerMode;
 }
 export const PRACTICE_SESSION_KEY = 'codeduel:practiceSession';
@@ -86,7 +88,6 @@ export default function PracticePage() {
     const [loading, setLoading] = useState(true);
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
-    const [hintMode, setHintMode] = useState<HintMode>('on-request');
     const [sessionLength, setSessionLength] = useState<number | 'endless'>(6);
     const [timerMode, setTimerMode] = useState<TimerMode>('off');
 
@@ -118,7 +119,7 @@ export default function PracticePage() {
     }, [router]);
 
     const beginSession = (queueIds: string[], startPosition: number) => {
-        const config: PracticeSessionConfig = { queueIds, position: startPosition, sessionLength, hintMode, timerMode };
+        const config: PracticeSessionConfig = { queueIds, position: startPosition, startPosition, sessionLength, timerMode };
         sessionStorage.setItem(PRACTICE_SESSION_KEY, JSON.stringify(config));
         router.push(`/practice/${queueIds[startPosition]}`);
     };
@@ -264,7 +265,7 @@ export default function PracticePage() {
                 </div>
                 <h1 style={{ fontSize: 48, fontWeight: 700, margin: '0 0 12px', lineHeight: 1, textTransform: 'uppercase' }}>Guided Practice<span style={{ color: BLUE }}>_</span></h1>
                 <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '64ch' }}>
-                    &gt; The tutor unit walks the routine with you — chat for hints on request, no scoring beyond a final tally, no rating movement. Queue is assembled from your flagged subsystems.
+                    &gt; The tutor unit walks the routine with you live in chat — no scoring beyond a final tally, no rating movement. Queue is assembled from your flagged subsystems.
                 </p>
             </section>
 
@@ -336,14 +337,6 @@ export default function PracticePage() {
                         <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 18 }}>Session parameters</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Hint level</span>
-                                <div style={{ display: 'flex', gap: 6 }}>
-                                    {paramOption(hintMode, 'silent', () => setHintMode('silent'), 'Silent')}
-                                    {paramOption(hintMode, 'on-request', () => setHintMode('on-request'), 'On request')}
-                                    {paramOption(hintMode, 'proactive', () => setHintMode('proactive'), 'Proactive')}
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Session length</span>
                                 <div style={{ display: 'flex', gap: 6 }}>
                                     {paramOption(sessionLength, 3, () => setSessionLength(3), '3 routines')}
@@ -381,7 +374,7 @@ export default function PracticePage() {
                             <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Tutor channel</span>
                         </div>
                         <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, lineHeight: 1.8, color: TEXT_DIM }}>
-                            Once you're in a routine, a live chat panel sits next to the editor — ask anything, in your own words, and the tutor answers with a guiding question or nudge instead of the solution. Chatting never costs you anything; only the 3 discrete "Get Hint" requests affect your score.
+                            Once you're in a routine, a live chat panel sits next to the editor — ask anything, in your own words, and the tutor answers with a guiding question or nudge instead of the solution. Chatting never affects your score.
                         </p>
                     </div>
                 </div>

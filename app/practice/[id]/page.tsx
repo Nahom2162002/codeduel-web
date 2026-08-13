@@ -26,7 +26,6 @@ const BORDER_SOFT = 'oklch(20% 0.02 260)';
 const TEXT_DIM = 'oklch(62% 0.02 260)';
 const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
-const MAX_HINTS = 3;
 const MAX_ATTEMPTS = 3;
 const TIMER_SECONDS = 15 * 60;
 
@@ -37,7 +36,7 @@ interface Problem {
 interface TestCaseResult { input: unknown; expectedOutput: unknown; output: unknown; error: string | null; passed: boolean; isHidden: boolean; consoleOutput?: string | null; }
 interface SubmitResult {
     testsPassed: number; totalTests: number; passed: boolean; testCaseResults: TestCaseResult[]; attemptNumber: number; solutionRevealed: boolean;
-    hintsUsed?: number; correctnessScore?: number; hintScore?: number; totalScore?: number; solutionCode?: string; solutionExplanation?: string;
+    totalScore?: number; solutionCode?: string; solutionExplanation?: string;
 }
 interface ChatMessage { role: 'user' | 'tutor'; text: string; at: string; }
 
@@ -75,20 +74,6 @@ const formatValue = (v: unknown): string => {
     return s.length > 3000 ? `${s.slice(0, 3000)}… (truncated, ${s.length} chars total)` : s;
 };
 
-function ScoreBar({ label, value, max }: { label: string; value: number; max: number }) {
-    return (
-        <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 5 }}>
-                <span className={jetbrainsMono.className} style={{ color: TEXT_DIM }}>{label}</span>
-                <span className={jetbrainsMono.className} style={{ color: BLUE }}>{value}/{max}</span>
-            </div>
-            <div style={{ height: 6, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}` }}>
-                <div style={{ height: '100%', width: `${Math.min(100, (value / max) * 100)}%`, background: BLUE }} />
-            </div>
-        </div>
-    );
-}
-
 function formatClock(totalSeconds: number) {
     const m = Math.floor(Math.max(0, totalSeconds) / 60);
     const s = Math.max(0, totalSeconds) % 60;
@@ -106,8 +91,6 @@ export default function PracticeSolvePage() {
     const [error, setError] = useState('');
     const [blocked, setBlocked] = useState<{ reason: 'requiresPro' | 'limitReached' | 'practiceLimitReached'; message?: string } | null>(null);
     const [hasHadTrial, setHasHadTrial] = useState(false);
-    const [hints, setHints] = useState<string[]>([]);
-    const [hintLoading, setHintLoading] = useState(false);
     const [result, setResult] = useState<SubmitResult | null>(null);
     const [attempts, setAttempts] = useState(0);
     const [revealing, setRevealing] = useState(false);
@@ -147,7 +130,7 @@ export default function PracticeSolvePage() {
                 if (parsed.queueIds?.[parsed.position] === id) cfg = parsed;
             }
         } catch {}
-        if (!cfg) cfg = { queueIds: [String(id)], position: 0, sessionLength: 1, hintMode: 'on-request', timerMode: 'off' };
+        if (!cfg) cfg = { queueIds: [String(id)], position: 0, startPosition: 0, sessionLength: 1, timerMode: 'off' };
         setSessionConfig(cfg);
 
         const loadData = async () => {
@@ -188,27 +171,6 @@ export default function PracticeSolvePage() {
         return () => clearInterval(t);
     }, [sessionConfig, loading, result?.solutionRevealed]);
 
-    const requestHint = async (hintNumber: number) => {
-        setHintLoading(true);
-        const token = localStorage.getItem('token');
-        try {
-            const res = await fetch('/api/practice/hint', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
-                body: JSON.stringify({ problemId: id, hintNumber })
-            });
-            const data = await res.json();
-            if (data.requiresPro) { setBlocked({ reason: 'requiresPro' }); return; }
-            if (data.practiceLimitReached) { setBlocked({ reason: 'practiceLimitReached', message: data.error }); return; }
-            if (data.limitReached) { setBlocked({ reason: 'limitReached', message: data.error }); return; }
-            if (data.hint) setHints(h => [...h, data.hint]);
-        } catch {
-            // Silent — the initial hint is a convenience; the editor is still usable without it.
-        } finally {
-            setHintLoading(false);
-        }
-    };
-
     const handleLanguageChange = (lang: string) => {
         setLanguage(lang);
         if (problem) setCode(problem.starterCode[lang] || '');
@@ -225,7 +187,7 @@ export default function PracticeSolvePage() {
             const res = await fetch('/api/practice/submit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
-                body: JSON.stringify({ problemId: id, language, userCode: code, hintsUsed: hints.length, attemptNumber: nextAttempt, forceReveal })
+                body: JSON.stringify({ problemId: id, language, userCode: code, attemptNumber: nextAttempt, forceReveal })
             });
             const data = await res.json();
 
@@ -237,12 +199,6 @@ export default function PracticeSolvePage() {
             setAttempts(nextAttempt);
             setResult(data);
             setActiveTab('result');
-
-            // Proactive hint mode volunteers the next hint automatically once
-            // an attempt comes back incomplete, instead of waiting to be asked.
-            if (sessionConfig?.hintMode === 'proactive' && !data.passed && !data.solutionRevealed && hints.length < MAX_HINTS) {
-                requestHint(hints.length + 1);
-            }
         } catch {
             setError('Submission failed. Please try again.');
         } finally {
@@ -295,7 +251,7 @@ export default function PracticeSolvePage() {
         const prevResults = (sessionConfig as any).results || [];
         const nextResults = [...prevResults, { problemId: id, title: problem?.title, passed }];
 
-        const withinLength = sessionConfig.sessionLength === 'endless' || sessionConfig.position + 1 < sessionConfig.sessionLength;
+        const withinLength = sessionConfig.sessionLength === 'endless' || (sessionConfig.position - sessionConfig.startPosition + 1) < sessionConfig.sessionLength;
         const hasMore = sessionConfig.position + 1 < sessionConfig.queueIds.length && withinLength;
 
         if (hasMore) {
@@ -362,7 +318,11 @@ export default function PracticeSolvePage() {
                 <Link href="/practice" style={{ color: TEXT_DIM, textDecoration: 'none', fontSize: 13 }}>← Back to Practice</Link>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     {sessionConfig && sessionConfig.queueIds.length > 1 && (
-                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>Routine {sessionConfig.position + 1} of {sessionConfig.sessionLength === 'endless' ? sessionConfig.queueIds.length : sessionConfig.sessionLength}</span>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>
+                            Routine {sessionConfig.position - sessionConfig.startPosition + 1} of {sessionConfig.sessionLength === 'endless'
+                                ? sessionConfig.queueIds.length - sessionConfig.startPosition
+                                : Math.min(sessionConfig.sessionLength, sessionConfig.queueIds.length - sessionConfig.startPosition)}
+                        </span>
                     )}
                     {timerActive && (
                         <span className={jetbrainsMono.className} style={{ fontSize: 12, color: timerWarn ? ORANGE : BLUE, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -417,33 +377,11 @@ export default function PracticeSolvePage() {
                                     </div>
                                 )}
 
-                                {sessionConfig?.hintMode !== 'silent' && (
-                                    <div style={{ borderTop: `1px solid ${BORDER_SOFT}`, paddingTop: 20 }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                                            <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', letterSpacing: '.06em', margin: 0 }}>Hints</p>
-                                            {hints.length < MAX_HINTS && (
-                                                <button onClick={() => requestHint(hints.length + 1)} disabled={hintLoading} className={jetbrainsMono.className} style={{
-                                                    fontSize: 11, padding: '6px 12px', border: `1px solid ${BLUE}66`, background: 'transparent',
-                                                    color: hintLoading ? TEXT_DIMMER : BLUE, cursor: hintLoading ? 'default' : 'pointer'
-                                                }}>
-                                                    {hintLoading ? 'Thinking…' : `Get hint ${hints.length + 1}/${MAX_HINTS}`}
-                                                </button>
-                                            )}
-                                        </div>
-                                        {hints.map((h, i) => (
-                                            <div key={i} style={{ background: BLUE_BG, padding: '12px 14px', fontSize: 13, color: 'oklch(90% 0.01 260)', lineHeight: 1.6, marginBottom: 8 }}>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em' }}>Hint {i + 1}</span>
-                                                <div style={{ marginTop: 4 }}>{h}</div>
-                                            </div>
-                                        ))}
-                                        {hints.length === 0 && !hintLoading && (
-                                            <p className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>
-                                                {sessionConfig?.hintMode === 'proactive' ? "Proactive mode — the tutor will volunteer one after a failed attempt." : 'Stuck? Hints never affect anything but your score — ask away.'}
-                                            </p>
-                                        )}
-                                        <p className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER, marginTop: 10 }}>Fewer hints used means a higher score — but it never affects your ELO.</p>
-                                    </div>
-                                )}
+                                <div style={{ borderTop: `1px solid ${BORDER_SOFT}`, paddingTop: 20 }}>
+                                    <p className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER, lineHeight: 1.6, margin: 0 }}>
+                                        Stuck? Switch to the Tutor tab and ask — the live chat never affects your score.
+                                    </p>
+                                </div>
                             </div>
                         )}
 
@@ -495,17 +433,11 @@ export default function PracticeSolvePage() {
                                     </div>
 
                                     {result.solutionRevealed ? (
-                                        <>
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
-                                                <ScoreBar label="Correctness" value={result.correctnessScore!} max={70} />
-                                                <ScoreBar label={`Hint efficiency (${result.hintsUsed} used)`} value={result.hintScore!} max={30} />
-                                            </div>
-                                            <button onClick={advanceSession} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                                background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none', padding: '9px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginTop: 14
-                                            }}>
-                                                Next routine →
-                                            </button>
-                                        </>
+                                        <button onClick={advanceSession} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                                            background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none', padding: '9px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginTop: 14
+                                        }}>
+                                            Next routine →
+                                        </button>
                                     ) : (
                                         <p className={jetbrainsMono.className} style={{ fontSize: 12.5, color: TEXT_DIM, margin: '10px 0 0', lineHeight: 1.6 }}>
                                             {MAX_ATTEMPTS - result.attemptNumber} attempt{MAX_ATTEMPTS - result.attemptNumber === 1 ? '' : 's'} left before the tutor shows the solution. Keep trying, or reveal it now from the editor.

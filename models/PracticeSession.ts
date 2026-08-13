@@ -1,8 +1,8 @@
 import mongoose, { Schema } from 'mongoose';
 
-// Free-form Q&A with the tutor, separate from the graded 3-hint system —
-// chatting here never affects hintScore. One thread per (user, problem),
-// reused across visits so returning to an unsolved problem keeps context.
+// Free-form Q&A with the live tutor — chatting here never affects scoring.
+// One thread per (user, problem), reused across visits so returning to an
+// unsolved problem keeps context.
 const chatMessageSchema = new Schema({
     role: { type: String, enum: ['user', 'tutor'], required: true },
     text: { type: String, required: true },
