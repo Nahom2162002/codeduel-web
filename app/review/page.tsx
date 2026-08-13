@@ -3,26 +3,56 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
+const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
+const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
 const NEUTRAL = 'oklch(85% 0.02 260)';
+
+// Darker "control deck" surfaces on the same brand hue (260) — matches the dashboard/problems/rules redesign.
+const BG = 'oklch(9% 0.02 260)';
+const PANEL = 'oklch(13.5% 0.02 260)';
+const CARD = 'oklch(16% 0.02 260)';
+const BORDER = 'oklch(26% 0.02 260)';
+const BORDER_SOFT = 'oklch(20% 0.02 260)';
+const TEXT_DIM = 'oklch(62% 0.02 260)';
+const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
 const LANGUAGE_OPTIONS = ['Python', 'JavaScript', 'TypeScript', 'Java', 'C++', 'C', 'Go', 'Rust', 'C#', 'Other'];
 const MONACO_LANG: Record<string, string> = {
     Python: 'python', JavaScript: 'javascript', TypeScript: 'typescript', Java: 'java',
     'C++': 'cpp', C: 'c', Go: 'go', Rust: 'rust', 'C#': 'csharp'
 };
+
+const DIAG_LANGUAGES = ['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust', 'csharp'] as const;
+const DIAG_LANG_LABEL: Record<string, string> = {
+    python: 'Python', javascript: 'JavaScript', typescript: 'TypeScript', java: 'Java',
+    cpp: 'C++', c: 'C', go: 'Go', rust: 'Rust', csharp: 'C#'
+};
+const DIAG_LANG_EXT: Record<string, string> = {
+    python: 'py', javascript: 'js', typescript: 'ts', java: 'java',
+    cpp: 'cpp', c: 'c', go: 'go', rust: 'rs', csharp: 'cs'
+};
+const DIFFICULTY_CLASS: Record<string, string> = { easy: 'CLASS-1', medium: 'CLASS-2', hard: 'CLASS-3' };
+const SEVERITY_META: Record<string, { label: string; color: string; bg: string }> = {
+    critical: { label: 'Critical', color: ORANGE, bg: ORANGE_BG },
+    warning: { label: 'Warning', color: 'oklch(75% 0.1 55)', bg: 'oklch(75% 0.1 55 / 0.14)' },
+    style: { label: 'Style', color: TEXT_DIM, bg: NEUTRAL_BG }
+};
+
+function slugify(title: string) {
+    return title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'submission';
+}
 
 const CATEGORY_LABELS: Record<string, string> = {
     arrays: 'Arrays', strings: 'Strings', trees: 'Trees', graphs: 'Graphs',
@@ -38,19 +68,36 @@ const CATEGORY_LABELS: Record<string, string> = {
     queue: 'Queue', deque: 'Deque', backtracking: 'Backtracking', intervals: 'Intervals'
 };
 
-interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
+interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; diagnosticsStats?: { reviewsLogged: number; totalGroundTruth: number; totalMatched: number; totalFalseFlags: number }; }
 interface ProblemSummary { _id: string; title: string; difficulty: string; category: string; }
 interface SessionSummary { _id: string; problemTitle: string; language: string; roundCount: number; updatedAt: string; }
 interface Round { code: string; review: string; submittedAt: string; }
+
+interface DiagFinding { severity: 'critical' | 'warning' | 'style'; lineStart: number; lineEnd: number; text: string; matched?: boolean; }
+interface DiagUserFinding { line: number; severity: 'critical' | 'warning' | 'style'; text: string; matched?: boolean; }
+interface DiagStats { reviewsLogged: number; matchRate: number | null; falseFlagsPer10: number | null; }
+interface DiagResult { analyzerFindings: DiagFinding[]; matchedCount: number; totalGroundTruth: number; falseFlagCount: number; userFindings: DiagUserFinding[]; stats: DiagStats; }
+
+function computeDiagStats(raw?: Me['diagnosticsStats']): DiagStats {
+    const reviewsLogged = raw?.reviewsLogged ?? 0;
+    const totalGroundTruth = raw?.totalGroundTruth ?? 0;
+    const totalMatched = raw?.totalMatched ?? 0;
+    const totalFalseFlags = raw?.totalFalseFlags ?? 0;
+    return {
+        reviewsLogged,
+        matchRate: totalGroundTruth > 0 ? Math.round((totalMatched / totalGroundTruth) * 100) : null,
+        falseFlagsPer10: reviewsLogged > 0 ? Math.round((totalFalseFlags / reviewsLogged) * 100) / 10 : null
+    };
+}
 
 function defineMonacoTheme(monaco: any) {
     monaco.editor.defineTheme('codeduel-dark', {
         base: 'vs-dark', inherit: true, rules: [],
         colors: {
-            'editor.background': '#14161b', 'editor.foreground': '#e4e6ea',
-            'editorLineNumber.foreground': '#585c68', 'editorLineNumber.activeForeground': '#9aa0ac',
-            'editor.lineHighlightBackground': '#1c1f2740', 'editorCursor.foreground': '#7cd0f5',
-            'editor.selectionBackground': '#7cd0f533', 'editorGutter.background': '#14161b'
+            'editor.background': '#0e1516', 'editor.foreground': '#dfe7e5',
+            'editorLineNumber.foreground': '#465451', 'editorLineNumber.activeForeground': '#9fb0ac',
+            'editor.lineHighlightBackground': '#0f171840', 'editorCursor.foreground': '#4ee0c8',
+            'editor.selectionBackground': '#4ee0c833', 'editorGutter.background': '#0e1516'
         }
     });
 }
@@ -64,14 +111,16 @@ function DuelIcon({ size = 22 }: { size?: number }) {
     );
 }
 
-type Phase = 'landing' | 'workspace';
+type Page = 'landing' | 'own' | 'diagnostics';
+type Mode = 'own' | 'diagnostics';
 
 export default function ReviewPage() {
     const router = useRouter();
     const [me, setMe] = useState<Me | null>(null);
     const [requiresPro, setRequiresPro] = useState(false);
     const [loading, setLoading] = useState(true);
-    const [phase, setPhase] = useState<Phase>('landing');
+    const [page, setPage] = useState<Page>('landing');
+    const [mode, setMode] = useState<Mode>('own');
     const [error, setError] = useState('');
 
     const [pastSessions, setPastSessions] = useState<SessionSummary[]>([]);
@@ -103,6 +152,19 @@ export default function ReviewPage() {
     const [rounds, setRounds] = useState<Round[]>([]);
     const [reviewing, setReviewing] = useState(false);
 
+    // --- Diagnostics Bay state ---
+    const [diagLanguage, setDiagLanguage] = useState<string>('python');
+    const [diagLoading, setDiagLoading] = useState(false);
+    const [diagSession, setDiagSession] = useState<{ sessionId: string; problemTitle: string; difficulty: string; language: string; code: string; findingCount: number } | null>(null);
+    const [diagUserFindings, setDiagUserFindings] = useState<DiagUserFinding[]>([]);
+    const [diagPendingLine, setDiagPendingLine] = useState<number | null>(null);
+    const [diagPendingSeverity, setDiagPendingSeverity] = useState<'critical' | 'warning' | 'style'>('warning');
+    const [diagPendingText, setDiagPendingText] = useState('');
+    const [diagResult, setDiagResult] = useState<DiagResult | null>(null);
+    const [diagSubmitting, setDiagSubmitting] = useState(false);
+    const [diagStats, setDiagStats] = useState<DiagStats | null>(null);
+    const [diagError, setDiagError] = useState('');
+
     useEffect(() => {
         const token = localStorage.getItem('token');
         if (!token) { router.push('/login'); return; }
@@ -112,7 +174,7 @@ export default function ReviewPage() {
             fetch('/api/review/sessions', { headers: { authorization: `Bearer ${token}` } }).then(res => res.json()),
             fetch('/api/problems', { headers: { authorization: `Bearer ${token}` } }).then(res => res.json())
         ]).then(([userData, sessionsData, problemsData]) => {
-            if (userData.username) setMe(userData);
+            if (userData.username) { setMe(userData); setDiagStats(computeDiagStats(userData.diagnosticsStats)); }
             if (sessionsData.requiresPro) setRequiresPro(true);
             else if (Array.isArray(sessionsData.sessions)) setPastSessions(sessionsData.sessions);
             if (Array.isArray(problemsData)) setProblems(problemsData);
@@ -156,7 +218,7 @@ export default function ReviewPage() {
             setSessionLanguage(data.language);
             setCode('');
             setRounds([]);
-            setPhase('workspace');
+            setPage('own');
         } catch {
             setError('Failed to start review session');
         } finally {
@@ -177,7 +239,7 @@ export default function ReviewPage() {
             setSessionLanguage(data.language);
             setRounds(data.rounds);
             setCode(data.rounds[data.rounds.length - 1]?.code || '');
-            setPhase('workspace');
+            setPage('own');
         } catch {
             setError('Failed to resume session');
         }
@@ -206,6 +268,65 @@ export default function ReviewPage() {
         }
     };
 
+    const loadDiagnosticsSample = async () => {
+        setDiagLoading(true);
+        setDiagError('');
+        setDiagResult(null);
+        setDiagUserFindings([]);
+        setDiagPendingLine(null);
+        setDiagPendingText('');
+        const token = localStorage.getItem('token');
+        try {
+            const res = await fetch('/api/diagnostics/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ language: diagLanguage })
+            });
+            const data = await res.json();
+            if (data.requiresPro) { setRequiresPro(true); setDiagLoading(false); return; }
+            if (data.error) { setDiagError(data.error); setDiagLoading(false); return; }
+            setDiagSession(data);
+            setPage('diagnostics');
+        } catch {
+            setDiagError('Failed to load a sample — please try again');
+        } finally {
+            setDiagLoading(false);
+        }
+    };
+
+    const addFinding = () => {
+        if (diagPendingLine == null) return;
+        setDiagUserFindings(f => [...f, { line: diagPendingLine, severity: diagPendingSeverity, text: diagPendingText.trim() }]);
+        setDiagPendingLine(null);
+        setDiagPendingText('');
+        setDiagPendingSeverity('warning');
+    };
+
+    const removeFinding = (i: number) => setDiagUserFindings(f => f.filter((_, idx) => idx !== i));
+
+    const submitFindings = async () => {
+        if (!diagSession) return;
+        setDiagSubmitting(true);
+        setDiagError('');
+        const token = localStorage.getItem('token');
+        try {
+            const res = await fetch('/api/diagnostics/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ sessionId: diagSession.sessionId, findings: diagUserFindings })
+            });
+            const data = await res.json();
+            if (data.requiresPro) { setRequiresPro(true); setDiagSubmitting(false); return; }
+            if (data.error) { setDiagError(data.error); setDiagSubmitting(false); return; }
+            setDiagResult(data);
+            setDiagStats(data.stats);
+        } catch {
+            setDiagError('Failed to submit findings');
+        } finally {
+            setDiagSubmitting(false);
+        }
+    };
+
     const filteredProblems = problems.filter(p => p.title.toLowerCase().includes(problemSearch.toLowerCase()));
 
     // Grouped by category rather than one flat (and previously 30-capped)
@@ -220,276 +341,592 @@ export default function ReviewPage() {
         (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b)
     );
 
+    const cdStyles = `
+        @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+        @keyframes cdBootIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+        .cd-nav-link { transition: color .15s; }
+        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-btn-primary { transition: background .15s; }
+        .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
+        .cd-btn-ghost { transition: border-color .15s, color .15s; }
+        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-dashed:hover { border-color: ${BLUE} !important; color: ${BLUE} !important; }
+        .cd-mode-tile { transition: border-color .15s, background .15s; cursor: pointer; }
+        .cd-code-line:hover { background: ${CARD} !important; }
+        .cd-session-row:hover { background: ${CARD} !important; }
+        .cd-inline-link { color: ${BLUE}; }
+        .cd-inline-link:hover { color: oklch(82% 0.15 220); }
+        @media (max-width: 1024px) {
+            .cd-page .cd-review-columns, .cd-page .cd-diag-columns { grid-template-columns: 1fr !important; }
+        }
+        @media (max-width: 768px) {
+            .cd-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
+            .cd-page .cd-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
+            .cd-page .cd-nav-links { gap: 16px !important; font-size: 11px !important; }
+            .cd-page main, .cd-page section { padding-left: 20px !important; padding-right: 20px !important; }
+        }
+    `;
+
     const nav = (
-        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', maxWidth: 1280, margin: '0 auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
+        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 40px', maxWidth: 1440, margin: '0 auto', borderBottom: `1px solid ${BORDER_SOFT}` }}>
+            <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
                     letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
                 }}>
                     <DuelIcon />
-                    CodeDuel
+                    <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 24, fontSize: 14.5, fontWeight: 500 }}>
-                    <Link href="/problems" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Problems</Link>
-                    <Link href="/dashboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Dashboard</Link>
-                    <Link href="/practice" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Practice</Link>
-                    <Link href="/drills" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Drills</Link>
-                    <Link href="/flashcards" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Flashcards</Link>
-                    <Link href="/review" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Code Review</Link>
-                    <Link href="/rules" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Rules</Link>
-                    <Link href="/leaderboard" style={{ color: 'oklch(80% 0.02 260)', textDecoration: 'none' }}>Leaderboard</Link>
+                <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+                    <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
+                    <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
+                    <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
+                    <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
+                    <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
+                    <Link href="/review" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Code Review</Link>
+                    <Link href="/rules" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
+                    <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
             {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
         </nav>
     );
 
-    if (loading) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            Loading Code Review...
-        </div>
-    );
-
-    if (requiresPro) return (
-        <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
+    const pageWrap = (children: React.ReactNode) => (
+        <div className={`${chakraPetch.className} cd-page`} style={{
+            minHeight: '100vh',
+            background: BG,
+            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
+            backgroundSize: '56px 56px',
+            color: 'oklch(96% 0.01 260)'
+        }}>
+            <style>{cdStyles}</style>
             {nav}
-            <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}>
-                <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="review" />
-            </main>
+            {children}
         </div>
     );
 
-    if (phase === 'landing') {
-        return (
-            <div className={spaceGrotesk.className} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
-                {nav}
-                <main style={{ maxWidth: 720, margin: '0 auto', padding: '48px 24px 80px' }}>
-                    <h1 style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 10 }}>Code Review Mode</h1>
-                    <p style={{ color: 'oklch(70% 0.02 260)', fontSize: 15.5, marginBottom: 32, lineHeight: 1.6 }}>
-                        Paste code you've already written — from here, LeetCode, an interview, or your day job — and Claude reviews it on
-                        complexity, readability, and edge cases. No ELO, no scoring, purely educational. Revise and ask again as many times as you want.
-                    </p>
+    if (loading) return pageWrap(
+        <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: TEXT_DIM, fontSize: 13 }}>&gt; loading diagnostics bay…</div>
+    );
 
-                    {pastSessions.length > 0 && (
-                        <div style={{ marginBottom: 32 }}>
-                            <p className={jetbrainsMono.className} style={{ fontSize: 11, color: 'oklch(60% 0.02 260)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 10 }}>Recent Sessions</p>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {pastSessions.map(s => (
-                                    <div key={s._id} onClick={() => resumeSession(s._id)} style={{
-                                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer',
-                                        background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 8, padding: '12px 16px'
-                                    }}>
-                                        <span style={{ fontSize: 13.5 }}>{s.problemTitle}</span>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 11.5, color: 'oklch(60% 0.02 260)' }}>{s.language} · {s.roundCount} round{s.roundCount === 1 ? '' : 's'}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+    if (requiresPro) return pageWrap(
+        <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}>
+            <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="review" />
+        </main>
+    );
 
-                    <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 24 }}>
-                        <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
-                            <button onClick={() => setPickerMode('existing')} className={jetbrainsMono.className} style={{
-                                flex: 1, padding: '9px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                                background: pickerMode === 'existing' ? BLUE_BG : 'transparent', color: pickerMode === 'existing' ? BLUE : 'oklch(65% 0.02 260)',
-                                border: `1px solid ${pickerMode === 'existing' ? BLUE + '66' : 'oklch(35% 0.02 260)'}`
-                            }}>
-                                Pick a Problem
-                            </button>
-                            <button onClick={() => setPickerMode('custom')} className={jetbrainsMono.className} style={{
-                                flex: 1, padding: '9px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                                background: pickerMode === 'custom' ? BLUE_BG : 'transparent', color: pickerMode === 'custom' ? BLUE : 'oklch(65% 0.02 260)',
-                                border: `1px solid ${pickerMode === 'custom' ? BLUE + '66' : 'oklch(35% 0.02 260)'}`
-                            }}>
-                                Describe Your Own
-                            </button>
-                        </div>
+    const inputStyle: React.CSSProperties = {
+        width: '100%', boxSizing: 'border-box', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`,
+        padding: '10px 12px', color: 'oklch(92% 0.01 260)', fontSize: 13
+    };
 
-                        {pickerMode === 'existing' ? (
-                            <div>
-                                <input
-                                    value={problemSearch}
-                                    onChange={e => setProblemSearch(e.target.value)}
-                                    placeholder="Search problems..."
-                                    className={jetbrainsMono.className}
-                                    style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6, padding: '10px 12px', color: 'oklch(90% 0.02 260)', fontSize: 13, marginBottom: 10 }}
-                                />
-                                <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-                                    {filteredProblems.length === 0 && (
-                                        <div style={{ padding: '12px 4px', textAlign: 'center', color: 'oklch(55% 0.02 260)', fontSize: 13 }}>
-                                            No problems match "{problemSearch}"
+    if (page === 'landing') {
+        return pageWrap(
+            <section style={{ maxWidth: 1440, margin: '0 auto', padding: '44px 40px 80px' }}>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: BLUE }}>
+                    <span style={{ width: 20, height: 1, background: BLUE }} />
+                    <span>[ INSPECTION MODE // PRO ]</span>
+                </div>
+                <h1 style={{ fontSize: 48, fontWeight: 700, margin: '0 0 12px', lineHeight: 1, textTransform: 'uppercase' }}>
+                    Diagnostics Bay<span style={{ color: BLUE }}>_</span>
+                </h1>
+                <p className={jetbrainsMono.className} style={{ margin: '0 0 32px', fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '64ch' }}>
+                    &gt; Two ways to sharpen up: get Claude's eyes on code you wrote, or find the defects in a planted submission before the analyzer does.
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 30, maxWidth: 760 }}>
+                    <div
+                        onClick={() => setMode('own')}
+                        className="cd-mode-tile"
+                        style={{ border: `1px solid ${mode === 'own' ? BLUE : BORDER}`, background: mode === 'own' ? BLUE_BG : PANEL, padding: '18px 20px' }}
+                    >
+                        <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: mode === 'own' ? BLUE : TEXT_DIMMER, marginBottom: 8 }}>Mode 01</div>
+                        <div style={{ fontSize: 17, fontWeight: 600, textTransform: 'uppercase', marginBottom: 6 }}>Review my code</div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: TEXT_DIM }}>Paste your own solution, Claude reviews it. Revise and re-ask.</div>
+                    </div>
+                    <div
+                        onClick={() => setMode('diagnostics')}
+                        className="cd-mode-tile"
+                        style={{ border: `1px solid ${mode === 'diagnostics' ? BLUE : BORDER}`, background: mode === 'diagnostics' ? BLUE_BG : PANEL, padding: '18px 20px' }}
+                    >
+                        <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: mode === 'diagnostics' ? BLUE : TEXT_DIMMER, marginBottom: 8 }}>Mode 02</div>
+                        <div style={{ fontSize: 17, fontWeight: 600, textTransform: 'uppercase', marginBottom: 6 }}>Diagnostics bay</div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: TEXT_DIM }}>A flawed submission is on the bench. Flag the defects, then compare to the analyzer.</div>
+                    </div>
+                </div>
+
+                {mode === 'own' && (
+                    <div style={{ maxWidth: 720 }}>
+                        {pastSessions.length > 0 && (
+                            <div style={{ marginBottom: 28 }}>
+                                <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', letterSpacing: '.2em', marginBottom: 10 }}>Recent sessions</p>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                    {pastSessions.map(s => (
+                                        <div key={s._id} onClick={() => resumeSession(s._id)} className="cd-session-row" style={{
+                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer',
+                                            background: PANEL, border: `1px solid ${BORDER}`, padding: '12px 16px'
+                                        }}>
+                                            <span style={{ fontSize: 13.5 }}>{s.problemTitle}</span>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>{s.language} · {s.roundCount} round{s.roundCount === 1 ? '' : 's'}</span>
                                         </div>
-                                    )}
-                                    {sortedCategories.map(cat => {
-                                        // A search auto-opens every matching group so results
-                                        // are never hidden behind a click; otherwise it's just
-                                        // the user's own manual expand/collapse state.
-                                        const isOpen = problemSearch.trim() !== '' || expandedCategories.has(cat);
-                                        return (
-                                            <div key={cat}>
-                                                <div
-                                                    onClick={() => toggleCategory(cat)}
-                                                    className={jetbrainsMono.className}
-                                                    style={{
-                                                        position: 'sticky', top: 0, zIndex: 1, background: 'oklch(21% 0.02 260)',
-                                                        padding: '6px 4px', fontSize: 10, fontWeight: 700, color: BLUE,
-                                                        textTransform: 'uppercase', letterSpacing: '0.04em',
-                                                        cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 6
-                                                    }}
-                                                >
-                                                    <span style={{ display: 'inline-block', transition: 'transform 0.15s', transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 8 }}>▶</span>
-                                                    {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
-                                                </div>
-                                                {isOpen && groupedProblems[cat].map(p => (
-                                                    <div
-                                                        key={p._id}
-                                                        onClick={() => setSelectedProblemId(p._id)}
-                                                        style={{
-                                                            padding: '9px 12px 9px 22px', borderRadius: 6, cursor: 'pointer', fontSize: 13.5,
-                                                            background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
-                                                            color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.02 260)'
-                                                        }}
-                                                    >
-                                                        {p.title}
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        );
-                                    })}
+                                    ))}
                                 </div>
-                            </div>
-                        ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                <input
-                                    value={customTitle}
-                                    onChange={e => setCustomTitle(e.target.value)}
-                                    placeholder="Problem title (e.g. 'Merge Intervals')"
-                                    className={jetbrainsMono.className}
-                                    style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6, padding: '10px 12px', color: 'oklch(90% 0.02 260)', fontSize: 13 }}
-                                />
-                                <textarea
-                                    value={customDescription}
-                                    onChange={e => setCustomDescription(e.target.value)}
-                                    placeholder="Paste the problem description..."
-                                    rows={5}
-                                    className={jetbrainsMono.className}
-                                    style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6, padding: '10px 12px', color: 'oklch(90% 0.02 260)', fontSize: 13, resize: 'vertical' }}
-                                />
                             </div>
                         )}
 
-                        <div style={{ display: 'flex', gap: 10, marginTop: 16, alignItems: 'center' }}>
-                            <select
-                                value={language}
-                                onChange={e => setLanguage(e.target.value)}
-                                className={jetbrainsMono.className}
-                                style={{ background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6, padding: '9px 10px', color: 'oklch(90% 0.02 260)', fontSize: 13 }}
-                            >
-                                {LANGUAGE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
-                            </select>
-                            {language === 'Other' && (
-                                <input
-                                    value={customLanguage}
-                                    onChange={e => setCustomLanguage(e.target.value)}
-                                    placeholder="Language name"
-                                    className={jetbrainsMono.className}
-                                    style={{ background: 'oklch(16% 0.02 260)', border: '1px solid oklch(35% 0.02 260)', borderRadius: 6, padding: '9px 12px', color: 'oklch(90% 0.02 260)', fontSize: 13 }}
-                                />
+                        <div style={{ background: PANEL, border: `1px solid ${BORDER}`, padding: 24 }}>
+                            <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+                                <button onClick={() => setPickerMode('existing')} className={jetbrainsMono.className} style={{
+                                    flex: 1, padding: '9px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', letterSpacing: '.06em', textTransform: 'uppercase',
+                                    background: pickerMode === 'existing' ? BLUE_BG : 'transparent', color: pickerMode === 'existing' ? BLUE : TEXT_DIM,
+                                    border: `1px solid ${pickerMode === 'existing' ? BLUE : BORDER}`
+                                }}>
+                                    Pick a problem
+                                </button>
+                                <button onClick={() => setPickerMode('custom')} className={jetbrainsMono.className} style={{
+                                    flex: 1, padding: '9px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer', letterSpacing: '.06em', textTransform: 'uppercase',
+                                    background: pickerMode === 'custom' ? BLUE_BG : 'transparent', color: pickerMode === 'custom' ? BLUE : TEXT_DIM,
+                                    border: `1px solid ${pickerMode === 'custom' ? BLUE : BORDER}`
+                                }}>
+                                    Describe your own
+                                </button>
+                            </div>
+
+                            {pickerMode === 'existing' ? (
+                                <div>
+                                    <input
+                                        value={problemSearch}
+                                        onChange={e => setProblemSearch(e.target.value)}
+                                        placeholder="Search problems..."
+                                        className={jetbrainsMono.className}
+                                        style={{ ...inputStyle, marginBottom: 10 }}
+                                    />
+                                    <div style={{ maxHeight: 280, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+                                        {filteredProblems.length === 0 && (
+                                            <div className={jetbrainsMono.className} style={{ padding: '12px 4px', textAlign: 'center', color: TEXT_DIMMER, fontSize: 12.5 }}>
+                                                No problems match &quot;{problemSearch}&quot;
+                                            </div>
+                                        )}
+                                        {sortedCategories.map(cat => {
+                                            const isOpen = problemSearch.trim() !== '' || expandedCategories.has(cat);
+                                            return (
+                                                <div key={cat}>
+                                                    <div
+                                                        onClick={() => toggleCategory(cat)}
+                                                        className={jetbrainsMono.className}
+                                                        style={{
+                                                            position: 'sticky', top: 0, zIndex: 1, background: PANEL,
+                                                            padding: '6px 4px', fontSize: 10, fontWeight: 700, color: BLUE,
+                                                            textTransform: 'uppercase', letterSpacing: '.06em',
+                                                            cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: 6
+                                                        }}
+                                                    >
+                                                        <span style={{ display: 'inline-block', transition: 'transform 0.15s', transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 8 }}>▶</span>
+                                                        {CATEGORY_LABELS[cat] || cat} · {groupedProblems[cat].length}
+                                                    </div>
+                                                    {isOpen && groupedProblems[cat].map(p => (
+                                                        <div
+                                                            key={p._id}
+                                                            onClick={() => setSelectedProblemId(p._id)}
+                                                            className={jetbrainsMono.className}
+                                                            style={{
+                                                                padding: '9px 12px 9px 22px', cursor: 'pointer', fontSize: 12.5,
+                                                                background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
+                                                                color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.01 260)'
+                                                            }}
+                                                        >
+                                                            {p.title}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <input
+                                        value={customTitle}
+                                        onChange={e => setCustomTitle(e.target.value)}
+                                        placeholder="Problem title (e.g. 'Merge Intervals')"
+                                        className={jetbrainsMono.className}
+                                        style={inputStyle}
+                                    />
+                                    <textarea
+                                        value={customDescription}
+                                        onChange={e => setCustomDescription(e.target.value)}
+                                        placeholder="Paste the problem description..."
+                                        rows={5}
+                                        className={jetbrainsMono.className}
+                                        style={{ ...inputStyle, resize: 'vertical' }}
+                                    />
+                                </div>
                             )}
+
+                            <div style={{ display: 'flex', gap: 10, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                                <select
+                                    value={language}
+                                    onChange={e => setLanguage(e.target.value)}
+                                    className={jetbrainsMono.className}
+                                    style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '9px 10px', color: 'oklch(90% 0.01 260)', fontSize: 12.5 }}
+                                >
+                                    {LANGUAGE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                                </select>
+                                {language === 'Other' && (
+                                    <input
+                                        value={customLanguage}
+                                        onChange={e => setCustomLanguage(e.target.value)}
+                                        placeholder="Language name"
+                                        className={jetbrainsMono.className}
+                                        style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '9px 12px', color: 'oklch(90% 0.01 260)', fontSize: 12.5 }}
+                                    />
+                                )}
+                                <button
+                                    onClick={startSession}
+                                    disabled={starting}
+                                    className={`${jetbrainsMono.className} cd-btn-primary`}
+                                    style={{
+                                        marginLeft: 'auto', background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none',
+                                        padding: '10px 22px', fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', cursor: starting ? 'default' : 'pointer'
+                                    }}
+                                >
+                                    {starting ? 'Starting…' : 'Start review →'}
+                                </button>
+                            </div>
+                            {error && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginTop: 10 }}>&gt; {error}</div>}
+                        </div>
+                    </div>
+                )}
+
+                {mode === 'diagnostics' && (
+                    <div style={{ maxWidth: 720 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 20 }}>
+                            {[
+                                { value: diagStats?.matchRate != null ? `${diagStats.matchRate}%` : '—', label: 'Findings matched', color: BLUE },
+                                { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'oklch(93% 0.01 260)' },
+                                { value: diagStats?.falseFlagsPer10 != null ? diagStats.falseFlagsPer10.toFixed(1) : '—', label: 'False flags / 10', color: 'oklch(75% 0.1 55)' }
+                            ].map(s => (
+                                <div key={s.label} style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '16px 18px' }}>
+                                    <div className={jetbrainsMono.className} style={{ fontSize: 20, color: s.color, marginBottom: 6 }}>{s.value}</div>
+                                    <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>{s.label}</div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div style={{ background: PANEL, border: `1px solid ${BORDER}`, padding: 24 }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Sample language</div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 20 }}>
+                                {DIAG_LANGUAGES.map(l => (
+                                    <button
+                                        key={l}
+                                        onClick={() => setDiagLanguage(l)}
+                                        className={jetbrainsMono.className}
+                                        style={{
+                                            border: `1px solid ${diagLanguage === l ? BLUE : BORDER}`, background: diagLanguage === l ? BLUE_BG : 'transparent',
+                                            color: diagLanguage === l ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11.5, padding: '8px 14px', cursor: 'pointer'
+                                        }}
+                                    >
+                                        {DIAG_LANG_LABEL[l]}
+                                    </button>
+                                ))}
+                            </div>
                             <button
-                                onClick={startSession}
-                                disabled={starting}
-                                className={jetbrainsMono.className}
+                                onClick={loadDiagnosticsSample}
+                                disabled={diagLoading}
+                                className={`${jetbrainsMono.className} cd-btn-primary`}
                                 style={{
-                                    marginLeft: 'auto', background: BLUE, color: 'oklch(16% 0.02 260)', border: 'none', borderRadius: 6,
-                                    padding: '10px 20px', fontSize: 13, fontWeight: 700, cursor: starting ? 'default' : 'pointer'
+                                    width: '100%', background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none',
+                                    padding: '13px', fontSize: 13, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', cursor: diagLoading ? 'default' : 'pointer',
+                                    clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
                                 }}
                             >
-                                {starting ? 'Starting…' : 'Start Review →'}
+                                {diagLoading ? 'Compiling sample…' : 'Load submission →'}
                             </button>
+                            {diagError && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginTop: 10 }}>&gt; {diagError}</div>}
                         </div>
-                        {error && <div style={{ color: ORANGE, fontSize: 12.5, marginTop: 10 }}>{error}</div>}
                     </div>
-                </main>
-            </div>
+                )}
+            </section>
         );
     }
 
-    // phase === 'workspace'
-    return (
-        <div className={`${spaceGrotesk.className} review-page`} style={{ minHeight: '100vh', background: 'oklch(16% 0.02 260)', color: 'oklch(96% 0.01 260)' }}>
-            <style>{`
-                @media (max-width: 1024px) {
-                    .review-page .review-columns { grid-template-columns: 1fr !important; }
+    if (page === 'diagnostics' && diagSession) {
+        const lines = diagSession.code.split('\n');
+        const flaggedLineColor = (n: number): string | null => {
+            if (diagResult) {
+                for (const f of diagResult.analyzerFindings) {
+                    if (n >= f.lineStart && n <= f.lineEnd) return f.matched ? BLUE : ORANGE;
                 }
-            `}</style>
-            {nav}
-            <main style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 24px 80px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-                    <button onClick={() => setPhase('landing')} className={jetbrainsMono.className} style={{
-                        background: 'transparent', border: 'none', color: 'oklch(70% 0.02 260)', fontSize: 13, cursor: 'pointer', padding: 0
-                    }}>
-                        ← New Review Session
-                    </button>
-                    <span className={jetbrainsMono.className} style={{ fontSize: 12, color: BLUE }}>Code Review · No ELO, no scoring</span>
-                </div>
+                return null;
+            }
+            const uf = diagUserFindings.find(f => f.line === n);
+            return uf ? SEVERITY_META[uf.severity].color : null;
+        };
 
-                <div className="review-columns" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+        return pageWrap(
+            <main style={{ maxWidth: 1440, margin: '0 auto', padding: '32px 40px 80px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, marginBottom: 20, flexWrap: 'wrap' }}>
                     <div>
-                        <div style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 20, marginBottom: 16 }}>
-                            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 10px' }}>{problemTitle}</h2>
-                            <p style={{ fontSize: 13.5, lineHeight: 1.7, color: 'oklch(80% 0.02 260)', whiteSpace: 'pre-wrap', margin: 0 }}>{problemDescription}</p>
-                        </div>
-
-                        <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid oklch(30% 0.02 260)', height: 320, marginBottom: 12 }}>
-                            <MonacoEditor
-                                height="100%"
-                                language={MONACO_LANG[sessionLanguage] || 'plaintext'}
-                                value={code}
-                                onChange={v => setCode(v || '')}
-                                theme="codeduel-dark"
-                                beforeMount={defineMonacoTheme}
-                                options={{
-                                    fontSize: 13.5, minimap: { enabled: false }, scrollBeyondLastLine: false,
-                                    padding: { top: 14, bottom: 14 }, lineNumbers: 'on', fontFamily: 'JetBrains Mono, Fira Code, monospace'
-                                }}
-                            />
-                        </div>
-                        <button
-                            onClick={getReview}
-                            disabled={reviewing}
-                            className={jetbrainsMono.className}
-                            style={{
-                                width: '100%', background: reviewing ? 'oklch(40% 0.02 260)' : BLUE, color: 'oklch(16% 0.02 260)',
-                                border: 'none', borderRadius: 8, padding: '13px', fontSize: 14, fontWeight: 700, cursor: reviewing ? 'default' : 'pointer'
-                            }}
-                        >
-                            {reviewing ? 'Reviewing…' : rounds.length === 0 ? 'Get Review' : 'Get Review (Revision)'}
+                        <button onClick={() => setPage('landing')} className={jetbrainsMono.className} style={{ background: 'none', border: 'none', color: TEXT_DIM, fontSize: 12, cursor: 'pointer', padding: 0, marginBottom: 10, display: 'block' }}>
+                            ← New review session
                         </button>
-                        {error && <div style={{ color: ORANGE, fontSize: 12.5, marginTop: 10 }}>{error}</div>}
+                        <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: BLUE }}>Diagnostics bay</div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <button onClick={loadDiagnosticsSample} disabled={diagLoading} className={`${jetbrainsMono.className} cd-btn-ghost`} style={{
+                            border: `1px solid ${BORDER}`, background: 'transparent', color: TEXT_DIM, fontSize: 11, fontWeight: 700,
+                            letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 18px', cursor: 'pointer'
+                        }}>
+                            {diagLoading ? 'Loading…' : diagResult ? 'Next sample →' : 'Skip sample'}
+                        </button>
+                        {!diagResult && (
+                            <button onClick={submitFindings} disabled={diagSubmitting} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                                border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700,
+                                letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 22px', cursor: diagSubmitting ? 'default' : 'pointer',
+                                clipPath: 'polygon(0 0,100% 0,100% 68%,90% 100%,0 100%)'
+                            }}>
+                                {diagSubmitting ? 'Analyzing…' : 'Submit findings'}
+                            </button>
+                        )}
+                    </div>
+                </div>
+                {diagError && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginBottom: 14 }}>&gt; {diagError}</div>}
+
+                <div className="cd-diag-columns" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 14, alignItems: 'start' }}>
+                    <div style={{ border: `1px solid ${BORDER}`, background: 'oklch(7% 0.02 260)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: `1px solid ${BORDER_SOFT}`, background: CARD, flexWrap: 'wrap', gap: 8 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.3s steps(1,end) infinite' }} />
+                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.08em', color: 'oklch(85% 0.01 260)' }}>
+                                    {slugify(diagSession.problemTitle)}_submission.{DIAG_LANG_EXT[diagSession.language] || 'txt'}
+                                </span>
+                            </div>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                                Anonymous operator · {DIFFICULTY_CLASS[diagSession.difficulty] || 'CLASS-2'}
+                            </span>
+                        </div>
+                        <div style={{ padding: '18px 0', overflowX: 'auto' }}>
+                            {lines.map((t, i) => {
+                                const n = i + 1;
+                                const marker = flaggedLineColor(n);
+                                const isPending = diagPendingLine === n;
+                                return (
+                                    <div
+                                        key={n}
+                                        onClick={() => !diagResult && setDiagPendingLine(n)}
+                                        className="cd-code-line"
+                                        style={{
+                                            display: 'grid', gridTemplateColumns: '52px 1fr', background: isPending ? CARD : 'transparent',
+                                            borderLeft: `2px solid ${marker || 'transparent'}`, cursor: diagResult ? 'default' : 'pointer'
+                                        }}
+                                    >
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.9, color: TEXT_DIMMER, textAlign: 'right', paddingRight: 14, userSelect: 'none' }}>{String(n).padStart(2, '0')}</span>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 12.5, lineHeight: 1.9, color: 'oklch(85% 0.01 260)', whiteSpace: 'pre' }}>{t || ' '}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: 720, overflowY: 'auto' }}>
-                        {rounds.length === 0 && (
-                            <div style={{ background: NEUTRAL_BG, borderRadius: 12, padding: 24, textAlign: 'center', color: 'oklch(60% 0.02 260)', fontSize: 13.5 }}>
-                                Your review will appear here.
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Your findings</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE }}>{diagUserFindings.length} flagged</span>
                             </div>
-                        )}
-                        {rounds.slice().reverse().map((r, i) => {
-                            const roundNum = rounds.length - i;
-                            return (
-                                <div key={roundNum} style={{ background: 'oklch(21% 0.02 260)', border: '1px solid oklch(30% 0.02 260)', borderRadius: 12, padding: 20 }}>
-                                    <p className={jetbrainsMono.className} style={{ fontSize: 11, color: BLUE, textTransform: 'uppercase', letterSpacing: '0.04em', margin: '0 0 10px' }}>
-                                        Round {roundNum}{roundNum === rounds.length ? ' (latest)' : ''}
-                                    </p>
-                                    <p style={{ fontSize: 13.5, lineHeight: 1.7, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', margin: 0 }}>{r.review}</p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                {diagUserFindings.map((f, i) => {
+                                    const meta = SEVERITY_META[f.severity];
+                                    const graded = diagResult?.userFindings[i];
+                                    return (
+                                        <div key={i} style={{ border: `1px solid ${BORDER_SOFT}`, background: CARD, padding: 14, display: 'flex', flexDirection: 'column', gap: 8, animation: 'cdBootIn .3s ease both' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '3px 8px', background: meta.bg, color: meta.color }}>{meta.label}</span>
+                                                    {graded && (
+                                                        <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.1em', textTransform: 'uppercase', color: graded.matched ? BLUE : ORANGE }}>
+                                                            {graded.matched ? '✓ Matched' : '✕ False flag'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                    <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER }}>LINE {String(f.line).padStart(2, '0')}</span>
+                                                    {!diagResult && (
+                                                        <button onClick={() => removeFinding(i)} style={{ background: 'none', border: 'none', color: TEXT_DIMMER, cursor: 'pointer', fontSize: 12, padding: 0 }}>✕</button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            {f.text && <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.7, color: TEXT_DIM }}>{f.text}</span>}
+                                        </div>
+                                    );
+                                })}
+                                {diagUserFindings.length === 0 && (
+                                    <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER, textAlign: 'center', padding: '10px 0' }}>Click a line in the code to flag it.</div>
+                                )}
+                            </div>
+
+                            {!diagResult && diagPendingLine != null && (
+                                <div style={{ marginTop: 12, border: `1px solid ${BLUE}`, background: 'oklch(11% 0.02 260)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: BLUE }}>Flagging line {String(diagPendingLine).padStart(2, '0')}</div>
+                                    <div style={{ display: 'flex', gap: 6 }}>
+                                        {(['critical', 'warning', 'style'] as const).map(sev => (
+                                            <button key={sev} onClick={() => setDiagPendingSeverity(sev)} className={jetbrainsMono.className} style={{
+                                                flex: 1, fontSize: 10.5, letterSpacing: '.08em', textTransform: 'uppercase', padding: '7px 0', cursor: 'pointer',
+                                                border: `1px solid ${diagPendingSeverity === sev ? SEVERITY_META[sev].color : BORDER}`,
+                                                background: diagPendingSeverity === sev ? SEVERITY_META[sev].bg : 'transparent',
+                                                color: diagPendingSeverity === sev ? SEVERITY_META[sev].color : TEXT_DIM
+                                            }}>
+                                                {SEVERITY_META[sev].label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <textarea
+                                        value={diagPendingText}
+                                        onChange={e => setDiagPendingText(e.target.value)}
+                                        placeholder="What's wrong with this line?"
+                                        rows={2}
+                                        className={jetbrainsMono.className}
+                                        style={{ ...inputStyle, fontSize: 12, resize: 'vertical' }}
+                                    />
+                                    <div style={{ display: 'flex', gap: 8 }}>
+                                        <button onClick={() => setDiagPendingLine(null)} className={jetbrainsMono.className} style={{ flex: 1, border: `1px solid ${BORDER}`, background: 'transparent', color: TEXT_DIM, fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 0', cursor: 'pointer' }}>Cancel</button>
+                                        <button onClick={addFinding} className={jetbrainsMono.className} style={{ flex: 1, border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 0', cursor: 'pointer' }}>Add flag</button>
+                                    </div>
                                 </div>
-                            );
-                        })}
+                            )}
+
+                            {!diagResult && diagPendingLine == null && (
+                                <button onClick={() => setDiagPendingLine(1)} className={`${jetbrainsMono.className} cd-btn-dashed`} style={{
+                                    width: '100%', marginTop: 14, border: `1px dashed ${BORDER}`, background: 'transparent', color: TEXT_DIMMER,
+                                    fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', padding: 13, cursor: 'pointer'
+                                }}>
+                                    + Flag another line
+                                </button>
+                            )}
+                        </div>
+
+                        <div style={{ border: `1px solid ${diagResult ? BORDER : 'oklch(30% 0.06 55)'}`, background: diagResult ? PANEL : `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '20px 22px' }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: diagResult ? TEXT_DIMMER : ORANGE, marginBottom: 14 }}>
+                                {diagResult ? 'Analyzer report' : 'Analyzer report · locked until submit'}
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                {diagResult ? (
+                                    diagResult.analyzerFindings.map((f, i) => {
+                                        const meta = SEVERITY_META[f.severity];
+                                        return (
+                                            <div key={i} style={{ border: `1px solid ${BORDER_SOFT}`, background: CARD, padding: 14, display: 'flex', flexDirection: 'column', gap: 8, animation: 'cdBootIn .3s ease both' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                        <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '3px 8px', background: meta.bg, color: meta.color }}>{meta.label}</span>
+                                                        <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.1em', textTransform: 'uppercase', color: f.matched ? BLUE : ORANGE }}>
+                                                            {f.matched ? '✓ Caught' : '✕ Missed'}
+                                                        </span>
+                                                    </div>
+                                                    <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER }}>
+                                                        LINE {f.lineStart === f.lineEnd ? String(f.lineStart).padStart(2, '0') : `${String(f.lineStart).padStart(2, '0')}–${String(f.lineEnd).padStart(2, '0')}`}
+                                                    </span>
+                                                </div>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.7, color: TEXT_DIM }}>{f.text}</span>
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    Array.from({ length: diagSession.findingCount }).map((_, i) => (
+                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', background: 'oklch(12% 0.03 55)', borderLeft: '2px solid oklch(30% 0.06 55)' }}>
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 10, color: 'oklch(55% 0.05 55)' }}>FINDING {i + 1}</span>
+                                            <span style={{ flex: 1, height: 8, background: 'repeating-linear-gradient(90deg,oklch(20% 0.04 55) 0 6px,transparent 6px 10px)' }} />
+                                            <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: 'oklch(55% 0.05 55)' }}>Sealed</span>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+
+                        <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
+                            {[
+                                { value: diagStats?.matchRate != null ? `${diagStats.matchRate}%` : '—', label: 'Findings matched', color: BLUE },
+                                { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'oklch(93% 0.01 260)' },
+                                { value: diagStats?.falseFlagsPer10 != null ? diagStats.falseFlagsPer10.toFixed(1) : '—', label: 'False flags / 10', color: 'oklch(75% 0.1 55)' }
+                            ].map(s => (
+                                <div key={s.label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 20, color: s.color }}>{s.value}</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>{s.label}</span>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </main>
-        </div>
+        );
+    }
+
+    // page === 'own' — the paste-your-own-code workspace
+    return pageWrap(
+        <main style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 40px 80px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+                <button onClick={() => setPage('landing')} className={jetbrainsMono.className} style={{
+                    background: 'transparent', border: 'none', color: TEXT_DIM, fontSize: 13, cursor: 'pointer', padding: 0
+                }}>
+                    ← New review session
+                </button>
+                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: BLUE }}>Code review · No ELO, no scoring</span>
+            </div>
+
+            <div className="cd-review-columns" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                <div>
+                    <div style={{ background: PANEL, border: `1px solid ${BORDER}`, padding: 20, marginBottom: 14 }}>
+                        <h2 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 10px', textTransform: 'uppercase' }}>{problemTitle}</h2>
+                        <p className={jetbrainsMono.className} style={{ fontSize: 12.5, lineHeight: 1.7, color: TEXT_DIM, whiteSpace: 'pre-wrap', margin: 0 }}>{problemDescription}</p>
+                    </div>
+
+                    <div style={{ overflow: 'hidden', border: `1px solid ${BORDER}`, height: 320, marginBottom: 12 }}>
+                        <MonacoEditor
+                            height="100%"
+                            language={MONACO_LANG[sessionLanguage] || 'plaintext'}
+                            value={code}
+                            onChange={v => setCode(v || '')}
+                            theme="codeduel-dark"
+                            beforeMount={defineMonacoTheme}
+                            options={{
+                                fontSize: 13.5, minimap: { enabled: false }, scrollBeyondLastLine: false,
+                                padding: { top: 14, bottom: 14 }, lineNumbers: 'on', fontFamily: 'JetBrains Mono, Fira Code, monospace'
+                            }}
+                        />
+                    </div>
+                    <button
+                        onClick={getReview}
+                        disabled={reviewing}
+                        className={`${jetbrainsMono.className} cd-btn-primary`}
+                        style={{
+                            width: '100%', background: reviewing ? BORDER : BLUE, color: 'oklch(9% 0.02 260)',
+                            border: 'none', padding: '13px', fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', cursor: reviewing ? 'default' : 'pointer'
+                        }}
+                    >
+                        {reviewing ? 'Reviewing…' : rounds.length === 0 ? 'Get review' : 'Get review (revision)'}
+                    </button>
+                    {error && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginTop: 10 }}>&gt; {error}</div>}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: 720, overflowY: 'auto' }}>
+                    {rounds.length === 0 && (
+                        <div className={jetbrainsMono.className} style={{ background: NEUTRAL_BG, padding: 24, textAlign: 'center', color: TEXT_DIMMER, fontSize: 12.5 }}>
+                            Your review will appear here.
+                        </div>
+                    )}
+                    {rounds.slice().reverse().map((r, i) => {
+                        const roundNum = rounds.length - i;
+                        return (
+                            <div key={roundNum} style={{ background: PANEL, border: `1px solid ${BORDER}`, padding: 20 }}>
+                                <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.1em', margin: '0 0 10px' }}>
+                                    Round {roundNum}{roundNum === rounds.length ? ' (latest)' : ''}
+                                </p>
+                                <p style={{ fontSize: 13.5, lineHeight: 1.7, color: 'oklch(85% 0.01 260)', whiteSpace: 'pre-wrap', margin: 0 }}>{r.review}</p>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </main>
     );
 }

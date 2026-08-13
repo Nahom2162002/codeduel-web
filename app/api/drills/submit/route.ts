@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { getUserFromRequest } from '@/lib/auth';
-import Problem from '@/models/Problem';
-import User from '@/models/User';
-import DailyDrillSet from '@/models/DailyDrillSet';
-import { selectDrillProblems } from '@/lib/drillSelection';
-import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
-import { executeCode, wrapWithIO } from '@/lib/codeExecution';
+import DailyDrillRack from '@/models/DailyDrillRack';
+import { DRILL_TYPE_ORDER, drillMeta } from '@/lib/drillTypes';
+import { gradeComplexityCall, gradeOffByOne, gradePatternMatch, gradeRecursionTrace, gradeBigOBudget } from '@/lib/drillGrading';
+import { isValidLanguage } from '@/lib/inputValidator';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
+
+const MAX_CODE_LENGTH = 20000;
 
 export async function OPTIONS() {
     return new NextResponse(null, { status: 204, headers: corsHeaders });
@@ -35,115 +35,73 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
         }
 
-        // Each submission is a real Judge0 run — same abuse-guard as sandbox/run.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`drills-submit:${user._id}`, 40, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
-        const { problemId, language, userCode } = await req.json().catch(() => ({}));
-
-        if (!isValidObjectId(problemId)) {
-            return NextResponse.json({ error: 'Invalid problem ID' }, { status: 400, headers: corsHeaders });
-        }
-        if (!isValidLanguage(language)) {
-            return NextResponse.json({ error: 'Unsupported language' }, { status: 400, headers: corsHeaders });
-        }
-        if (typeof userCode !== 'string' || !userCode.trim()) {
-            return NextResponse.json({ error: 'Invalid submission' }, { status: 400, headers: corsHeaders });
-        }
+        const body = await req.json().catch(() => ({}));
+        const { type } = body;
+        const meta = drillMeta(type);
+        if (!meta) return NextResponse.json({ error: 'Invalid drill type' }, { status: 400, headers: corsHeaders });
 
         const dayKey = todayKey();
+        const rack = await DailyDrillRack.findOne({ userId: user._id, date: dayKey });
+        if (!rack) return NextResponse.json({ error: 'No rack loaded for today yet' }, { status: 400, headers: corsHeaders });
 
-        // Lazily create today's set if this is somehow the first call of the
-        // day (normally the client already called GET /api/drills/today,
-        // which is what actually generates it) — same race-safe
-        // upsert-then-refetch-on-collision pattern as that route.
-        let drillSet;
-        try {
-            const problems = await selectDrillProblems(user._id);
-            drillSet = await DailyDrillSet.findOneAndUpdate(
-                { userId: user._id, date: dayKey },
-                { $setOnInsert: { problemIds: problems.map(p => p._id), completedProblemIds: [], completed: false } },
-                { upsert: true, new: true }
-            );
-        } catch (err: any) {
-            if (err.code === 11000) {
-                drillSet = await DailyDrillSet.findOne({ userId: user._id, date: dayKey });
+        const slotIndex = rack.slots.findIndex((s: any) => s.type === type);
+        const slot = rack.slots[slotIndex];
+        if (!slot || slot.status !== 'ready' || !slot.content || !slot.startedAt) {
+            return NextResponse.json({ error: 'This drill has not been started' }, { status: 400, headers: corsHeaders });
+        }
+
+        let grade: { correctCount: number; totalCount: number; passed: boolean };
+        let analyzer: any;
+
+        if (type === 'big-o-budget') {
+            const { language, code } = body;
+            if (!isValidLanguage(language)) return NextResponse.json({ error: 'Unsupported language' }, { status: 400, headers: corsHeaders });
+            if (typeof code !== 'string' || !code.trim() || code.length > MAX_CODE_LENGTH) {
+                return NextResponse.json({ error: 'Invalid code submission' }, { status: 400, headers: corsHeaders });
+            }
+            const result = await gradeBigOBudget(slot.content, language, code);
+            grade = result;
+            analyzer = { testCaseResults: result.testCaseResults, stressResult: result.stressResult };
+        } else {
+            const { answers } = body;
+            const items = slot.content.items;
+            if (type === 'complexity-call') {
+                grade = gradeComplexityCall(items, answers);
+                analyzer = { items: items.map((it: any, i: number) => ({ code: it.code, correctIndex: it.correctIndex, picked: answers?.[i] })) };
+            } else if (type === 'off-by-one') {
+                grade = gradeOffByOne(items, answers);
+                analyzer = { items: items.map((it: any, i: number) => ({ code: it.code, buggy: it.buggy, explanation: it.explanation, picked: answers?.[i] })) };
+            } else if (type === 'pattern-match') {
+                grade = gradePatternMatch(items, answers);
+                analyzer = { items: items.map((it: any, i: number) => ({ title: it.title, correctCategory: it.correctCategory, picked: answers?.[i] })) };
             } else {
-                throw err;
+                grade = gradeRecursionTrace(items, answers);
+                analyzer = { items: items.map((it: any, i: number) => ({ code: it.code, callDescription: it.callDescription, correctAnswer: it.correctAnswer, picked: answers?.[i] })) };
             }
         }
 
-        const isInTodaysSet = drillSet.problemIds.some((id: any) => id.toString() === problemId);
-        if (!isInTodaysSet) {
-            return NextResponse.json({ error: 'This problem is not part of today\'s drill set' }, { status: 400, headers: corsHeaders });
+        const elapsedSeconds = Math.max(0, Math.round((Date.now() - new Date(slot.startedAt).getTime()) / 1000));
+        const result = { correctCount: grade.correctCount, totalCount: grade.totalCount, elapsedSeconds, passed: grade.passed };
+
+        rack.slots[slotIndex].status = 'done';
+        rack.slots[slotIndex].result = result;
+
+        const nextIndex = slotIndex + 1;
+        let nextSlotMeta: any = null;
+        if (nextIndex < DRILL_TYPE_ORDER.length) {
+            rack.slots[nextIndex].status = 'ready';
+            nextSlotMeta = drillMeta(rack.slots[nextIndex].type);
         }
-
-        const problem = await Problem.findById(problemId);
-        if (!problem) return NextResponse.json({ error: 'Problem not found' }, { status: 404, headers: corsHeaders });
-
-        const wrappedUserCode = userCode.includes('stdin') || userCode.includes('sys.stdin')
-            ? userCode
-            : wrapWithIO(userCode, language, problem);
-
-        const results = await executeCode(wrappedUserCode, language, problem.testCases);
-        const testsPassed = results.filter(r => r.passed).length;
-        const totalTests = problem.testCases.length;
-        const passed = testsPassed === totalTests;
-
-        const testCaseResults = problem.testCases.map((tc: any, i: number) => ({
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            output: results[i].output,
-            error: results[i].error,
-            passed: results[i].passed,
-            isHidden: !!tc.isHidden
-        }));
-
-        const alreadyCompleted = drillSet.completedProblemIds.some((id: any) => id.toString() === problemId);
-        let allCompleted = drillSet.completed;
-        let streak = { current: user.drillStats?.currentStreak || 0, best: user.drillStats?.bestStreak || 0 };
-
-        if (passed && !alreadyCompleted) {
-            const updatedSet = await DailyDrillSet.findByIdAndUpdate(
-                drillSet._id,
-                { $addToSet: { completedProblemIds: problem._id } },
-                { new: true }
-            );
-            allCompleted = updatedSet.completedProblemIds.length >= updatedSet.problemIds.length;
-
-            if (allCompleted && !drillSet.completed) {
-                await DailyDrillSet.findByIdAndUpdate(drillSet._id, { $set: { completed: true } });
-
-                const last = user.drillStats?.lastCompletedDate;
-                let newStreak = 1;
-                if (last) {
-                    const lastMidnight = new Date(last);
-                    lastMidnight.setHours(0, 0, 0, 0);
-                    const diffDays = Math.round((dayKey.getTime() - lastMidnight.getTime()) / 86400000);
-                    if (diffDays === 1) newStreak = (user.drillStats.currentStreak || 0) + 1;
-                    else if (diffDays === 0) newStreak = user.drillStats.currentStreak || 1;
-                }
-                const newBest = Math.max(user.drillStats?.bestStreak || 0, newStreak);
-
-                await User.findByIdAndUpdate(user._id, {
-                    $set: {
-                        'drillStats.currentStreak': newStreak,
-                        'drillStats.bestStreak': newBest,
-                        'drillStats.lastCompletedDate': dayKey
-                    }
-                });
-                streak = { current: newStreak, best: newBest };
-            }
-        }
+        await rack.save();
 
         return NextResponse.json({
-            passed,
-            testsPassed,
-            totalTests,
-            testCaseResults,
-            drillCompleted: passed,
-            allCompleted,
-            streak
+            result,
+            analyzer,
+            rackComplete: nextIndex >= DRILL_TYPE_ORDER.length,
+            nextSlot: nextSlotMeta
         }, { headers: corsHeaders });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });

@@ -4,7 +4,9 @@ import Link from 'next/link';
 
 const ORIGINS: Record<string, { href: string; label: string }> = {
     problems: { href: '/problems', label: '← Back to Problems' },
-    rules: { href: '/rules', label: '← Back to Rules' }
+    rules: { href: '/rules', label: '← Back to Rules' },
+    drills: { href: '/drills', label: '← Back to Drills' },
+    practice: { href: '/practice', label: '← Back to Practice' }
 };
 
 function useFromParam() {
