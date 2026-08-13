@@ -207,7 +207,7 @@ export default function TermsOfService() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14 }}>
                     <DuelIcon size={18} /><span>CodeDuel</span>
                 </div>
-                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>© {new Date().getFullYear()} CodeDuel — dojo.sys</span>
+                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>© {new Date().getFullYear()} CodeDuel. All rights reserved.</span>
                 <Suspense fallback={<div className={jetbrainsMono.className} style={{ display: 'flex', gap: 20, fontSize: 11 }} />}>
                     <FooterLegalLinks
                         style={{ display: 'flex', gap: 20 }}

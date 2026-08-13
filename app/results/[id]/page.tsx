@@ -2,13 +2,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Chakra_Petch, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UserMenu from '../../components/UserMenu';
 import posthog from 'posthog-js';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
@@ -225,7 +224,7 @@ export default function ResultsPage() {
                 }}>
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 44, background: `linear-gradient(180deg,${config.bg},transparent)`, animation: 'cdScanSweep 6s linear infinite', pointerEvents: 'none' }} />
                     <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel result</div>
-                    <h1 className={pressStart2P.className} style={{ fontSize: 22, color: config.color, margin: '0 0 12px' }}>
+                    <h1 className={chakraPetch.className} style={{ fontSize: 30, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '-0.01em', color: config.color, margin: '0 0 12px' }}>
                         {config.label}
                     </h1>
                     <p style={{ color: TEXT_DIM, fontSize: 14, margin: '0 0 16px' }}>
@@ -249,7 +248,7 @@ export default function ResultsPage() {
                         clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center'
                     }}>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>You</p>
-                        <p className={pressStart2P.className} style={{ fontSize: 30, color: BLUE, margin: '0 0 12px' }}>{duel.userScore}</p>
+                        <p className={jetbrainsMono.className} style={{ fontSize: 34, fontWeight: 700, color: BLUE, margin: '0 0 12px' }}>{duel.userScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
                                 <span style={{ color: TEXT_DIM }}>Tests passed</span>
@@ -271,7 +270,7 @@ export default function ResultsPage() {
                         clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center'
                     }}>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>Claude</p>
-                        <p className={pressStart2P.className} style={{ fontSize: 30, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
+                        <p className={jetbrainsMono.className} style={{ fontSize: 34, fontWeight: 700, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
                                 <span style={{ color: TEXT_DIM }}>Tests passed</span>
