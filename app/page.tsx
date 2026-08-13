@@ -167,7 +167,10 @@ export default function LandingPage() {
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
         @keyframes cdScanSweep { from { transform: translateY(-100%); } to { transform: translateY(1200%); } }
         @keyframes cdBootIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-        @keyframes cdPulseVs { 0%, 100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.08); } }
+        @keyframes cdPulseVs {
+            0%, 100% { transform: translate(-50%,-50%) scale(1); box-shadow: 0 0 0 0 ${BLUE_BG}; }
+            50% { transform: translate(-50%,-50%) scale(1.16); box-shadow: 0 0 0 10px oklch(75% 0.15 220 / 0); }
+        }
         @keyframes cdFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
         .cd-nav-link { transition: color .15s; }
         .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
@@ -259,46 +262,48 @@ export default function LandingPage() {
                     </div>
                 </div>
 
-                <div className="cd-arena-grid" style={{ display: 'flex', flexDirection: 'column', gap: 20, position: 'relative' }}>
-                    <div style={{ border: `1px solid oklch(75% 0.15 220 / 0.35)`, background: 'oklch(7% 0.02 260)', position: 'relative', overflow: 'hidden' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'oklch(11% 0.03 220)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <span style={{ width: 6, height: 6, background: BLUE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
-                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: BLUE }}>You</span>
-                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>solution.py</span>
+                <div className="cd-arena-grid" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, position: 'relative' }}>
+                        <div style={{ border: `1px solid oklch(75% 0.15 220 / 0.35)`, background: 'oklch(7% 0.02 260)', position: 'relative', overflow: 'hidden' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'oklch(11% 0.03 220)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <span style={{ width: 6, height: 6, background: BLUE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: BLUE }}>You</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>solution.py</span>
+                                </div>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                                    Score <span style={{ color: BLUE, fontWeight: 700 }}>{scoreYou || '—'}</span>
+                                </span>
                             </div>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
-                                Score <span style={{ color: BLUE, fontWeight: 700 }}>{scoreYou || '—'}</span>
-                            </span>
+                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', minHeight: 190, whiteSpace: 'pre-wrap' }}>
+                                {youCodeShown}<span style={{ opacity: youCursorOpacity }}>▍</span>
+                            </pre>
                         </div>
-                        <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', minHeight: 190, whiteSpace: 'pre-wrap' }}>
-                            {youCodeShown}<span style={{ opacity: youCursorOpacity }}>▍</span>
-                        </pre>
-                    </div>
 
-                    <div style={{ border: `1px solid oklch(75% 0.15 55 / 0.35)`, background: 'oklch(7% 0.02 260)', position: 'relative', overflow: 'hidden' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'oklch(11% 0.03 55)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
-                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>Claude</span>
-                                <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>solution.py</span>
+                        <div style={{ border: `1px solid oklch(75% 0.15 55 / 0.35)`, background: 'oklch(7% 0.02 260)', position: 'relative', overflow: 'hidden' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'oklch(11% 0.03 55)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                    <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>Claude</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>solution.py</span>
+                                </div>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                                    Score <span style={{ color: ORANGE, fontWeight: 700 }}>{scoreClaude || '—'}</span>
+                                </span>
                             </div>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
-                                Score <span style={{ color: ORANGE, fontWeight: 700 }}>{scoreClaude || '—'}</span>
-                            </span>
+                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', minHeight: 190, whiteSpace: 'pre-wrap' }}>
+                                {claudeCodeShown}<span style={{ opacity: claudeCursorOpacity }}>▍</span>
+                            </pre>
                         </div>
-                        <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', minHeight: 190, whiteSpace: 'pre-wrap' }}>
-                            {claudeCodeShown}<span style={{ opacity: claudeCursorOpacity }}>▍</span>
-                        </pre>
-                    </div>
 
-                    <div className={`${jetbrainsMono.className} cd-vs-badge`} style={{
-                        position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)',
-                        background: BG, border: `1px solid ${BORDER}`, width: 52, height: 52, display: 'grid', placeItems: 'center',
-                        fontSize: 13, fontWeight: 700, letterSpacing: '.06em', color: BLUE,
-                        clipPath: 'polygon(0 0,100% 0,100% 72%,72% 100%,0 100%)', animation: 'cdPulseVs 2.4s ease-in-out infinite', zIndex: 5
-                    }}>
-                        VS
+                        <div className={`${jetbrainsMono.className} cd-vs-badge`} style={{
+                            position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)',
+                            background: BG, border: `1px solid ${BORDER}`, width: 52, height: 52, display: 'grid', placeItems: 'center',
+                            fontSize: 13, fontWeight: 700, letterSpacing: '.06em', color: BLUE,
+                            clipPath: 'polygon(0 0,100% 0,100% 72%,72% 100%,0 100%)', animation: 'cdPulseVs 2.4s ease-in-out infinite', zIndex: 5
+                        }}>
+                            VS
+                        </div>
                     </div>
 
                     {showWinner && (
