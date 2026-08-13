@@ -326,15 +326,6 @@ export default function PracticePage() {
                             Once you're in a routine, a live chat panel sits next to the editor — ask anything, in your own words, and the tutor answers with a guiding question or nudge instead of the solution. Chatting never costs you anything; only the 3 discrete "Get Hint" requests affect your score.
                         </p>
                     </div>
-
-                    {me?.plan !== 'pro' && (
-                        <div style={{ border: '1px solid oklch(30% 0.06 55)', background: `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '18px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 11, lineHeight: 1.6, color: 'oklch(78% 0.06 55)' }}>
-                                FREE TIER: {me?.practiceSessionsRemainingToday ?? 1} session{me?.practiceSessionsRemainingToday === 1 ? '' : 's'} / day remaining (on non-premium problems below)
-                            </span>
-                            <Link href="/#pricing" className={jetbrainsMono.className} style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.18em', textTransform: 'uppercase', color: ORANGE }}>Unlock Pro →</Link>
-                        </div>
-                    )}
                 </div>
             </section>
 
