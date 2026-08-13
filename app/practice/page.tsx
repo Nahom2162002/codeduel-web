@@ -205,6 +205,20 @@ export default function PracticePage() {
     const selectedListEntry = selected?.source === 'list' ? visibleFlatList.find(p => p._id === selected.id) : null;
     const selectedTitle = selectedQueueEntry?.title ?? selectedListEntry?.title ?? null;
 
+    // How many routines are actually available starting from the selected
+    // row — the weak-spot queue can hold fewer than a full batch on days
+    // without enough flagged problems, and picking a row partway through
+    // either list leaves less behind it than the front of the list would.
+    // "Session length" can only ever run this many, whichever is smaller.
+    const availableFromSelection = selected?.source === 'queue'
+        ? (data?.queue ? data.queue.length - selected.index : null)
+        : selected?.source === 'list'
+            ? visibleFlatList.length - visibleFlatList.findIndex(p => p._id === selected.id)
+            : null;
+    const cappedLength = availableFromSelection != null && sessionLength !== 'endless' && availableFromSelection < sessionLength
+        ? availableFromSelection
+        : null;
+
     const canInitiate = !!selected;
 
     const initiateSession = () => {
@@ -382,6 +396,11 @@ export default function PracticePage() {
                             {selectedTitle ? (
                                 <>Starting from: <span style={{ color: 'oklch(96% 0.01 260)' }}>{selectedTitle}</span>{' '}
                                     <span onClick={() => setSelected(null)} style={{ color: TEXT_DIMMER, cursor: 'pointer', textDecoration: 'underline' }}>clear</span>
+                                    {cappedLength && (
+                                        <div style={{ color: ORANGE, marginTop: 4 }}>
+                                            Only {cappedLength} routine{cappedLength === 1 ? '' : 's'} available from here — session will run {cappedLength}, not {sessionLength}.
+                                        </div>
+                                    )}
                                 </>
                             ) : 'Select a routine below to begin.'}
                         </div>
