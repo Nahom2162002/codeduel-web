@@ -1,11 +1,10 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { JetBrains_Mono, Chakra_Petch, Press_Start_2P } from 'next/font/google';
+import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
@@ -320,7 +319,7 @@ export default function LandingPage() {
                         animation: showWinner ? 'cdFloat 2s ease-in-out infinite' : 'none'
                     }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel complete</div>
-                        <div className={pressStart2P.className} style={{ fontSize: 15, color: winnerColor }}>
+                        <div className={chakraPetch.className} style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '-0.01em', color: winnerColor }}>
                             {youWon ? 'You Win' : 'Claude Wins'}
                         </div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginTop: 10 }}>

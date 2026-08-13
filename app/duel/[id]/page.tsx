@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Chakra_Petch, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
 import posthog from 'posthog-js';
 
@@ -11,7 +11,6 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false 
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
@@ -625,8 +624,8 @@ export default function DuelPage() {
                                                 }}
                                             >
                                                 <span>{p.title}</span>
-                                                <span className={pressStart2P.className} style={{ fontSize: 7, padding: '4px 7px', background: c.bg, color: c.color }}>
-                                                    {p.difficulty.toUpperCase()}
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.04em', padding: '4px 8px', background: c.bg, color: c.color, textTransform: 'uppercase' }}>
+                                                    {p.difficulty}
                                                 </span>
                                             </div>
                                         );
@@ -642,8 +641,8 @@ export default function DuelPage() {
                         )}
                     </div>
 
-                    <span className={pressStart2P.className} style={{ fontSize: 8, padding: '5px 9px', background: diffBadge.bg, color: diffBadge.color }}>
-                        {problem.difficulty.toUpperCase()}
+                    <span className={jetbrainsMono.className} style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', padding: '5px 10px', background: diffBadge.bg, color: diffBadge.color, textTransform: 'uppercase' }}>
+                        {problem.difficulty}
                     </span>
                     <span className={`${jetbrainsMono.className} duel-category`} style={{ fontSize: 12, color: TEXT_DIMMER }}>
                         {CATEGORY_LABELS[problem.category] || problem.category}

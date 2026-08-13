@@ -2,12 +2,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { JetBrains_Mono, Press_Start_2P, Chakra_Petch } from 'next/font/google';
+import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
@@ -281,7 +280,7 @@ export default function ProblemsPage() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28, flexWrap: 'wrap', border: `1px solid ${drills.streak.current > 0 ? 'oklch(75% 0.15 55 / 0.4)' : BORDER}`, background: `linear-gradient(100deg,${ORANGE_BG} 0%,${PANEL} 60%)`, padding: '20px 24px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                             <div style={{ width: 50, height: 50, border: `1px solid ${ORANGE}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', clipPath: 'polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)' }}>
-                                <span className={pressStart2P.className} style={{ fontSize: 13, color: ORANGE }}>{drills.streak.current}</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 15, fontWeight: 700, color: ORANGE }}>{drills.streak.current}</span>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 6.5, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER, marginTop: 3 }}>Days</span>
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

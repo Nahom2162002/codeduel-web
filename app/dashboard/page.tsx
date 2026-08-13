@@ -2,13 +2,12 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Space_Grotesk, JetBrains_Mono, Press_Start_2P, Chakra_Petch } from 'next/font/google';
+import { Space_Grotesk, JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
 
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
@@ -364,7 +363,7 @@ export default function DashboardPage() {
                 {statCards.map((s, i) => (
                     <div key={i} style={{ border: `1px solid ${BORDER}`, background: `linear-gradient(180deg,${CARD},${PANEL})`, padding: 20, position: 'relative', clipPath: 'polygon(0 0,100% 0,100% 84%,93% 100%,0 100%)' }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>{s.label}</div>
-                        <div className={pressStart2P.className} style={{ fontSize: 22, lineHeight: 1.3, color: s.accent, marginBottom: 10 }}>{s.value}</div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.3, color: s.accent, marginBottom: 10 }}>{s.value}</div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM }}>{s.sub}</div>
                     </div>
                 ))}
@@ -380,7 +379,7 @@ export default function DashboardPage() {
                     }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
                             <div style={{ border: `1px solid ${drills.streak.current > 0 ? BLUE : BORDER}`, padding: '10px 16px', textAlign: 'center', clipPath: 'polygon(0 0,100% 0,100% 70%,80% 100%,0 100%)' }}>
-                                <div className={pressStart2P.className} style={{ fontSize: 18, color: drills.streak.current > 0 ? BLUE : NEUTRAL }}>
+                                <div className={jetbrainsMono.className} style={{ fontSize: 20, fontWeight: 700, color: drills.streak.current > 0 ? BLUE : NEUTRAL }}>
                                     {drills.streak.current}
                                 </div>
                                 <div className={jetbrainsMono.className} style={{ fontSize: 8, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIMMER, marginTop: 4 }}>Day chain</div>

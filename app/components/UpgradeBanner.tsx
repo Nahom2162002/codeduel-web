@@ -1,11 +1,10 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Chakra_Petch, JetBrains_Mono, Press_Start_2P } from 'next/font/google';
+import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import posthog from 'posthog-js';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
-const pressStart2P = Press_Start_2P({ subsets: ['latin'], weight: '400' });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
@@ -132,12 +131,14 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
                 </button>
             )}
 
-            <div className={pressStart2P.className} style={{
+            <div className={jetbrainsMono.className} style={{
                 display: 'inline-block',
                 background: BLUE,
                 color: BG,
-                fontSize: 9,
-                letterSpacing: '0.03em',
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '.14em',
+                textTransform: 'uppercase',
                 padding: '6px 14px',
                 marginBottom: 18,
                 clipPath: 'polygon(0 0,100% 0,100% 70%,90% 100%,0 100%)'
