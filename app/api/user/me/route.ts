@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
             const dayKey = new Date();
             dayKey.setHours(0, 0, 0, 0);
             const existing = await DailyDuelCount.findOne({ userId: user._id, date: dayKey });
-            practiceSessionsRemainingToday = Math.max(0, 1 - (existing?.practiceCount || 0));
+            practiceSessionsRemainingToday = Math.max(0, 2 - (existing?.practiceCount || 0));
         }
 
         return NextResponse.json({

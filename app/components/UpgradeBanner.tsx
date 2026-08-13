@@ -16,13 +16,14 @@ const BORDER = 'oklch(26% 0.02 260)';
 const TEXT_DIM = 'oklch(62% 0.02 260)';
 const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
-type Reason = 'limit' | 'problem' | 'dashboard' | 'practice' | 'drills' | 'review' | 'flashcards' | 'general';
+type Reason = 'limit' | 'problem' | 'dashboard' | 'practice' | 'practiceLimit' | 'drills' | 'review' | 'flashcards' | 'general';
 
 const BLOCKED_HEADING: Record<Reason, string> = {
     limit: "You've hit your daily limit",
     problem: 'This is a Pro problem',
     dashboard: 'Dashboard is a Pro feature',
     practice: 'The weak-spot queue is a Pro feature',
+    practiceLimit: "You've used today's practice sessions",
     drills: 'Daily Drills is a Pro feature',
     review: 'Code Review is a Pro feature',
     flashcards: "You've used today's flashcards round",
@@ -34,6 +35,7 @@ const SUBTEXT: Record<Reason, string> = {
     problem: 'Unlock this problem and everything else Pro has to offer.',
     dashboard: 'Unlock your dashboard and everything else Pro has to offer.',
     practice: 'Unlock your guided practice queue and everything else Pro has to offer.',
+    practiceLimit: 'Upgrade to Pro for unlimited Guided Practice sessions every day.',
     drills: 'Unlock daily drill streaks and everything else Pro has to offer.',
     review: 'Unlock Claude code reviews and everything else Pro has to offer.',
     flashcards: 'Upgrade to Pro for unlimited flashcard rounds every day.',

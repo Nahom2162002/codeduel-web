@@ -42,24 +42,18 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
         }
 
-        // Free users get 1 Practice session per day out of their 3 total free
-        // slots (see app/api/practice/submit for the reservation itself) —
-        // checked here too, read-only, so a maxed-out user doesn't burn a
-        // Claude call on a hint for a session they won't be able to submit.
+        // Free users get 2 Practice sessions per day, independent of their
+        // duel count (see app/api/practice/submit for the reservation
+        // itself) — checked here too, read-only, so a maxed-out user doesn't
+        // burn a Claude call on a hint for a session they won't be able to submit.
         if (user.plan === 'free') {
             const dayKey = new Date();
             dayKey.setHours(0, 0, 0, 0);
             const existing = await DailyDuelCount.findOne({ userId: user._id, date: dayKey });
-            if (existing && existing.practiceCount >= 1) {
+            if (existing && existing.practiceCount >= 2) {
                 return NextResponse.json({
-                    error: 'Guided Practice is limited to 1 session per day on the free plan.',
+                    error: 'Guided Practice is limited to 2 sessions per day on the free plan.',
                     practiceLimitReached: true
-                }, { status: 403, headers: corsHeaders });
-            }
-            if (existing && existing.count >= 3) {
-                return NextResponse.json({
-                    error: 'Free tier limit reached. Upgrade to Pro for unlimited duels.',
-                    limitReached: true
                 }, { status: 403, headers: corsHeaders });
             }
         }

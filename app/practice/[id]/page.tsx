@@ -326,7 +326,7 @@ export default function PracticeSolvePage() {
                 <div style={{ maxWidth: 440, textAlign: 'center' }}>
                     <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 10 }}>{blocked.reason === 'practiceLimitReached' ? 'Guided Practice limit reached' : "You've hit your daily limit"}</div>
                     <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.6, marginBottom: 20 }}>{blocked.message}</p>
-                    <UpgradeBanner hasHadTrial={hasHadTrial} reason="limit" />
+                    <UpgradeBanner hasHadTrial={hasHadTrial} reason={blocked.reason === 'practiceLimitReached' ? 'practiceLimit' : 'limit'} />
                 </div>
             )}
         </div>

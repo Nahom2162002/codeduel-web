@@ -4,11 +4,11 @@ const dailyDuelCountSchema = new Schema({
     userId:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     date:      { type: Date, required: true },
     count:     { type: Number, default: 0 },
-    // Sub-count of `count` that were guided-Practice tutoring sessions rather
-    // than real duels — free users get 3 total slots/day but only 1 may be
-    // spent on Practice (see app/api/practice/submit). $inc treats a missing
-    // field as 0, so pre-existing documents from before this field existed
-    // still work.
+    // Guided-Practice tutoring sessions used today — tracked separately from
+    // `count` (real duels). Free users get 3 duels/day and, independently,
+    // 2 Practice sessions/day (see app/api/practice/submit). $inc treats a
+    // missing field as 0, so pre-existing documents from before this field
+    // existed still work.
     practiceCount: { type: Number, default: 0 }
 });
 
