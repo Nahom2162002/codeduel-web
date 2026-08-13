@@ -660,7 +660,7 @@ export default function DuelPage() {
                             width: 6, height: 6, background: timerActive ? BLUE : TEXT_DIMMER,
                             animation: timerActive ? 'cdBlink 1.2s steps(1,end) infinite' : 'none'
                         }} />
-                        <span className={pressStart2P.className} style={{ fontSize: 14, color: timerActive ? BLUE : TEXT_DIM }}>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 15, fontWeight: 700, letterSpacing: '.04em', color: timerActive ? BLUE : TEXT_DIM }}>
                             {formatTime(timer)}
                         </span>
                     </div>
