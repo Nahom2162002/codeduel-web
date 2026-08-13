@@ -107,6 +107,15 @@ export default function DrillSolvePage() {
     const [requiresPro, setRequiresPro] = useState(false);
     const [hasHadTrial, setHasHadTrial] = useState(false);
     const [result, setResult] = useState<SubmitResult | null>(null);
+    const [expandedTests, setExpandedTests] = useState<Set<number>>(new Set());
+
+    const toggleTest = (i: number) => {
+        setExpandedTests(prev => {
+            const next = new Set(prev);
+            if (next.has(i)) next.delete(i); else next.add(i);
+            return next;
+        });
+    };
     const [notInSet, setNotInSet] = useState(false);
 
     useEffect(() => {
@@ -296,36 +305,42 @@ export default function DrillSolvePage() {
                             </div>
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                {result.testCaseResults.map((tc, i) => (
-                                    <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: `1px solid ${BORDER}` }}>
-                                            <span style={{ fontSize: 12.5, fontWeight: 700 }}>
-                                                Test Case {i + 1}{tc.isHidden && (
-                                                    <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em' }}>Hidden</span>
-                                                )}
-                                            </span>
-                                            <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>
-                                                {tc.passed ? '✓' : '✗'}
-                                            </span>
+                                {result.testCaseResults.map((tc, i) => {
+                                    const open = expandedTests.has(i);
+                                    return (
+                                        <div key={i} style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
+                                            <div onClick={() => toggleTest(i)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: open ? `1px solid ${BORDER}` : 'none', cursor: 'pointer', userSelect: 'none' }}>
+                                                <span style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    <span className={jetbrainsMono.className} style={{ fontSize: 9, color: TEXT_DIM, transition: 'transform 0.15s', display: 'inline-block', transform: open ? 'rotate(90deg)' : 'rotate(0deg)' }}>▶</span>
+                                                    Test Case {i + 1}{tc.isHidden && (
+                                                        <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em' }}>Hidden</span>
+                                                    )}
+                                                </span>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>
+                                                    {tc.passed ? '✓' : '✗'}
+                                                </span>
+                                            </div>
+                                            {open && (
+                                                <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                    <div>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Input</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
+                                                    </div>
+                                                    <div>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Expected</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
+                                                    </div>
+                                                    <div>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Your Output</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.error ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                                            {tc.error || formatValue(tc.output)}
+                                                        </pre>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
-                                        <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                            <div>
-                                                <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Input</p>
-                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
-                                            </div>
-                                            <div>
-                                                <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Expected</p>
-                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
-                                            </div>
-                                            <div>
-                                                <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Your Output</p>
-                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.error ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                                    {tc.error || formatValue(tc.output)}
-                                                </pre>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
