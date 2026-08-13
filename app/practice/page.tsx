@@ -194,7 +194,7 @@ export default function PracticePage() {
     );
 
     if (loading) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: TEXT_DIM, fontSize: 13 }}>&gt; loading practice queue…</div>);
-    if (data?.error) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: ORANGE, fontSize: 13 }}>&gt; {data.error}</div>);
+    if (data?.error && !data.requiresPro) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: ORANGE, fontSize: 13 }}>&gt; {data.error}</div>);
 
     const filteredProblems = problems.filter(p => p.title.toLowerCase().includes(search.trim().toLowerCase()));
     const groupedProblems = filteredProblems.reduce((acc, p) => { (acc[p.category] ||= []).push(p); return acc; }, {} as Record<string, ProblemSummary[]>);
