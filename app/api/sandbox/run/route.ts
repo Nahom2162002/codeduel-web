@@ -5,6 +5,14 @@ import Problem from '@/models/Problem';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { executeCode, wrapWithIO } from '@/lib/codeExecution';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
+
+// Some visible (non-isHidden) test cases are still stress-sized — tens of
+// KB of array data meant to validate correctness under load, not to be read.
+// Anything past this combined input+expectedOutput length gets the same
+// treatment as a real hidden test case (still run, I/O masked in the
+// response) — same cutoff the frontend already truncates display at.
+const LARGE_TEST_CASE_CHAR_THRESHOLD = 3000;
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -61,13 +69,17 @@ export async function POST(req: NextRequest) {
         const results = await executeCode(wrappedUserCode, language, visibleTestCases);
         const testsPassed = results.filter(r => r.passed).length;
 
-        const testCaseResults = visibleTestCases.map((tc: any, i: number) => ({
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            output: results[i].output,
-            error: results[i].error,
-            passed: results[i].passed,
-            consoleOutput: results[i].consoleOutput
+        const testCaseResults = redactHiddenTestCases(visibleTestCases.map((tc: any, i: number) => {
+            const size = JSON.stringify(tc.input).length + JSON.stringify(tc.expectedOutput).length;
+            return {
+                input: tc.input,
+                expectedOutput: tc.expectedOutput,
+                output: results[i].output,
+                error: results[i].error,
+                passed: results[i].passed,
+                consoleOutput: results[i].consoleOutput,
+                isHidden: size > LARGE_TEST_CASE_CHAR_THRESHOLD
+            };
         }));
 
         return NextResponse.json({
