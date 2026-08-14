@@ -9,6 +9,7 @@ import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { executeCode, wrapWithIO } from '@/lib/codeExecution';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
         const totalTests = problem.testCases.length;
         const passed = testsPassed === totalTests;
 
-        const testCaseResults = problem.testCases.map((tc: any, i: number) => ({
+        const testCaseResults = redactHiddenTestCases(problem.testCases.map((tc: any, i: number) => ({
             input: tc.input,
             expectedOutput: tc.expectedOutput,
             output: userResults[i].output,
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
             passed: userResults[i].passed,
             isHidden: !!tc.isHidden,
             consoleOutput: userResults[i].consoleOutput
-        }));
+        })));
 
         // Terminal: the user solved it, burned through all 3 attempts, or
         // asked to see the solution early. Anything else is just a test run —

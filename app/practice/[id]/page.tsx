@@ -466,8 +466,16 @@ export default function PracticeSolvePage() {
                                                 </div>
                                                 {open && (
                                                     <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Input</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.input)}</pre></div>
-                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Expected</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.expectedOutput)}</pre></div>
+                                                        {tc.isHidden ? (
+                                                            <p className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, lineHeight: 1.6, margin: 0, fontStyle: 'italic' }}>
+                                                                Input and expected output are hidden for this test case — debug using the visible test cases instead.
+                                                            </p>
+                                                        ) : (
+                                                            <>
+                                                                <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Input</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.input)}</pre></div>
+                                                                <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Expected</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.expectedOutput)}</pre></div>
+                                                            </>
+                                                        )}
                                                         <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', margin: '0 0 4px' }}>Your output</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, color: tc.error ? ORANGE : 'oklch(85% 0.01 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{tc.error || formatValue(tc.output)}</pre></div>
                                                     </div>
                                                 )}

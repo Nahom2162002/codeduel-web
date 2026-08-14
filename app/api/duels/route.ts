@@ -10,6 +10,7 @@ import LiveSolveSession from '@/models/LiveSolveSession';
 import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { executeCode, wrapWithIO } from '@/lib/codeExecution';
+import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -321,7 +322,7 @@ In 2-3 sentences, explain your approach and the key insight that makes this solu
             aiQualityScore,
             userQualityRaw,
             aiQualityRaw,
-            testCaseResults,
+            testCaseResults: redactHiddenTestCases(testCaseResults),
             userTestsPassed,
             aiTestsPassed,
             totalTests,
