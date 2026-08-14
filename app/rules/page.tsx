@@ -63,11 +63,11 @@ const SCORING = [
 const PLANS = [
     {
         tag: 'FREE TIER', name: 'Free', accent: TEXT_DIM, border: BORDER, bg: PANEL,
-        lines: ['3 duels per day, reset at midnight', 'Premium problems visible but locked', 'Sandbox available on non-premium problems', '2 Guided Practice sessions per day', '1 Flashcards round per day']
+        lines: ['3 duels per day, reset at midnight', 'Premium problems visible but locked', 'Sandbox available on non-premium problems', '2 Guided Practice sessions per day', '1 Flashcards round per day', '1 Code Review + 1 Diagnostics sample per day']
     },
     {
         tag: 'PRO TIER', name: 'Pro', accent: BLUE, border: 'oklch(75% 0.15 220 / 0.35)', bg: `linear-gradient(150deg,${BLUE_BG},${PANEL})`,
-        lines: ['Unlimited duels', 'Full problem archive unlocked', 'Unlimited Guided Practice + weak-spot queue', 'Daily Drills', 'Code Review mode']
+        lines: ['Unlimited duels', 'Full problem archive unlocked', 'Unlimited Guided Practice + weak-spot queue', 'Daily Drills', 'Unlimited Code Review + Diagnostics']
     },
 ];
 

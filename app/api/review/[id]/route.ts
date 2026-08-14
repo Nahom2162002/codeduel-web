@@ -23,10 +23,8 @@ export async function GET(
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        if (user.plan !== 'pro') {
-            return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
-        }
-
+        // Same reasoning as /api/review/sessions — reading your own session
+        // back is never Pro-gated.
         const { id } = await params;
         if (!isValidObjectId(id)) {
             return NextResponse.json({ error: 'Invalid session ID' }, { status: 400, headers: corsHeaders });

@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/mongodb';
 import { getUserFromRequest } from '@/lib/auth';
 import Problem from '@/models/Problem';
 import CodeReviewSession from '@/models/CodeReviewSession';
+import DailyDuelCount from '@/models/DailyDuelCount';
 import { isValidObjectId } from '@/lib/inputValidator';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
@@ -20,14 +21,15 @@ export async function OPTIONS() {
 }
 
 export async function POST(req: NextRequest) {
+    let reservedSlot = false;
+    let dayKey: Date | null = null;
+    let userId: string | null = null;
+
     try {
         await connectDB();
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
-
-        if (user.plan !== 'pro') {
-            return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
-        }
+        userId = user._id.toString();
 
         // No external API call here, but each request creates a new DB document —
         // same abuse-guard as review/submit to stop scripted session spam.
@@ -68,6 +70,31 @@ export async function POST(req: NextRequest) {
             problemDescription = customDescription.trim();
         }
 
+        // Free users get 1 new Code Review session per day — revision rounds
+        // within a session already started (see app/api/review/submit) don't
+        // count against this, same shared-pool-free shape as Guided Practice.
+        if (user.plan === 'free') {
+            dayKey = new Date();
+            dayKey.setHours(0, 0, 0, 0);
+
+            try {
+                await DailyDuelCount.findOneAndUpdate(
+                    { userId: user._id, date: dayKey, reviewCount: { $lt: 1 } },
+                    { $inc: { reviewCount: 1 } },
+                    { upsert: true, new: true }
+                );
+                reservedSlot = true;
+            } catch (reserveErr: any) {
+                if (reserveErr.code === 11000) {
+                    return NextResponse.json({
+                        error: 'Code Review is limited to 1 new session per day on the free plan.',
+                        reviewLimitReached: true
+                    }, { status: 403, headers: corsHeaders });
+                }
+                throw reserveErr;
+            }
+        }
+
         const session = await CodeReviewSession.create({
             userId: user._id,
             problemId: linkedProblemId,
@@ -84,6 +111,14 @@ export async function POST(req: NextRequest) {
             language: session.language
         }, { headers: corsHeaders });
     } catch (err: any) {
+        if (reservedSlot && dayKey && userId) {
+            try {
+                await DailyDuelCount.findOneAndUpdate(
+                    { userId, date: dayKey },
+                    { $inc: { reviewCount: -1 } }
+                );
+            } catch {}
+        }
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
     }
 }

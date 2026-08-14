@@ -24,10 +24,10 @@ export async function POST(req: NextRequest) {
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        if (user.plan !== 'pro') {
-            return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
-        }
-
+        // No separate gate here — a session could only exist if its creation
+        // was allowed (Pro, or within the free plan's 1/day allowance in
+        // app/api/review/start), and revision rounds on an already-started
+        // session are free for everyone.
         // Each submission is a real Claude call — same abuse-guard as sandbox/step.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`review-submit:${user._id}`, 40, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);

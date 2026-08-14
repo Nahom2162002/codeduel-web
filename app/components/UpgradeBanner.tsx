@@ -16,7 +16,7 @@ const BORDER = 'oklch(26% 0.02 260)';
 const TEXT_DIM = 'oklch(62% 0.02 260)';
 const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
-type Reason = 'limit' | 'problem' | 'dashboard' | 'practice' | 'practiceLimit' | 'drills' | 'review' | 'flashcards' | 'general';
+type Reason = 'limit' | 'problem' | 'dashboard' | 'practice' | 'practiceLimit' | 'drills' | 'review' | 'reviewLimit' | 'diagnosticsLimit' | 'flashcards' | 'general';
 
 const BLOCKED_HEADING: Record<Reason, string> = {
     limit: "You've hit your daily limit",
@@ -26,6 +26,8 @@ const BLOCKED_HEADING: Record<Reason, string> = {
     practiceLimit: "You've used today's practice sessions",
     drills: 'Daily Drills is a Pro feature',
     review: 'Code Review is a Pro feature',
+    reviewLimit: "You've used today's code review",
+    diagnosticsLimit: "You've used today's diagnostics sample",
     flashcards: "You've used today's flashcards round",
     general: 'Upgrade to Pro'
 };
@@ -37,7 +39,9 @@ const SUBTEXT: Record<Reason, string> = {
     practice: 'Unlock your guided practice queue and everything else Pro has to offer.',
     practiceLimit: 'Upgrade to Pro for unlimited Guided Practice sessions every day.',
     drills: 'Unlock daily drill streaks and everything else Pro has to offer.',
-    review: 'Unlock Claude code reviews and everything else Pro has to offer.',
+    review: 'Unlock unlimited Code Review and Diagnostics Bay sessions every day.',
+    reviewLimit: 'Upgrade to Pro for unlimited Code Review sessions every day.',
+    diagnosticsLimit: 'Upgrade to Pro for unlimited Diagnostics Bay samples every day.',
     flashcards: 'Upgrade to Pro for unlimited flashcard rounds every day.',
     general: 'Unlock unlimited duels and everything else Pro has to offer.'
 };

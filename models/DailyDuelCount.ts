@@ -9,7 +9,15 @@ const dailyDuelCountSchema = new Schema({
     // 2 Practice sessions/day (see app/api/practice/submit). $inc treats a
     // missing field as 0, so pre-existing documents from before this field
     // existed still work.
-    practiceCount: { type: Number, default: 0 }
+    practiceCount: { type: Number, default: 0 },
+    // New Code Review sessions started today (see app/api/review/start) —
+    // free users get 1/day; revision rounds within an already-started
+    // session don't count against this.
+    reviewCount: { type: Number, default: 0 },
+    // Diagnostics Bay samples generated today (see app/api/diagnostics/start)
+    // — free users get 1/day; grading the sample you already loaded doesn't
+    // count against this.
+    diagnosticsCount: { type: Number, default: 0 }
 });
 
 // One counter document per user per day — the unique index is what makes the
