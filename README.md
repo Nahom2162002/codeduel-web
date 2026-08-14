@@ -34,6 +34,7 @@ Live at [duelai.dev](https://duelai.dev).
 
 **Account & billing**
 - **Email verification** — new accounts must verify via emailed link before dueling; resend flow included.
+- **Two-factor login** — every login sends a 6-digit code to the account's email (10-minute expiry, single-use, bcrypt-hashed at rest) before a JWT is issued. Resending a code just re-submits the credentials, so there's no separate unauthenticated endpoint an attacker could use to spam someone's inbox.
 - **Daily limits for the free tier** — 3 duels/day and 2 Guided Practice sessions/day (independent pools), 1 Flashcard round/day, 1 Code Review session/day, and 1 Diagnostics Bay sample/day — each enforced with an atomic reserve-then-refund pattern to avoid race conditions under concurrent requests. Daily Drills is Pro only.
 - **Stripe billing** — Pro subscriptions with monthly and annual pricing, a 7-day free trial, and a self-serve customer portal for managing/cancelling.
 - **Contact form** (`/contact`) — rate-limited, emails `support@duelai.dev` with reply-to set to the sender.
@@ -50,7 +51,7 @@ Live at [duelai.dev](https://duelai.dev).
 - **[Judge0](https://judge0.com/)** — sandboxed code execution for scoring, across 9 languages
 - **[Monaco Editor](https://microsoft.github.io/monaco-editor/)** — the in-browser code editor
 - **Stripe** — subscriptions, billing portal, webhooks
-- **Nodemailer** (Brevo SMTP) — email verification, password reset, and contact form emails
+- **Nodemailer** (Brevo SMTP) — email verification, login 2FA codes, password reset, and contact form emails
 - **PostHog** — product analytics
 - **JWT** (`jsonwebtoken` + `bcrypt`) — auth
 - **MongoDB-backed rate limiter** (`lib/rateLimit.ts`) — fixed-window, used across sandbox runs, practice/drill submissions, and the contact form
@@ -60,7 +61,7 @@ Live at [duelai.dev](https://duelai.dev).
 ```
 app/
   api/
-    auth/            login, register, verify/resend email, forgot/reset password
+    auth/            login + 2FA code verification, register, verify/resend email, forgot/reset password
     duels/           duel submission + scoring, live Claude solving stream
     practice/        guided practice: next problem, tutor chat, submit
     drills/          daily drill set + submission (Pro)
