@@ -42,6 +42,7 @@ interface TestCaseResult {
     output: unknown;
     error: string | null;
     passed: boolean;
+    isHidden: boolean;
     consoleOutput?: string | null;
 }
 
@@ -313,7 +314,9 @@ export default function SandboxPage() {
                                                 <div onClick={() => toggleTest(i)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: open ? `1px solid ${BORDER}` : 'none', cursor: 'pointer', userSelect: 'none' }}>
                                                     <span style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
                                                         <span className={jetbrainsMono.className} style={{ fontSize: 9, color: TEXT_DIM, transition: 'transform 0.15s', display: 'inline-block', transform: open ? 'rotate(90deg)' : 'rotate(0deg)' }}>▶</span>
-                                                        Test Case {i + 1}
+                                                        Test Case {i + 1}{tc.isHidden && (
+                                                            <span className={jetbrainsMono.className} style={{ marginLeft: 8, fontSize: 9.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em' }}>Hidden</span>
+                                                        )}
                                                     </span>
                                                     <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.passed ? BLUE_BG : ORANGE_BG, color: tc.passed ? BLUE : ORANGE }}>
                                                         {tc.passed ? '✓' : '✗'}
@@ -321,14 +324,22 @@ export default function SandboxPage() {
                                                 </div>
                                                 {open && (
                                                     <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                                        <div>
-                                                            <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Input</p>
-                                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
-                                                        </div>
-                                                        <div>
-                                                            <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Expected</p>
-                                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
-                                                        </div>
+                                                        {tc.isHidden ? (
+                                                            <p className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, lineHeight: 1.6, margin: 0, fontStyle: 'italic' }}>
+                                                                This test case is too large to display — input and expected output are hidden, but it's still run and scored. Debug using the visible test cases instead.
+                                                            </p>
+                                                        ) : (
+                                                            <>
+                                                                <div>
+                                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Input</p>
+                                                                    <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
+                                                                </div>
+                                                                <div>
+                                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Expected</p>
+                                                                    <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
+                                                                </div>
+                                                            </>
+                                                        )}
                                                         <div>
                                                             <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Your Output</p>
                                                             <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.error ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
