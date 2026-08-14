@@ -38,10 +38,10 @@ export async function POST(req: NextRequest) {
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        if (user.plan !== 'pro') {
-            return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
-        }
-
+        // No plan gate here — a session could only exist if generating it was
+        // allowed (Pro, or within the free plan's 1/day allowance in
+        // app/api/diagnostics/start), and grading your own findings against
+        // it is free either way.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`diagnostics-submit:${user._id}`, 40, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 

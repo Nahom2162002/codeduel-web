@@ -19,10 +19,9 @@ export async function GET(req: NextRequest) {
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        if (user.plan !== 'pro') {
-            return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
-        }
-
+        // Listing your own past sessions is never Pro-gated — free users can
+        // have sessions too now (see app/api/review/start), and reading your
+        // own data back shouldn't require a plan check anyway.
         const sessions = await CodeReviewSession.find({ userId: user._id })
             .select('problemTitle language rounds updatedAt createdAt')
             .sort({ updatedAt: -1 })

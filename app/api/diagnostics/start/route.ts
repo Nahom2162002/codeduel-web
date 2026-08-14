@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/auth';
 import { anthropic } from '@/lib/anthropic';
 import Problem from '@/models/Problem';
 import DiagnosticsSession from '@/models/DiagnosticsSession';
+import DailyDuelCount from '@/models/DailyDuelCount';
 import { isValidLanguage } from '@/lib/inputValidator';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
@@ -47,14 +48,15 @@ function parseGeneratedSample(raw: string): { code: string; findings: { severity
 }
 
 export async function POST(req: NextRequest) {
+    let reservedSlot = false;
+    let dayKey: Date | null = null;
+    let userId: string | null = null;
+
     try {
         await connectDB();
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
-
-        if (user.plan !== 'pro') {
-            return NextResponse.json({ error: 'Pro plan required', requiresPro: true }, { status: 403, headers: corsHeaders });
-        }
+        userId = user._id.toString();
 
         // Each sample is a real Claude generation call — same abuse-guard shape as review/submit.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`diagnostics-start:${user._id}`, 20, 10 * 60 * 1000);
@@ -62,6 +64,31 @@ export async function POST(req: NextRequest) {
 
         const { language: rawLanguage } = await req.json().catch(() => ({}));
         const language = isValidLanguage(rawLanguage) ? rawLanguage : 'python';
+
+        // Free users get 1 Diagnostics sample per day — reserved here, before
+        // the (real, costly) Claude generation call, so a maxed-out free user
+        // can't rack up generation calls that will just get thrown away.
+        if (user.plan === 'free') {
+            dayKey = new Date();
+            dayKey.setHours(0, 0, 0, 0);
+
+            try {
+                await DailyDuelCount.findOneAndUpdate(
+                    { userId: user._id, date: dayKey, diagnosticsCount: { $lt: 1 } },
+                    { $inc: { diagnosticsCount: 1 } },
+                    { upsert: true, new: true }
+                );
+                reservedSlot = true;
+            } catch (reserveErr: any) {
+                if (reserveErr.code === 11000) {
+                    return NextResponse.json({
+                        error: 'Diagnostics Bay is limited to 1 sample per day on the free plan.',
+                        diagnosticsLimitReached: true
+                    }, { status: 403, headers: corsHeaders });
+                }
+                throw reserveErr;
+            }
+        }
 
         const [problem] = await Problem.aggregate([{ $sample: { size: 1 } }]);
         if (!problem) return NextResponse.json({ error: 'No problems available' }, { status: 500, headers: corsHeaders });
@@ -91,6 +118,11 @@ The line numbers must exactly match the lines in "code" once split on \\n.`;
             sample = parseGeneratedSample(content.type === 'text' ? content.text.trim() : '');
         }
         if (!sample) {
+            if (reservedSlot) {
+                try {
+                    await DailyDuelCount.findOneAndUpdate({ userId, date: dayKey }, { $inc: { diagnosticsCount: -1 } });
+                } catch {}
+            }
             return NextResponse.json({ error: 'Failed to prepare a sample — please try again' }, { status: 502, headers: corsHeaders });
         }
 
@@ -114,6 +146,11 @@ The line numbers must exactly match the lines in "code" once split on \\n.`;
             findingCount: sample.findings.length
         }, { headers: corsHeaders });
     } catch (err: any) {
+        if (reservedSlot && dayKey && userId) {
+            try {
+                await DailyDuelCount.findOneAndUpdate({ userId, date: dayKey }, { $inc: { diagnosticsCount: -1 } });
+            } catch {}
+        }
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
     }
 }

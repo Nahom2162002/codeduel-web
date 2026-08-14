@@ -118,6 +118,7 @@ export default function ReviewPage() {
     const router = useRouter();
     const [me, setMe] = useState<Me | null>(null);
     const [requiresPro, setRequiresPro] = useState(false);
+    const [limitBlocked, setLimitBlocked] = useState<{ reason: 'reviewLimit' | 'diagnosticsLimit'; message: string } | null>(null);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState<Page>('landing');
     const [mode, setMode] = useState<Mode>('own');
@@ -210,6 +211,7 @@ export default function ReviewPage() {
             });
             const data = await res.json();
             if (data.requiresPro) { setRequiresPro(true); setStarting(false); return; }
+            if (data.reviewLimitReached) { setLimitBlocked({ reason: 'reviewLimit', message: data.error }); setStarting(false); return; }
             if (data.error) { setError(data.error); setStarting(false); return; }
 
             setSessionId(data.sessionId);
@@ -284,6 +286,7 @@ export default function ReviewPage() {
             });
             const data = await res.json();
             if (data.requiresPro) { setRequiresPro(true); setDiagLoading(false); return; }
+            if (data.diagnosticsLimitReached) { setLimitBlocked({ reason: 'diagnosticsLimit', message: data.error }); setDiagLoading(false); return; }
             if (data.error) { setDiagError(data.error); setDiagLoading(false); return; }
             setDiagSession(data);
             setPage('diagnostics');
@@ -417,6 +420,18 @@ export default function ReviewPage() {
         </main>
     );
 
+    if (limitBlocked) return pageWrap(
+        <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+            <div style={{ maxWidth: 440, textAlign: 'center' }}>
+                <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 10 }}>
+                    {limitBlocked.reason === 'reviewLimit' ? 'Code Review limit reached' : 'Diagnostics Bay limit reached'}
+                </div>
+                <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.6, marginBottom: 20 }}>{limitBlocked.message}</p>
+            </div>
+            <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason={limitBlocked.reason} />
+        </main>
+    );
+
     const inputStyle: React.CSSProperties = {
         width: '100%', boxSizing: 'border-box', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`,
         padding: '10px 12px', color: 'oklch(92% 0.01 260)', fontSize: 13
@@ -427,7 +442,7 @@ export default function ReviewPage() {
             <section style={{ maxWidth: 1440, margin: '0 auto', padding: '44px 40px 80px' }}>
                 <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: BLUE }}>
                     <span style={{ width: 20, height: 1, background: BLUE }} />
-                    <span>[ INSPECTION MODE // PRO ]</span>
+                    <span>[ INSPECTION MODE ]</span>
                 </div>
                 <h1 style={{ fontSize: 48, fontWeight: 700, margin: '0 0 12px', lineHeight: 1, textTransform: 'uppercase' }}>
                     Diagnostics Bay<span style={{ color: BLUE }}>_</span>
