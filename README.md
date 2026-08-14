@@ -20,19 +20,21 @@ Live at [duelai.dev](https://duelai.dev).
 - **Dashboard** (`/dashboard`) — win rate, streaks, ELO history chart, weak-spot detection by category, and recent duel history (Pro only).
 
 **Learn**
-- **Guided Practice** (`/practice`) — no opponent, no ELO. Claude tutors you through a problem with hints as you go, then scores correctness + hint efficiency once you submit. Problems are queued from your own weak categories, or pick any problem from a topic-grouped, searchable list.
+- **Guided Practice** (`/practice`) — no opponent, no ELO. Work a problem with a live Claude tutor chat alongside the editor (up to 3 attempts before it offers to reveal the solution), scored on pure correctness once you submit. Pro gets a weak-spot queue pulled from your own missed categories; everyone can pick any problem from a topic-grouped, searchable list. Free tier gets 2 sessions/day.
 - **Daily Drills** (`/drills`) — 3 short problems a day pulled from your weak spots, with a day-streak counter. Pro only.
 - **Flashcard Mode** (`/flashcards`) — see a problem, pick the right algorithmic approach from 4 options, no coding required. Trains pattern recognition in isolation. Free tier gets 1 round/day (5 cards); Pro gets unlimited 10-card rounds.
-- **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and Claude reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Pro only.
+- **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and Claude reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Free tier gets 1 new session/day; Pro is unlimited.
+- **Diagnostics Bay** (`/review`) — the reverse exercise: Claude generates a solution with 3 planted defects (mixed severity) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
 - **Sandbox mode** — run and iterate on any problem's visible test cases without it counting as a real submission, from a "Sandbox" link on each problem.
 
 **Execution engine**
 - **9-language Judge0 execution** with per-language code generation (`lib/newLangCodegen.ts`), including full support for "design" problems (multi-call class instantiation), LeetCode-style interactive problems (hidden judge callbacks), and concurrency problems (hand-written multi-threaded drivers per language).
 - **Debug output capture** — `print`/`console.log` statements in Sandbox and Guided Practice runs are captured separately from the graded return value and shown back to you, instead of corrupting the test result.
+- **Hidden test case protection** — a duel, practice session, or drill's hidden test cases never send their input or expected output to the client, even in the results view — only pass/fail and your own actual output, so the answer can't be read off the network response. Sandbox extends the same treatment to any oversized "visible" test case (multi-KB+ stress inputs), since those are still real grading data even though they aren't formally marked hidden.
 
 **Account & billing**
 - **Email verification** — new accounts must verify via emailed link before dueling; resend flow included.
-- **Daily limits for the free tier** — 3 duels/day, enforced with an atomic reserve-then-refund pattern to avoid race conditions under concurrent requests (shared across duels/practice; drills/flashcards/review have their own separate allowances noted above).
+- **Daily limits for the free tier** — 3 duels/day and 2 Guided Practice sessions/day (independent pools), 1 Flashcard round/day, 1 Code Review session/day, and 1 Diagnostics Bay sample/day — each enforced with an atomic reserve-then-refund pattern to avoid race conditions under concurrent requests. Daily Drills is Pro only.
 - **Stripe billing** — Pro subscriptions with monthly and annual pricing, a 7-day free trial, and a self-serve customer portal for managing/cancelling.
 - **Contact form** (`/contact`) — rate-limited, emails `support@duelai.dev` with reply-to set to the sender.
 
@@ -60,10 +62,11 @@ app/
   api/
     auth/            login, register, verify/resend email, forgot/reset password
     duels/           duel submission + scoring, live Claude solving stream
-    practice/        guided practice: next problem, hints, submit
+    practice/        guided practice: next problem, tutor chat, submit
     drills/          daily drill set + submission (Pro)
     flashcards/      flashcard session, answer grading, stats
     review/          code review sessions: start, submit round, list/resume
+    diagnostics/     Diagnostics Bay: generate a buggy sample, grade flagged findings
     sandbox/         free-form test-case runner (no scoring, no ELO)
     problems/        problem list/detail
     leaderboard/     public ELO rankings
@@ -75,7 +78,7 @@ app/
   practice/[id]/     guided practice workspace
   drills/            daily drills page
   flashcards/        flashcard mode page
-  review/            code review page (problem picker + workspace)
+  review/            code review + Diagnostics Bay page (mode picker + workspace for both)
   sandbox/[id]/      sandbox workspace for a single problem
   dashboard/         stats, ELO chart, weak-spot detection (Pro)
   leaderboard/       public rankings page
@@ -86,11 +89,12 @@ app/
   privacy, terms, rules, success/
   components/        shared UI (UpgradeBanner, UserMenu, PostHogProvider, legal-page links)
 
-models/              Mongoose schemas — User, Problem, Duel, LiveSolveSession, PracticeAttempt,
-                     CodeReviewSession, DailyDuelCount, DailyDrillSet, DailyFlashcardCount, RateLimit
+models/              Mongoose schemas — User, Problem, Duel, LiveSolveSession, PracticeSession,
+                     PracticeAttempt, CodeReviewSession, DiagnosticsSession, DailyDuelCount,
+                     DailyDrillRack, DailyDrillSet, DailyFlashcardCount, RateLimit
 lib/                 Anthropic client, auth helpers, Stripe client, Mongo connection, mailer,
                      code execution + per-language codegen, rate limiter, input validation,
-                     weak-category/drill-selection logic, hint generator
+                     weak-category/drill-selection logic, hidden-test-case redaction
 scripts/             seedProblems.ts (problem bank source of truth) + migration/codegen scripts
                      that derive per-language starter code and drivers from it
 middleware.ts        CORS handling for /api/*
