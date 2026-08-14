@@ -379,14 +379,22 @@ export default function ResultsPage() {
                                     </div>
                                     {open && (
                                         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                            <div>
-                                                <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Input</p>
-                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
-                                            </div>
-                                            <div>
-                                                <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Expected Output</p>
-                                                <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
-                                            </div>
+                                            {tc.isHidden ? (
+                                                <p className={jetbrainsMono.className} style={{ fontSize: 11.5, color: TEXT_DIM, lineHeight: 1.6, margin: 0, fontStyle: 'italic' }}>
+                                                    Input and expected output are hidden for this test case — debug using the visible test cases instead.
+                                                </p>
+                                            ) : (
+                                                <>
+                                                    <div>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Input</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.input)}</pre>
+                                                    </div>
+                                                    <div>
+                                                        <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Expected Output</p>
+                                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{formatValue(tc.expectedOutput)}</pre>
+                                                    </div>
+                                                </>
+                                            )}
                                             <div className="cd-io-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                                                 <div>
                                                     <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Your Output</p>

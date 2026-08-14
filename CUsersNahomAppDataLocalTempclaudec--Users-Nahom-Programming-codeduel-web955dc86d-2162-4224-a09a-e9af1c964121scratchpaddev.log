@@ -1,0 +1,18 @@
+▲ Next.js 16.2.11 (Turbopack)
+- Local:         http://localhost:3100
+- Network:       http://192.168.0.116:3100
+- Environments: .env.local
+✓ Ready in 4.8s
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+
+ GET /api/duels/000000000000000000000000 404 in 1122ms (next.js: 938ms, proxy.ts: 45ms, application-code: 139ms)
+ POST /api/practice/submit 404 in 727ms (next.js: 698ms, proxy.ts: 5ms, application-code: 24ms)
+ GET /results/000000000000000000000000 404 in 31ms (next.js: 6ms, application-code: 24ms)
+ POST /api/duels 404 in 222ms (next.js: 195ms, proxy.ts: 3ms, application-code: 23ms)
+ GET /api/duels/000000000000000000000000 404 in 33ms (next.js: 8ms, proxy.ts: 2ms, application-code: 23ms)
+ GET /review 404 in 46ms (next.js: 25ms, application-code: 21ms)
+ GET / 404 in 44ms (next.js: 23ms, application-code: 20ms)
+ GET /api/duels/000000000000000000000000 404 in 31ms (next.js: 7ms, proxy.ts: 3ms, application-code: 21ms)
+ GET /api/duels/abc 404 in 29ms (next.js: 7ms, proxy.ts: 3ms, application-code: 19ms)
+ GET / 404 in 31ms (next.js: 11ms, application-code: 21ms)
+[?25h

@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/mongodb';
 import { getUserFromRequest } from '@/lib/auth';
 import Duel from '@/models/Duel';
 import Problem from '@/models/Problem';
+import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -31,7 +32,12 @@ export async function GET(
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
         }
 
-        return NextResponse.json(duel, { headers: corsHeaders });
+        const duelJson = duel.toObject();
+        if (duelJson.testCaseResults) {
+            duelJson.testCaseResults = redactHiddenTestCases(duelJson.testCaseResults);
+        }
+
+        return NextResponse.json(duelJson, { headers: corsHeaders });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
     }
