@@ -34,6 +34,11 @@ export default function LoginPage() {
     const [resendMessage, setResendMessage] = useState('');
     const [resending, setResending] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [step, setStep] = useState<'credentials' | 'code'>('credentials');
+    const [code, setCode] = useState('');
+    const [verifying, setVerifying] = useState(false);
+    const [codeMessage, setCodeMessage] = useState('');
+    const [resendingCode, setResendingCode] = useState(false);
     const router = useRouter();
 
     const handleLogin = async () => {
@@ -50,9 +55,10 @@ export default function LoginPage() {
                 body: JSON.stringify({ email, password })
             });
             const data = await res.json();
-            if (data.token) {
-                localStorage.setItem('token', data.token);
-                router.push('/problems');
+            if (data.requiresTwoFactor) {
+                setStep('code');
+                setCode('');
+                setCodeMessage(`We sent a 6-digit code to ${email}. It expires in 10 minutes.`);
             } else {
                 setError(data.error || 'Login failed');
                 setNeedsVerification(!!data.needsVerification);
@@ -62,6 +68,63 @@ export default function LoginPage() {
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleVerifyCode = async () => {
+        if (!/^\d{6}$/.test(code)) { setError('Enter the 6-digit code from your email'); return; }
+        setVerifying(true);
+        setError('');
+
+        try {
+            const res = await fetch('/api/auth/verify-login-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, code })
+            });
+            const data = await res.json();
+            if (data.token) {
+                localStorage.setItem('token', data.token);
+                router.push('/problems');
+            } else {
+                setError(data.error || 'Verification failed');
+            }
+        } catch {
+            setError('Connection failed. Please try again.');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handleResendCode = async () => {
+        setResendingCode(true);
+        setError('');
+        setCodeMessage('');
+
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (data.requiresTwoFactor) {
+                setCode('');
+                setCodeMessage(`A new code was sent to ${email}.`);
+            } else {
+                setError(data.error || 'Could not resend the code');
+            }
+        } catch {
+            setError('Connection failed. Please try again.');
+        } finally {
+            setResendingCode(false);
+        }
+    };
+
+    const handleBackToCredentials = () => {
+        setStep('credentials');
+        setCode('');
+        setError('');
+        setCodeMessage('');
     };
 
     const handleResend = async () => {
@@ -144,95 +207,164 @@ export default function LoginPage() {
                             <DuelIcon size={30} />
                         </div>
                         <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 8px' }}>CodeDuel</h1>
-                        <p className={jetbrainsMono.className} style={{ fontSize: 13, color: TEXT_DIM, margin: 0 }}>Sign in to your account</p>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginBottom: 24 }}>
-                        <div>
-                            <label className={jetbrainsMono.className} style={labelStyle}>
-                                Email
-                            </label>
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={e => setEmail(e.target.value)}
-                                onKeyDown={e => e.key === 'Enter' && handleLogin()}
-                                placeholder="you@example.com"
-                                className={`${chakraPetch.className} cd-input`}
-                                style={inputStyle}
-                            />
-                        </div>
-                        <div>
-                            <label className={jetbrainsMono.className} style={labelStyle}>
-                                Password
-                            </label>
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                onKeyDown={e => e.key === 'Enter' && handleLogin()}
-                                placeholder="••••••••"
-                                className={`${chakraPetch.className} cd-input`}
-                                style={inputStyle}
-                            />
-                        </div>
-                    </div>
-
-                    {error && (
-                        <p className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 13, textAlign: 'center', margin: '0 0 16px' }}>
-                            {error}
+                        <p className={jetbrainsMono.className} style={{ fontSize: 13, color: TEXT_DIM, margin: 0 }}>
+                            {step === 'credentials' ? 'Sign in to your account' : 'Enter your verification code'}
                         </p>
-                    )}
+                    </div>
 
-                    {needsVerification && (
-                        <div style={{ textAlign: 'center', margin: '0 0 16px' }}>
-                            {resendMessage ? (
-                                <p className={jetbrainsMono.className} style={{ color: BLUE, fontSize: 13 }}>
-                                    {resendMessage}
+                    {step === 'credentials' ? (
+                        <>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginBottom: 24 }}>
+                                <div>
+                                    <label className={jetbrainsMono.className} style={labelStyle}>
+                                        Email
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={e => setEmail(e.target.value)}
+                                        onKeyDown={e => e.key === 'Enter' && handleLogin()}
+                                        placeholder="you@example.com"
+                                        className={`${chakraPetch.className} cd-input`}
+                                        style={inputStyle}
+                                    />
+                                </div>
+                                <div>
+                                    <label className={jetbrainsMono.className} style={labelStyle}>
+                                        Password
+                                    </label>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={e => setPassword(e.target.value)}
+                                        onKeyDown={e => e.key === 'Enter' && handleLogin()}
+                                        placeholder="••••••••"
+                                        className={`${chakraPetch.className} cd-input`}
+                                        style={inputStyle}
+                                    />
+                                </div>
+                            </div>
+
+                            {error && (
+                                <p className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 13, textAlign: 'center', margin: '0 0 16px' }}>
+                                    {error}
                                 </p>
-                            ) : (
-                                <button
-                                    onClick={handleResend}
-                                    disabled={resending}
-                                    className={jetbrainsMono.className}
-                                    style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        color: BLUE,
-                                        fontSize: 13,
-                                        textDecoration: 'underline',
-                                        cursor: resending ? 'not-allowed' : 'pointer',
-                                        padding: 0
-                                    }}
-                                >
-                                    {resending ? 'Sending...' : 'Resend verification email'}
-                                </button>
                             )}
-                        </div>
+
+                            {needsVerification && (
+                                <div style={{ textAlign: 'center', margin: '0 0 16px' }}>
+                                    {resendMessage ? (
+                                        <p className={jetbrainsMono.className} style={{ color: BLUE, fontSize: 13 }}>
+                                            {resendMessage}
+                                        </p>
+                                    ) : (
+                                        <button
+                                            onClick={handleResend}
+                                            disabled={resending}
+                                            className={jetbrainsMono.className}
+                                            style={{
+                                                background: 'none',
+                                                border: 'none',
+                                                color: BLUE,
+                                                fontSize: 13,
+                                                textDecoration: 'underline',
+                                                cursor: resending ? 'not-allowed' : 'pointer',
+                                                padding: 0
+                                            }}
+                                        >
+                                            {resending ? 'Sending...' : 'Resend verification email'}
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+
+                            <button
+                                onClick={handleLogin}
+                                disabled={loading}
+                                className={`${jetbrainsMono.className} cd-btn-submit`}
+                                style={submitButtonStyle(loading)}
+                            >
+                                {loading ? 'Signing in...' : 'Sign in'}
+                            </button>
+
+                            <div className={jetbrainsMono.className} style={{ textAlign: 'center', fontSize: 12.5, color: TEXT_DIM, marginBottom: 12 }}>
+                                Don't have an account?{' '}
+                                <Link href="/register" style={{ color: BLUE, textDecoration: 'none', fontWeight: 700 }}>Sign up</Link>
+                            </div>
+                            <div style={{ textAlign: 'center' }}>
+                                <Link
+                                    href="/forgot-password"
+                                    className={`${jetbrainsMono.className} cd-link-dim`}
+                                    style={{ fontSize: 12, color: TEXT_DIMMER, textDecoration: 'none' }}
+                                >
+                                    Forgot password?
+                                </Link>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            {codeMessage && (
+                                <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12.5, lineHeight: 1.6, textAlign: 'center', margin: '0 0 20px' }}>
+                                    {codeMessage}
+                                </p>
+                            )}
+
+                            <div style={{ marginBottom: 24 }}>
+                                <label className={jetbrainsMono.className} style={labelStyle}>
+                                    Verification code
+                                </label>
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    value={code}
+                                    onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                    onKeyDown={e => e.key === 'Enter' && handleVerifyCode()}
+                                    placeholder="000000"
+                                    maxLength={6}
+                                    autoFocus
+                                    className={`${jetbrainsMono.className} cd-input`}
+                                    style={{ ...inputStyle, fontSize: 24, letterSpacing: '.5em', textAlign: 'center', paddingLeft: 0, paddingRight: 0 }}
+                                />
+                            </div>
+
+                            {error && (
+                                <p className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 13, textAlign: 'center', margin: '0 0 16px' }}>
+                                    {error}
+                                </p>
+                            )}
+
+                            <button
+                                onClick={handleVerifyCode}
+                                disabled={verifying}
+                                className={`${jetbrainsMono.className} cd-btn-submit`}
+                                style={submitButtonStyle(verifying)}
+                            >
+                                {verifying ? 'Verifying...' : 'Verify & sign in'}
+                            </button>
+
+                            <div className={jetbrainsMono.className} style={{ textAlign: 'center', fontSize: 12.5, color: TEXT_DIM, marginBottom: 12 }}>
+                                Didn't get it?{' '}
+                                <button
+                                    onClick={handleResendCode}
+                                    disabled={resendingCode}
+                                    className={jetbrainsMono.className}
+                                    style={{ background: 'none', border: 'none', color: BLUE, fontSize: 12.5, fontWeight: 700, textDecoration: 'underline', cursor: resendingCode ? 'not-allowed' : 'pointer', padding: 0 }}
+                                >
+                                    {resendingCode ? 'Sending...' : 'Resend code'}
+                                </button>
+                            </div>
+                            <div style={{ textAlign: 'center' }}>
+                                <button
+                                    onClick={handleBackToCredentials}
+                                    className={`${jetbrainsMono.className} cd-link-dim`}
+                                    style={{ background: 'none', border: 'none', fontSize: 12, color: TEXT_DIMMER, cursor: 'pointer', padding: 0 }}
+                                >
+                                    ← Use a different account
+                                </button>
+                            </div>
+                        </>
                     )}
-
-                    <button
-                        onClick={handleLogin}
-                        disabled={loading}
-                        className={`${jetbrainsMono.className} cd-btn-submit`}
-                        style={submitButtonStyle(loading)}
-                    >
-                        {loading ? 'Signing in...' : 'Sign in'}
-                    </button>
-
-                    <div className={jetbrainsMono.className} style={{ textAlign: 'center', fontSize: 12.5, color: TEXT_DIM, marginBottom: 12 }}>
-                        Don't have an account?{' '}
-                        <Link href="/register" style={{ color: BLUE, textDecoration: 'none', fontWeight: 700 }}>Sign up</Link>
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <Link
-                            href="/forgot-password"
-                            className={`${jetbrainsMono.className} cd-link-dim`}
-                            style={{ fontSize: 12, color: TEXT_DIMMER, textDecoration: 'none' }}
-                        >
-                            Forgot password?
-                        </Link>
-                    </div>
                 </div>
             </main>
 

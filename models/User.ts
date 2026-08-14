@@ -16,6 +16,13 @@ const userSchema = new Schema({
     isEmailVerified:        { type: Boolean, default: true },
     verificationToken:      { type: String },
     verificationTokenExpiry: { type: Date },
+    // Login two-factor: set once credentials check out, cleared the moment
+    // the code is verified (or on the next login attempt, which overwrites
+    // it) — see app/api/auth/login and app/api/auth/verify-login-code.
+    // Hashed like the password itself rather than stored raw, since it's
+    // effectively a short-lived second password.
+    twoFactorCode:           { type: String },
+    twoFactorCodeExpiry:     { type: Date },
     createdAt:          { type: Date, default: Date.now },
     plan:               { type: String, enum: ['free', 'pro'], default: 'free' },
     stripeCustomerId:   { type: String },
@@ -58,7 +65,7 @@ const userSchema = new Schema({
 // directly and leaking the password hash/tokens. Stripping them here means
 // that mistake is safe by default instead of relying on every call site to
 // remember not to make it.
-const SENSITIVE_FIELDS = ['password', 'passwordHistory', 'resetToken', 'resetTokenExpiry', 'verificationToken', 'verificationTokenExpiry', 'stripeCustomerId'];
+const SENSITIVE_FIELDS = ['password', 'passwordHistory', 'resetToken', 'resetTokenExpiry', 'verificationToken', 'verificationTokenExpiry', 'twoFactorCode', 'twoFactorCodeExpiry', 'stripeCustomerId'];
 function stripSensitiveFields(_doc: unknown, ret: Record<string, unknown>) {
     for (const field of SENSITIVE_FIELDS) delete ret[field];
     return ret;

@@ -10,6 +10,57 @@ export const transporter = nodemailer.createTransport({
     }
 });
 
+export async function sendTwoFactorCode(email: string, code: string) {
+    await transporter.sendMail({
+        from: 'CodeDuel <support@duelai.dev>',
+        replyTo: 'support@duelai.dev',
+        to: email,
+        subject: `${code} is your CodeDuel verification code`,
+        text: `Your CodeDuel login verification code is:\n\n${code}\n\nThis code expires in 10 minutes. If you did not try to log in, you can safely ignore this email — your password has not been shared and no one can access your account without it.`,
+        html: `
+            <!DOCTYPE html>
+            <html>
+            <body style="margin: 0; padding: 0; background: #0b0c10;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #0b0c10;">
+                    <tr>
+                        <td align="center" style="padding: 40px 24px;">
+                            <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width: 480px; width: 100%; background: #14161b; border: 1px solid #242833; border-radius: 2px;">
+                                <tr>
+                                    <td style="padding: 40px 36px;">
+                                        <div style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #7cd0f5; margin: 0 0 20px;">
+                                            [ CodeDuel ]
+                                        </div>
+                                        <h1 style="font-family: 'Chakra Petch', 'Segoe UI', Helvetica, Arial, sans-serif; color: #f4f5f7; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 16px;">
+                                            Verify Your Login
+                                        </h1>
+                                        <p style="font-family: 'Chakra Petch', 'Segoe UI', Helvetica, Arial, sans-serif; color: #9aa0ac; font-size: 15px; line-height: 1.7; margin: 0 0 28px;">
+                                            Enter this code to finish signing in. It expires in 10 minutes.
+                                        </p>
+                                        <div style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 36px; font-weight: 700; letter-spacing: 0.2em; color: #f4f5f7; background: #0b0c10; border: 1px solid #242833; border-radius: 2px; padding: 20px 0; text-align: center; margin: 0 0 28px;">
+                                            ${code}
+                                        </div>
+                                        <p style="font-family: 'Chakra Petch', 'Segoe UI', Helvetica, Arial, sans-serif; color: #6b7280; font-size: 13px; line-height: 1.6; margin: 0;">
+                                            If you did not try to log in, you can safely ignore this email — your password has not been shared and no one can access your account without it.
+                                        </p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 20px 36px; border-top: 1px solid #242833;">
+                                        <p style="font-family: 'JetBrains Mono', 'Courier New', monospace; color: #4b5160; font-size: 11px; margin: 0;">
+                                            © ${new Date().getFullYear()} CodeDuel. All rights reserved.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </body>
+            </html>
+        `
+    });
+}
+
 export async function sendVerificationEmail(email: string, token: string) {
     const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email/${token}`;
 
