@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/models/User';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
+import { sendTwoFactorCode } from '@/lib/mailer';
 import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
 
 const corsHeaders = {
@@ -53,13 +54,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const token = jwt.sign(
-        { userId: user._id.toString(), tokenVersion: user.tokenVersion },
-        process.env.JWT_SECRET!,
-        { expiresIn: '30d' }
-    );
+    // Credentials check out — don't issue a token yet. A 6-digit code goes to
+    // the account's email; app/api/auth/verify-login-code is what actually
+    // signs the JWT once that code comes back. Re-submitting credentials
+    // (e.g. a "resend code" click) lands here again and simply overwrites
+    // the pending code, which doubles as the resend path without a separate
+    // unauthenticated endpoint that could be used to spam arbitrary inboxes.
+    const code = crypto.randomInt(100000, 1000000).toString();
+    user.twoFactorCode = await bcrypt.hash(code, 10);
+    user.twoFactorCodeExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
 
-    return NextResponse.json({ message: 'Login successful!', token });
+    try {
+      await sendTwoFactorCode(user.email, code);
+    } catch (err: any) {
+      return NextResponse.json({ error: `Couldn't send your verification code: ${err.message}` }, { status: 500, headers: corsHeaders });
+    }
+
+    return NextResponse.json({ requiresTwoFactor: true, email: user.email }, { headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
   }
