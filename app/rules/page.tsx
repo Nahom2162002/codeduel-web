@@ -22,6 +22,17 @@ const BORDER_SOFT = 'oklch(20% 0.02 260)';
 const TEXT_DIM = 'oklch(62% 0.02 260)';
 const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
+const kbdStyle: React.CSSProperties = {
+    display: 'inline-block',
+    padding: '2px 6px',
+    border: `1px solid ${BORDER}`,
+    borderBottom: `2px solid ${BORDER}`,
+    borderRadius: 3,
+    background: CARD,
+    color: 'oklch(88% 0.01 260)',
+    fontWeight: 700
+};
+
 interface Me {
     username: string;
     plan: string;
@@ -199,6 +210,9 @@ export default function RulesPage() {
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: 'oklch(85% 0.01 260)' }}>{s.label}</span>
                                 </div>
                             ))}
+                        </div>
+                        <div className={jetbrainsMono.className} style={{ marginTop: 16, borderLeft: `2px solid ${BLUE}`, background: BLUE_BG, padding: '14px 18px', fontSize: 12, lineHeight: 1.85, color: 'oklch(85% 0.05 220)' }}>
+                            &gt; Reaching for the mouse costs a second or two you don't get back against the clock. Press <kbd style={kbdStyle}>Shift</kbd> + <kbd style={kbdStyle}>Enter</kbd> from inside the editor to submit instantly.
                         </div>
                     </div>
 
