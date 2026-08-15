@@ -188,11 +188,18 @@ export default function PracticePage() {
     const groupedProblems = filteredProblems.reduce((acc, p) => { (acc[p.category] ||= []).push(p); return acc; }, {} as Record<string, ProblemSummary[]>);
     const sortedCategories = Object.keys(groupedProblems).sort((a, b) => (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b));
 
-    // Same top-to-bottom order the list below actually renders in (grouped by
-    // category, alphabetically) — "Session length" walks through this same
-    // sequence starting at whichever row was picked, mirroring how the
-    // weak-spot queue works, and skips anything the free plan can't open.
-    const visibleFlatList = sortedCategories.flatMap(cat => groupedProblems[cat]).filter(p => !(p.isPremium && !isPro));
+    // The session chain deliberately ignores the search box, even though the
+    // box is what's used to find and click the starting row below — it's a
+    // way to locate a problem, not a definition of "how many are left to
+    // practice." Building the chain from the filtered list meant leftover
+    // search text could silently cap it (an "Endless" session run from a
+    // 2-result search would stop after 2), so this always walks the same
+    // category-grouped, alphabetized order over the *full* catalog, skipping
+    // only what the free plan can't open — same ordering the list below
+    // renders in whenever the search box is empty.
+    const allGroupedProblems = problems.reduce((acc, p) => { (acc[p.category] ||= []).push(p); return acc; }, {} as Record<string, ProblemSummary[]>);
+    const allSortedCategories = Object.keys(allGroupedProblems).sort((a, b) => (CATEGORY_LABELS[a] || a).localeCompare(CATEGORY_LABELS[b] || b));
+    const visibleFlatList = allSortedCategories.flatMap(cat => allGroupedProblems[cat]).filter(p => !(p.isPremium && !isPro));
 
     const toggleQueueSelection = (index: number) => {
         setSelected(prev => (prev?.source === 'queue' && prev.index === index) ? null : { source: 'queue', index });
