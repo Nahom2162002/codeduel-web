@@ -15,6 +15,9 @@ const corsHeaders = {
 };
 
 const SEVERITIES = ['critical', 'warning', 'style'];
+// Requested count is always 2-5 (see defectCount below) — this is just a
+// sanity ceiling against a malformed/runaway generation, not a real limit.
+const MAX_DEFECTS = 10;
 
 export async function OPTIONS() {
     return new NextResponse(null, { status: 204, headers: corsHeaders });
@@ -28,7 +31,7 @@ function parseGeneratedSample(raw: string): { code: string; findings: { severity
     } catch {
         return null;
     }
-    if (typeof parsed?.code !== 'string' || !parsed.code.trim() || !Array.isArray(parsed.findings)) return null;
+    if (typeof parsed?.code !== 'string' || !parsed.code.trim() || !Array.isArray(parsed.findings) || parsed.findings.length > MAX_DEFECTS) return null;
 
     const lineCount = parsed.code.split('\n').length;
     const findings = parsed.findings
@@ -93,7 +96,12 @@ export async function POST(req: NextRequest) {
         const [problem] = await Problem.aggregate([{ $sample: { size: 1 } }]);
         if (!problem) return NextResponse.json({ error: 'No problems available' }, { status: 500, headers: corsHeaders });
 
-        const prompt = `Write a ${language} solution to the following problem that LOOKS like a plausible, mostly-working submission but secretly contains 3 real, distinct defects a careful reviewer would catch. Mix the severities: at least one "critical" (an actual correctness bug, e.g. wrong logic, off-by-one, unhandled case that changes the output), one "warning" (something risky but not always wrong, e.g. avoidable inefficiency, dead/unused code, missing edge case), and one "style" (readability/cleanliness issue, e.g. redundant control flow, poor naming, unnecessary complexity). Do not add comments that hint at the bugs. The code should otherwise look like a genuine attempt.
+        // A fixed defect count made every sample feel the same once you'd seen
+        // a few — randomizing it per sample means you can't just memorize
+        // "there are always 3."
+        const defectCount = Math.floor(Math.random() * 4) + 2; // 2-5
+
+        const prompt = `Write a ${language} solution to the following problem that LOOKS like a plausible, mostly-working submission but secretly contains exactly ${defectCount} real, distinct defects a careful reviewer would catch. Mix the severities across at least two different levels — at least one must be "critical" (an actual correctness bug, e.g. wrong logic, off-by-one, unhandled case that changes the output); spread the rest across "critical", "warning" (something risky but not always wrong, e.g. avoidable inefficiency, dead/unused code, missing edge case), and "style" (readability/cleanliness issue, e.g. redundant control flow, poor naming, unnecessary complexity) so the mix doesn't fall into the same pattern every time. Do not add comments that hint at the bugs. The code should otherwise look like a genuine attempt.
 
 Problem: ${problem.title}
 ${problem.description}
@@ -105,7 +113,7 @@ Respond with ONLY a JSON object, no markdown fences, no commentary, in exactly t
     { "severity": "critical" | "warning" | "style", "lineStart": <1-indexed line number>, "lineEnd": <1-indexed line number, same as lineStart unless the issue spans multiple lines>, "text": "<one or two sentences describing the defect, written for the person who has to explain it in a review>" }
   ]
 }
-The line numbers must exactly match the lines in "code" once split on \\n.`;
+"findings" must contain exactly ${defectCount} entries. The line numbers must exactly match the lines in "code" once split on \\n.`;
 
         let sample: ReturnType<typeof parseGeneratedSample> = null;
         for (let attempt = 0; attempt < 2 && !sample; attempt++) {

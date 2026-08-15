@@ -24,7 +24,7 @@ Live at [duelai.dev](https://duelai.dev).
 - **Daily Drills** (`/drills`) — 3 short problems a day pulled from your weak spots, with a day-streak counter. Pro only.
 - **Flashcard Mode** (`/flashcards`) — see a problem, pick the right algorithmic approach from 4 options, no coding required. Trains pattern recognition in isolation. Free tier gets 1 round/day (5 cards); Pro gets unlimited 10-card rounds.
 - **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and Claude reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Free tier gets 1 new session/day; Pro is unlimited.
-- **Diagnostics Bay** (`/review`) — the reverse exercise: Claude generates a solution with 3 planted defects (mixed severity) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
+- **Diagnostics Bay** (`/review`) — the reverse exercise: Claude generates a solution with 2-5 planted defects (mixed severity, randomized per sample) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
 - **Sandbox mode** — run and iterate on any problem's visible test cases without it counting as a real submission, from a "Sandbox" link on each problem.
 
 **Execution engine**
