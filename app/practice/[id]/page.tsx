@@ -319,15 +319,20 @@ export default function PracticeSolvePage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     {sessionConfig && sessionConfig.queueIds.length > 1 && (() => {
                         const remaining = sessionConfig.queueIds.length - sessionConfig.startPosition;
-                        const total = sessionConfig.sessionLength === 'endless' ? remaining : Math.min(sessionConfig.sessionLength, remaining);
+                        const isEndless = sessionConfig.sessionLength === 'endless';
                         const wasCapped = sessionConfig.sessionLength !== 'endless' && remaining < sessionConfig.sessionLength;
+                        const routineNumber = sessionConfig.position - sessionConfig.startPosition + 1;
+                        // "Of {remaining}" would technically be accurate for endless too — the
+                        // chain does bottom out at the full catalog eventually — but showing a
+                        // large, fixed-looking total reads exactly like the cap this mode is
+                        // supposed to not have, so it's left off entirely here.
                         return (
                             <span
                                 className={jetbrainsMono.className}
                                 style={{ fontSize: 11, color: TEXT_DIMMER }}
                                 title={wasCapped ? `Only ${remaining} routine${remaining === 1 ? '' : 's'} were available from where this session started, so it's running ${remaining} instead of the ${sessionConfig.sessionLength} selected.` : undefined}
                             >
-                                Routine {sessionConfig.position - sessionConfig.startPosition + 1} of {total}{wasCapped ? '*' : ''}
+                                {isEndless ? `Routine ${routineNumber}` : `Routine ${routineNumber} of ${Math.min(sessionConfig.sessionLength as number, remaining)}${wasCapped ? '*' : ''}`}
                             </span>
                         );
                     })()}
