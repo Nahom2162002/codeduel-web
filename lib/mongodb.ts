@@ -11,6 +11,15 @@ export async function connectDB() {
     cached.promise = mongoose.connect(MONGODB_URI, {
       serverSelectionTimeoutMS: 30000,
       socketTimeoutMS: 30000
+    }).catch(err => {
+      // A rejected promise cached here would otherwise stick around for the
+      // lifetime of this warm serverless instance — every request after a
+      // transient failure (a network blip, a not-yet-propagated Atlas
+      // allowlist change) would keep replaying that same stale rejection
+      // forever instead of getting a chance to retry once the real problem
+      // clears. Clearing it here means the next call starts a fresh attempt.
+      cached.promise = null;
+      throw err;
     });
   }
   cached.conn = await cached.promise;
