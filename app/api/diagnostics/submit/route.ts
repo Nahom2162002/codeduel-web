@@ -71,15 +71,30 @@ export async function POST(req: NextRequest) {
             }, { headers: corsHeaders });
         }
 
+        // The sample's defect count is shown to the operator up front (as a
+        // count of sealed findings, never which lines) — grading only makes
+        // sense against exactly that many guesses, not a partial sweep or a
+        // guess-everything spray.
+        if (rawFindings.length !== session.findings.length) {
+            return NextResponse.json({
+                error: `Flag exactly ${session.findings.length} line${session.findings.length === 1 ? '' : 's'} before submitting — you have ${rawFindings.length}.`
+            }, { status: 400, headers: corsHeaders });
+        }
+
         const lineCount = session.code.split('\n').length;
         const userFindings: { line: number; severity: string; text: string }[] = [];
+        const seenLines = new Set<number>();
         for (const f of rawFindings) {
             const line = Math.round(Number(f?.line));
             const severity = typeof f?.severity === 'string' ? f.severity.toLowerCase() : '';
-            const text = typeof f?.text === 'string' ? f.text.slice(0, MAX_TEXT) : '';
-            if (!Number.isFinite(line) || line < 1 || line > lineCount || !SEVERITIES.includes(severity)) {
+            const text = typeof f?.text === 'string' ? f.text.trim().slice(0, MAX_TEXT) : '';
+            if (!Number.isFinite(line) || line < 1 || line > lineCount || !SEVERITIES.includes(severity) || !text) {
                 return NextResponse.json({ error: 'Invalid finding' }, { status: 400, headers: corsHeaders });
             }
+            if (seenLines.has(line)) {
+                return NextResponse.json({ error: 'Each line can only be flagged once' }, { status: 400, headers: corsHeaders });
+            }
+            seenLines.add(line);
             userFindings.push({ line, severity, text });
         }
 

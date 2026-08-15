@@ -298,7 +298,9 @@ export default function ReviewPage() {
     };
 
     const addFinding = () => {
-        if (diagPendingLine == null) return;
+        if (diagPendingLine == null || !diagPendingText.trim()) return;
+        if (diagUserFindings.some(f => f.line === diagPendingLine)) return;
+        if (diagSession && diagUserFindings.length >= diagSession.findingCount) return;
         setDiagUserFindings(f => [...f, { line: diagPendingLine, severity: diagPendingSeverity, text: diagPendingText.trim() }]);
         setDiagPendingLine(null);
         setDiagPendingText('');
@@ -696,15 +698,25 @@ export default function ReviewPage() {
                         }}>
                             {diagLoading ? 'Loading…' : diagResult ? 'Next sample →' : 'Skip sample'}
                         </button>
-                        {!diagResult && (
-                            <button onClick={submitFindings} disabled={diagSubmitting || diagLoading} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700,
-                                letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 22px', cursor: diagSubmitting || diagLoading ? 'default' : 'pointer',
-                                clipPath: 'polygon(0 0,100% 0,100% 68%,90% 100%,0 100%)'
-                            }}>
-                                {diagSubmitting ? 'Analyzing…' : 'Submit findings'}
-                            </button>
-                        )}
+                        {!diagResult && (() => {
+                            const readyToSubmit = diagUserFindings.length === diagSession.findingCount;
+                            const submitDisabled = diagSubmitting || diagLoading || !readyToSubmit;
+                            return (
+                                <button
+                                    onClick={submitFindings}
+                                    disabled={submitDisabled}
+                                    title={!readyToSubmit ? `Flag exactly ${diagSession.findingCount} line${diagSession.findingCount === 1 ? '' : 's'} to submit` : undefined}
+                                    className={`${jetbrainsMono.className} cd-btn-primary`}
+                                    style={{
+                                        border: 'none', background: submitDisabled ? 'oklch(75% 0.15 220 / 0.4)' : BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700,
+                                        letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 22px', cursor: submitDisabled ? 'default' : 'pointer',
+                                        clipPath: 'polygon(0 0,100% 0,100% 68%,90% 100%,0 100%)'
+                                    }}
+                                >
+                                    {diagSubmitting ? 'Analyzing…' : 'Submit findings'}
+                                </button>
+                            );
+                        })()}
                     </div>
                 </div>
                 {diagError && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginBottom: 14 }}>&gt; {diagError}</div>}
@@ -727,14 +739,18 @@ export default function ReviewPage() {
                                 const n = i + 1;
                                 const marker = flaggedLineColor(n);
                                 const isPending = diagPendingLine === n;
+                                const alreadyFlagged = diagUserFindings.some(f => f.line === n);
+                                const atCap = diagUserFindings.length >= diagSession.findingCount;
+                                const lineDisabled = !!diagResult || diagLoading || alreadyFlagged || atCap;
                                 return (
                                     <div
                                         key={n}
-                                        onClick={() => !diagResult && !diagLoading && setDiagPendingLine(n)}
+                                        onClick={() => !lineDisabled && setDiagPendingLine(n)}
                                         className="cd-code-line"
+                                        title={alreadyFlagged ? 'Already flagged — remove it from Your findings to re-flag' : atCap && !diagResult ? `All ${diagSession.findingCount} flags used — remove one to change it` : undefined}
                                         style={{
                                             display: 'grid', gridTemplateColumns: '52px 1fr', background: isPending ? CARD : 'transparent',
-                                            borderLeft: `2px solid ${marker || 'transparent'}`, cursor: diagResult || diagLoading ? 'default' : 'pointer'
+                                            borderLeft: `2px solid ${marker || 'transparent'}`, cursor: lineDisabled ? 'default' : 'pointer'
                                         }}
                                     >
                                         <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.9, color: TEXT_DIMMER, textAlign: 'right', paddingRight: 14, userSelect: 'none' }}>{String(n).padStart(2, '0')}</span>
@@ -749,7 +765,7 @@ export default function ReviewPage() {
                         <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Your findings</span>
-                                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE }}>{diagUserFindings.length} flagged</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10, color: diagUserFindings.length === diagSession.findingCount ? BLUE : TEXT_DIMMER }}>{diagUserFindings.length} / {diagSession.findingCount} flagged</span>
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                                 {diagUserFindings.map((f, i) => {
@@ -778,7 +794,9 @@ export default function ReviewPage() {
                                     );
                                 })}
                                 {diagUserFindings.length === 0 && (
-                                    <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER, textAlign: 'center', padding: '10px 0' }}>Click a line in the code to flag it.</div>
+                                    <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER, textAlign: 'center', padding: '10px 0' }}>
+                                        Click a line in the code to flag it — this sample has {diagSession.findingCount} planted defect{diagSession.findingCount === 1 ? '' : 's'}.
+                                    </div>
                                 )}
                             </div>
 
@@ -800,14 +818,25 @@ export default function ReviewPage() {
                                     <textarea
                                         value={diagPendingText}
                                         onChange={e => setDiagPendingText(e.target.value)}
-                                        placeholder="What's wrong with this line?"
+                                        placeholder="What's wrong with this line? (required)"
                                         rows={2}
                                         className={jetbrainsMono.className}
                                         style={{ ...inputStyle, fontSize: 12, resize: 'vertical' }}
                                     />
                                     <div style={{ display: 'flex', gap: 8 }}>
                                         <button onClick={() => setDiagPendingLine(null)} className={jetbrainsMono.className} style={{ flex: 1, border: `1px solid ${BORDER}`, background: 'transparent', color: TEXT_DIM, fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 0', cursor: 'pointer' }}>Cancel</button>
-                                        <button onClick={addFinding} className={jetbrainsMono.className} style={{ flex: 1, border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 0', cursor: 'pointer' }}>Add flag</button>
+                                        <button
+                                            onClick={addFinding}
+                                            disabled={!diagPendingText.trim()}
+                                            className={jetbrainsMono.className}
+                                            style={{
+                                                flex: 1, border: 'none', background: diagPendingText.trim() ? BLUE : 'oklch(75% 0.15 220 / 0.4)', color: 'oklch(9% 0.02 260)',
+                                                fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 0',
+                                                cursor: diagPendingText.trim() ? 'pointer' : 'default'
+                                            }}
+                                        >
+                                            Add flag
+                                        </button>
                                     </div>
                                 </div>
                             )}
