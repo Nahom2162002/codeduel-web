@@ -25,6 +25,17 @@ const BORDER = 'oklch(26% 0.02 260)';
 const TEXT_DIM = 'oklch(62% 0.02 260)';
 const TEXT_DIMMER = 'oklch(45% 0.02 260)';
 
+const kbdStyle: React.CSSProperties = {
+    display: 'inline-block',
+    padding: '1px 5px',
+    border: `1px solid ${BORDER}`,
+    borderBottom: `2px solid ${BORDER}`,
+    borderRadius: 3,
+    background: PANEL,
+    color: TEXT_DIM,
+    fontSize: 10.5
+};
+
 interface Problem {
     _id: string;
     title: string;
@@ -281,6 +292,13 @@ export default function DuelPage() {
     const startTimeRef = useRef<number>(0);
     const claudeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const claudeStartRef = useRef<number>(0);
+    // The Shift+Enter submit shortcut is wired up once, inside Monaco's
+    // onMount (see handleEditorMount) — that callback doesn't re-run on
+    // every render, so it can't close over fresh `submitting`/`handleSubmit`
+    // values directly. These refs are kept current below and read from
+    // inside that one-time closure instead.
+    const submittingRef = useRef(false);
+    const handleSubmitRef = useRef<() => void>(() => {});
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -450,6 +468,17 @@ export default function DuelPage() {
             const key = e.key.toLowerCase();
             if ((e.ctrlKey || e.metaKey) && (key === 'v' || key === 'c' || key === 'x')) {
                 blockClipboard(e);
+                return;
+            }
+            // Shift+Enter submits straight from the editor — the click itself
+            // costs a second or two of reach-for-the-mouse time that, in a
+            // race against Claude, is worth shaving off. Guarded on the same
+            // ref handleSubmit itself checks, so this can't double-fire a
+            // submission that's already in flight.
+            if (e.shiftKey && e.key === 'Enter' && !submittingRef.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                handleSubmitRef.current();
             }
         };
         node.addEventListener('keydown', onKeyDown, true);
@@ -531,6 +560,12 @@ export default function DuelPage() {
         }
     };
 
+    // Keep the Shift+Enter handler inside handleEditorMount (which only runs
+    // once, at editor mount) reading the current submitting state and the
+    // current handleSubmit closure instead of whatever they were at mount.
+    useEffect(() => { submittingRef.current = submitting; }, [submitting]);
+    useEffect(() => { handleSubmitRef.current = handleSubmit; });
+
     if (loading) return (
         <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Loading problem…</span>
@@ -574,6 +609,7 @@ export default function DuelPage() {
                     .duel-page .duel-claude-panel { width: 100% !important; flex: none !important; }
                     .duel-page .duel-editor-mount { flex: none !important; height: 420px !important; min-height: 420px !important; }
                     .duel-page .duel-claude-mount { flex: none !important; height: 360px !important; min-height: 360px !important; }
+                    .duel-page .duel-submit-hint { display: none !important; }
                 }
             `}</style>
             <nav className="duel-nav" style={{
@@ -666,6 +702,7 @@ export default function DuelPage() {
                     <button
                         onClick={handleSubmit}
                         disabled={submitting}
+                        title="Submit (Shift + Enter)"
                         className={`${jetbrainsMono.className} duel-submit`}
                         style={{
                             background: submitting ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
@@ -748,7 +785,7 @@ export default function DuelPage() {
                 </div>
 
                 <div className="duel-editor-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, borderRight: `1px solid ${BORDER}` }}>
-                    <div style={{ display: 'flex', alignItems: 'center', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0, minWidth: 0 }}>
                         <select
                             value={language}
                             onChange={e => handleLanguageChange(e.target.value)}
@@ -761,6 +798,9 @@ export default function DuelPage() {
                         >
                             {LANGUAGES.map(lang => <option key={lang.value} value={lang.value}>{lang.label}</option>)}
                         </select>
+                        <span className={`${jetbrainsMono.className} duel-submit-hint`} style={{ fontSize: 11, color: TEXT_DIMMER }}>
+                            <kbd style={kbdStyle}>Shift</kbd> + <kbd style={kbdStyle}>Enter</kbd> to submit
+                        </span>
                     </div>
 
                     <div className="duel-editor-mount" style={{ flex: 1, minHeight: 0, opacity: submitting ? 0.5 : 1, pointerEvents: submitting ? 'none' : 'auto', transition: 'opacity .15s' }}>
