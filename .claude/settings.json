@@ -111,7 +111,8 @@
       "Bash(rm -v \"app/api/practice/hint/route.ts\" \"lib/hintGenerator.ts\")",
       "Bash(rmdir \"app/api/practice/hint\")",
       "Bash(npx next *)",
-      "PowerShell(Get-NetTCPConnection -LocalPort 3100 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, Path, StartTime })"
+      "PowerShell(Get-NetTCPConnection -LocalPort 3100 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, Path, StartTime })",
+      "Bash(pkill -f \"next dev -p 3101\")"
     ],
     "additionalDirectories": [
       "C:\\Users\\Nahom\\AppData\\Local\\Temp\\claude\\c--Users-Nahom-Programming-codeduel-web\\955dc86d-2162-4224-a09a-e9af1c964121\\scratchpad"
