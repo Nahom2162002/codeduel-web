@@ -12,10 +12,15 @@ export const AI_PACES: AiPace[] = ['slow', 'average', 'fast'];
 
 export const DEFAULT_AI_PACE: AiPace = 'slow';
 
-// How much slower Claude's reported/visible solve time is stretched.
+// How much slower Claude's reported/visible solve time is stretched. Fast
+// stays pinned at 1.0 (genuinely real-time, real pace) as the fixed
+// reference point everything else is a handicap relative to — Average and
+// Slow are pushed well past it rather than clustered close by, since a real
+// solve only takes a few seconds and a modest multiplier barely reads as a
+// different pace over that short a window.
 export const AI_PACE_TIME_MULTIPLIER: Record<AiPace, number> = {
-    slow: 1.6,
-    average: 1.3,
+    slow: 2.5,
+    average: 1.8,
     fast: 1.0
 };
 

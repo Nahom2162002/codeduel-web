@@ -73,8 +73,8 @@ const SCORING = [
 
 // Picked per duel, before you start typing — see lib/aiPaceHandicap.ts.
 const PACE_OPTIONS = [
-    { name: 'Slow', time: '1.6×', elo: '1.0×', desc: 'Biggest time handicap. Standard ELO — the safe default.' },
-    { name: 'Average', time: '1.3×', elo: '1.15×', desc: 'Smaller handicap, bigger ELO swings either way.' },
+    { name: 'Slow', time: '2.5×', elo: '1.0×', desc: 'Biggest time handicap. Standard ELO — the safe default.' },
+    { name: 'Average', time: '1.8×', elo: '1.15×', desc: 'Smaller handicap, bigger ELO swings either way.' },
     { name: 'Fast', time: '1.0×', elo: '1.3×', desc: 'No handicap, Claude at full speed. Biggest ELO swings either way.' },
 ];
 
