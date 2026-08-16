@@ -179,7 +179,6 @@ export default function LandingPage() {
         .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
         .cd-btn-orange:hover { background: oklch(82% 0.15 55) !important; }
         .cd-card:hover { border-color: ${BLUE} !important; background: ${CARD} !important; }
-        .cd-pricing-cta:hover { background: ${BLUE} !important; color: oklch(9% 0.02 260) !important; border-color: ${BLUE} !important; }
         .cd-social:hover { color: oklch(92% 0.01 260) !important; }
         @media (max-width: 900px) {
             .cd-page .cd-hero-grid { grid-template-columns: 1fr !important; }
@@ -458,13 +457,6 @@ export default function LandingPage() {
                                 </div>
                             ))}
                         </div>
-                        <Link href="/register" className={`${jetbrainsMono.className} cd-pricing-cta`} style={{
-                            marginTop: 6, textAlign: 'center', background: 'transparent', border: `1px solid ${BORDER}`, color: TEXT_DIM,
-                            fontSize: 11, fontWeight: 700, letterSpacing: '.2em', textTransform: 'uppercase', padding: 15, textDecoration: 'none',
-                            clipPath: 'polygon(0 0,100% 0,100% 72%,96% 100%,0 100%)'
-                        }}>
-                            Start free
-                        </Link>
                     </div>
 
                     <div style={{ border: `1px solid ${BLUE}`, background: `linear-gradient(150deg,${CARD},${BG})`, padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: 16, position: 'relative', overflow: 'hidden' }}>
@@ -484,13 +476,6 @@ export default function LandingPage() {
                                 </div>
                             ))}
                         </div>
-                        <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                            marginTop: 6, textAlign: 'center', background: BLUE, border: `1px solid ${BLUE}`, color: 'oklch(9% 0.02 260)',
-                            fontSize: 11, fontWeight: 700, letterSpacing: '.2em', textTransform: 'uppercase', padding: 15, textDecoration: 'none',
-                            clipPath: 'polygon(0 0,100% 0,100% 72%,96% 100%,0 100%)'
-                        }}>
-                            Start 7-day trial
-                        </Link>
                     </div>
                 </div>
             </section>

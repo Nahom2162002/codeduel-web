@@ -28,7 +28,7 @@ const BLOCKED_HEADING: Record<Reason, string> = {
     review: 'Code Review is a Pro feature',
     reviewLimit: "You've used today's code review",
     diagnosticsLimit: "You've used today's diagnostics sample",
-    flashcards: "You've used today's flashcards round",
+    flashcards: "You've used today's flashcards rounds",
     general: 'Upgrade to Pro'
 };
 
