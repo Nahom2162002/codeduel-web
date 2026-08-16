@@ -17,7 +17,7 @@ Live at [duelai.dev](https://duelai.dev).
 
 **Compete**
 - **ELO rating system** — climb or drop based on results, scaled by problem difficulty and by how big a handicap you gave Claude.
-- **Claude pace handicap** — pick Slow (1.6x time, 1.0x ELO), Average (1.3x time, 1.15x ELO), or Fast (no handicap, 1.3x ELO) before each duel. Applied live to the streamed "Claude is typing" pane, not just the final score, and the ELO multiplier is computed from whatever pace Claude actually solved at (read back from the live-solve record) rather than trusted from the submission itself.
+- **Claude pace handicap** — pick Slow (2.5x time, 1.0x ELO), Average (1.8x time, 1.15x ELO), or Fast (no handicap, real pace, 1.3x ELO) before each duel. Applied live to the streamed "Claude is typing" pane, not just the final score, and the ELO multiplier is computed from whatever pace Claude actually solved at (read back from the live-solve record) rather than trusted from the submission itself.
 - **Global leaderboard** (`/leaderboard`) — public, ranks players by ELO, works whether you're logged in or not, and surfaces your own rank even outside the top 100.
 - **Dashboard** (`/dashboard`) — win rate, streaks, ELO history chart, weak-spot detection by category, and recent duel history (Pro only).
 
