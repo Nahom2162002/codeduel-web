@@ -10,6 +10,11 @@ const liveSolveSessionSchema = new Schema({
     language:  { type: String, required: true },
     aiCode:    { type: String, required: true },
     aiTime:    { type: Number, required: true },
+    // The pace the player picked when this session started (see
+    // lib/aiPaceHandicap.ts) — /api/duels reads this back rather than
+    // trusting whatever pace the submission request claims, since this is
+    // what Claude's actual generation was paced against.
+    pace:      { type: String, enum: ['slow', 'average', 'fast'], default: 'slow' },
     createdAt: { type: Date, default: Date.now, expires: 7200 } // auto-expire after 2 hours
 });
 

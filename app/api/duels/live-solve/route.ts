@@ -6,6 +6,9 @@ import Problem from '@/models/Problem';
 import LiveSolveSession from '@/models/LiveSolveSession';
 import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
+import { AI_PACE_TIME_MULTIPLIER, DEFAULT_AI_PACE, isAiPace } from '@/lib/aiPaceHandicap';
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -28,10 +31,11 @@ export async function POST(req: NextRequest) {
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        const { problemId, language } = await req.json().catch(() => ({}));
+        const { problemId, language, pace: rawPace } = await req.json().catch(() => ({}));
         if (!problemId || !language) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400, headers: corsHeaders });
         }
+        const pace = isAiPace(rawPace) ? rawPace : DEFAULT_AI_PACE;
         if (!isValidObjectId(problemId)) {
             return NextResponse.json({ error: 'Invalid problem ID' }, { status: 400, headers: corsHeaders });
         }
@@ -54,13 +58,25 @@ export async function POST(req: NextRequest) {
             messages: [{ role: 'user', content: prompt }]
         });
 
+        // Stretches the gap between successive chunks by this factor before
+        // forwarding each one, rather than delaying at the end — that keeps
+        // the "Claude is typing" pane visibly, evenly slower throughout
+        // instead of finishing at full speed and then just pausing.
+        const paceMultiplier = AI_PACE_TIME_MULTIPLIER[pace];
+
         const encoder = new TextEncoder();
         const body = new ReadableStream({
             async start(controller) {
                 let fullText = '';
+                let lastChunkTime = startTime;
                 try {
                     for await (const event of claudeStream) {
                         if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+                            const now = Date.now();
+                            const extraDelay = (now - lastChunkTime) * (paceMultiplier - 1);
+                            if (extraDelay > 0) await sleep(extraDelay);
+                            lastChunkTime = Date.now();
+
                             fullText += event.delta.text;
                             controller.enqueue(encoder.encode(`${event.delta.text.length}\n`));
                         }
@@ -72,7 +88,8 @@ export async function POST(req: NextRequest) {
                             problemId: problem._id,
                             language,
                             aiCode: fullText.trim(),
-                            aiTime: (Date.now() - startTime) / 1000
+                            aiTime: (Date.now() - startTime) / 1000,
+                            pace
                         });
                     }
                 } catch {

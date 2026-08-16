@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
 import posthog from 'posthog-js';
+import { AI_PACES, AI_PACE_ELO_MULTIPLIER, DEFAULT_AI_PACE, type AiPace } from '../../../lib/aiPaceHandicap';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -271,6 +272,7 @@ export default function DuelPage() {
     const [problemList, setProblemList] = useState<ProblemSummary[]>([]);
     const [menuOpen, setMenuOpen] = useState(false);
     const [language, setLanguage] = useState('python');
+    const [pace, setPace] = useState<AiPace>(DEFAULT_AI_PACE);
     const [code, setCode] = useState('');
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -361,7 +363,7 @@ export default function DuelPage() {
     // timer. Only ever receives how many characters landed per chunk — never the
     // actual text — so the pane can mirror Claude's real pace without leaking
     // the solution before the user submits their own.
-    const startLiveSolve = async (lang: string) => {
+    const startLiveSolve = async (lang: string, chosenPace: AiPace) => {
         setClaudeSolving(true);
         setClaudeCipher(obfuscateCode(CLAUDE_PLACEHOLDER[lang] || CLAUDE_PLACEHOLDER.python));
         claudeStartRef.current = Date.now();
@@ -378,7 +380,7 @@ export default function DuelPage() {
                     'Content-Type': 'application/json',
                     authorization: `Bearer ${token}`
                 },
-                body: JSON.stringify({ problemId: id, language: lang })
+                body: JSON.stringify({ problemId: id, language: lang, pace: chosenPace })
             });
 
             if (!res.ok || !res.body) return;
@@ -424,7 +426,7 @@ export default function DuelPage() {
                     category: problem.category
                 });
             }
-            startLiveSolve(language);
+            startLiveSolve(language, pace);
         }
     };
 
@@ -528,7 +530,8 @@ export default function DuelPage() {
                     problemId: id,
                     language,
                     userCode: code,
-                    userTime
+                    userTime,
+                    pace
                 })
             });
 
@@ -877,6 +880,36 @@ export default function DuelPage() {
                             </span>
                         </span>
                     </div>
+
+                    {!timerActive && (
+                        <div style={{ padding: '12px 20px', borderBottom: `1px solid ${BORDER}`, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                                Claude's pace
+                            </span>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                                {AI_PACES.map(p => (
+                                    <button
+                                        key={p}
+                                        onClick={() => setPace(p)}
+                                        className={jetbrainsMono.className}
+                                        style={{
+                                            flex: 1, fontSize: 10.5, letterSpacing: '.04em', textTransform: 'capitalize', padding: '7px 0', cursor: 'pointer',
+                                            border: `1px solid ${pace === p ? BLUE : BORDER}`,
+                                            background: pace === p ? BLUE_BG : 'transparent',
+                                            color: pace === p ? BLUE : TEXT_DIM
+                                        }}
+                                    >
+                                        {p}
+                                    </button>
+                                ))}
+                            </div>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, lineHeight: 1.6 }}>
+                                {pace === 'slow' && 'Biggest time handicap — standard ELO on a win or loss.'}
+                                {pace === 'average' && `Smaller handicap — ELO swings ${AI_PACE_ELO_MULTIPLIER.average}x.`}
+                                {pace === 'fast' && `No handicap — ELO swings ${AI_PACE_ELO_MULTIPLIER.fast}x.`}
+                            </span>
+                        </div>
+                    )}
 
                     <div className="duel-claude-mount" style={{ flex: 1, minHeight: 0 }}>
                         <MonacoEditor
