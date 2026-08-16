@@ -7,15 +7,17 @@ Live at [duelai.dev](https://duelai.dev).
 ## How it works
 
 1. **Pick a problem** from 300+ problems across 36 categories (Arrays, Trees, Graphs, Dynamic Programming, Backtracking, Concurrency, System Design, and more) and three difficulties.
-2. **Start coding** in a full Monaco editor, in any of 9 languages (Python, JavaScript, TypeScript, Java, C++, C, C#, Rust, Go). The moment you type your first character, your timer starts — and so does Claude's. A second, read-only editor pane shows Claude typing live alongside you, in sync with its real pace. That pane never reveals actual code (it streams only character-count deltas from the server and renders obfuscated placeholder text), so there's nothing to read or copy mid-duel — it's there for the competitive pressure, not as a hint.
-3. **Submit**, and both solutions run against the same hidden test cases via [Judge0](https://judge0.com/).
-4. **Get scored** out of 100 points: 50 for correctness (% of tests passed), 10 for speed (relative to your opponent's time — beating a slow solution is worth less than beating a fast one), and 40 for code quality (Claude reviews both solutions for complexity, readability, and edge-case handling). 
-5. **See the results**: side-by-side scores, your ELO change (bigger swings on Hard problems), and Claude's own explanation of its approach so every duel teaches you something.
+2. **Pick Claude's pace** — Slow, Average, or Fast, chosen before you start typing. A smaller handicap makes Claude tougher to beat but scales up the ELO swing (win, loss, or draw alike); Slow is the safe default, Fast is full-speed, no-handicap Claude for the biggest stakes.
+3. **Start coding** in a full Monaco editor, in any of 9 languages (Python, JavaScript, TypeScript, Java, C++, C, C#, Rust, Go). The moment you type your first character, your timer starts — and so does Claude's. A second, read-only editor pane shows Claude typing live alongside you, paced according to the handicap you picked. That pane never reveals actual code (it streams only character-count deltas from the server and renders obfuscated placeholder text), so there's nothing to read or copy mid-duel — it's there for the competitive pressure, not as a hint.
+4. **Submit**, and both solutions run against the same hidden test cases via [Judge0](https://judge0.com/).
+5. **Get scored** out of 100 points: 50 for correctness (% of tests passed), 10 for speed (relative to your opponent's time — beating a slow solution is worth less than beating a fast one), and 40 for code quality (Claude reviews both solutions for complexity, readability, and edge-case handling). 
+6. **See the results**: side-by-side scores, your ELO change (bigger swings on Hard problems and on a smaller Claude handicap), and Claude's own explanation of its approach so every duel teaches you something.
 
 ## Features
 
 **Compete**
-- **ELO rating system** — climb or drop based on results, scaled by problem difficulty.
+- **ELO rating system** — climb or drop based on results, scaled by problem difficulty and by how big a handicap you gave Claude.
+- **Claude pace handicap** — pick Slow (1.6x time, 1.0x ELO), Average (1.3x time, 1.15x ELO), or Fast (no handicap, 1.3x ELO) before each duel. Applied live to the streamed "Claude is typing" pane, not just the final score, and the ELO multiplier is computed from whatever pace Claude actually solved at (read back from the live-solve record) rather than trusted from the submission itself.
 - **Global leaderboard** (`/leaderboard`) — public, ranks players by ELO, works whether you're logged in or not, and surfaces your own rank even outside the top 100.
 - **Dashboard** (`/dashboard`) — win rate, streaks, ELO history chart, weak-spot detection by category, and recent duel history (Pro only).
 
@@ -95,7 +97,8 @@ models/              Mongoose schemas — User, Problem, Duel, LiveSolveSession,
                      DailyDrillRack, DailyDrillSet, DailyFlashcardCount, RateLimit
 lib/                 Anthropic client, auth helpers, Stripe client, Mongo connection, mailer,
                      code execution + per-language codegen, rate limiter, input validation,
-                     weak-category/drill-selection logic, hidden-test-case redaction
+                     weak-category/drill-selection logic, hidden-test-case redaction,
+                     Claude pace handicap (time + ELO multipliers)
 scripts/             seedProblems.ts (problem bank source of truth) + migration/codegen scripts
                      that derive per-language starter code and drivers from it
 middleware.ts        CORS handling for /api/*

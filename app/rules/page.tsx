@@ -71,6 +71,13 @@ const SCORING = [
     { name: 'Code quality', pts: 40, w: '40%', color: BLUE, desc: 'Claude reviews both solutions on time complexity, space complexity, readability, edge-case handling and overall elegance.' },
 ];
 
+// Picked per duel, before you start typing — see lib/aiPaceHandicap.ts.
+const PACE_OPTIONS = [
+    { name: 'Slow', time: '1.6×', elo: '1.0×', desc: 'Biggest time handicap. Standard ELO — the safe default.' },
+    { name: 'Average', time: '1.3×', elo: '1.15×', desc: 'Smaller handicap, bigger ELO swings either way.' },
+    { name: 'Fast', time: '1.0×', elo: '1.3×', desc: 'No handicap, Claude at full speed. Biggest ELO swings either way.' },
+];
+
 const PLANS = [
     {
         tag: 'FREE TIER', name: 'Free', accent: TEXT_DIM, border: BORDER, bg: PANEL,
@@ -235,6 +242,23 @@ export default function RulesPage() {
                         </div>
                         <div className={jetbrainsMono.className} style={{ marginTop: 24, borderLeft: `2px solid ${ORANGE}`, background: 'oklch(14% 0.03 55)', padding: '16px 18px', fontSize: 12, lineHeight: 1.85, color: 'oklch(78% 0.06 55)' }}>
                             &gt; Higher total takes the duel. A draw fires only on an exact tie — one point decides otherwise. ELO then moves with the result and the problem's difficulty: wide swings on Hard, narrow on Easy. Draws always return +5.
+                        </div>
+
+                        <h3 style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', margin: '28px 0 14px', color: 'oklch(93% 0.01 260)' }}>Claude's pace</h3>
+                        <p className={jetbrainsMono.className} style={{ margin: '0 0 16px', fontSize: 12, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '80ch' }}>
+                            Picked before you start typing. A smaller handicap makes Claude a tougher opponent, so the ELO change from the result — win, loss, or draw — scales up to match. Always picking the biggest handicap keeps things safe, but caps how much a win is worth.
+                        </p>
+                        <div className="cd-specs-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
+                            {PACE_OPTIONS.map(p => (
+                                <div key={p.name} style={{ border: `1px solid ${BORDER_SOFT}`, background: CARD, padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                                        <span style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase' }}>{p.name}</span>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 11, color: BLUE }}>{p.elo} ELO</span>
+                                    </div>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>{p.time} time handicap</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.7, color: 'oklch(85% 0.01 260)' }}>{p.desc}</span>
+                                </div>
+                            ))}
                         </div>
                     </div>
 

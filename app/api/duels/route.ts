@@ -11,6 +11,7 @@ import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { executeCode, wrapWithIO } from '@/lib/codeExecution';
 import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
+import { AI_PACE_ELO_MULTIPLIER, AI_PACE_TIME_MULTIPLIER, DEFAULT_AI_PACE, isAiPace, type AiPace } from '@/lib/aiPaceHandicap';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -18,7 +19,7 @@ const corsHeaders = {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
-async function getClaudeSolution(problem: any, language: string): Promise<{ code: string; time: number }> {
+async function getClaudeSolution(problem: any, language: string, pace: AiPace): Promise<{ code: string; time: number }> {
     const startTime = Date.now();
     const prompt = buildSolutionPrompt(problem, language);
 
@@ -28,7 +29,11 @@ async function getClaudeSolution(problem: any, language: string): Promise<{ code
         messages: [{ role: 'user', content: prompt }]
     });
 
-    const aiTime = (Date.now() - startTime) / 1000;
+    // This is a fallback path (the primary one streams live via /api/duels/live-solve
+    // and already bakes the handicap into its own elapsed time) — no live pane is
+    // shown here, so the handicap is applied to the reported number directly rather
+    // than by literally making the server wait longer for no visible reason.
+    const aiTime = ((Date.now() - startTime) / 1000) * AI_PACE_TIME_MULTIPLIER[pace];
     const content = message.content[0];
     const rawCode = content.type === 'text' ? content.text.trim() : '';
 
@@ -112,11 +117,12 @@ export async function POST(req: NextRequest) {
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
         userId = user._id.toString();
 
-        const { problemId, language, userCode, userTime } = await req.json();
+        const { problemId, language, userCode, userTime, pace: rawPace } = await req.json();
 
         if (!problemId || !language || !userCode || userTime === undefined) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400, headers: corsHeaders });
         }
+        const submittedPace = isAiPace(rawPace) ? rawPace : DEFAULT_AI_PACE;
 
         // Reject non-primitive values before they reach a query filter —
         // Mongoose passes '$'-prefixed object keys straight through to MongoDB
@@ -185,9 +191,14 @@ export async function POST(req: NextRequest) {
             language
         }).sort({ createdAt: -1 });
 
+        // Whatever pace Claude actually solved at wins out over the submission's
+        // own claim — for a live-streamed solve that's the pace baked into
+        // LiveSolveSession at generation time, not whatever the client says now.
+        const effectivePace: AiPace = liveSolve && isAiPace(liveSolve.pace) ? liveSolve.pace : submittedPace;
+
         const { code: aiCode, time: aiTime } = liveSolve
             ? { code: wrapWithIO(liveSolve.aiCode, language, problem), time: liveSolve.aiTime }
-            : await getClaudeSolution(problem, language);
+            : await getClaudeSolution(problem, language, submittedPace);
 
         // Run AI code against test cases
         const aiResults = await executeCode(aiCode, language, problem.testCases);
@@ -232,8 +243,10 @@ export async function POST(req: NextRequest) {
         const diff = userFinalScore - aiFinalScore;
         const result: 'win' | 'loss' | 'draw' = diff > 0 ? 'win' : diff < 0 ? 'loss' : 'draw';
 
-        // Calculate ELO change
-        const eloChange = calculateEloChange(result, problem.difficulty);
+        // Calculate ELO change — scaled by the pace the player chose (see
+        // lib/aiPaceHandicap.ts): a smaller time handicap makes Claude tougher
+        // to beat, so the swing is bigger both ways, win or lose.
+        const eloChange = Math.round(calculateEloChange(result, problem.difficulty) * AI_PACE_ELO_MULTIPLIER[effectivePace]);
 
         // Get Claude's explanation of its approach
         const explanationMessage = await anthropic.messages.create({
@@ -281,7 +294,8 @@ In 2-3 sentences, explain your approach and the key insight that makes this solu
             result,
             aiExplanation: explanation,
             aiApproach: approachExplanation,
-            eloChange
+            eloChange,
+            pace: effectivePace
         });
         await duel.save();
 
@@ -332,7 +346,8 @@ In 2-3 sentences, explain your approach and the key insight that makes this solu
             aiExplanation: explanation,
             aiApproach: approachExplanation,
             eloChange,
-            newElo: Math.max(0, user.stats.eloRating + eloChange)
+            newElo: Math.max(0, user.stats.eloRating + eloChange),
+            pace: effectivePace
         }, { headers: corsHeaders });
 
     } catch (err: any) {
