@@ -19,8 +19,8 @@ export const DEFAULT_AI_PACE: AiPace = 'slow';
 // solve only takes a few seconds and a modest multiplier barely reads as a
 // different pace over that short a window.
 export const AI_PACE_TIME_MULTIPLIER: Record<AiPace, number> = {
-    slow: 2.5,
-    average: 1.8,
+    slow: 3.0,
+    average: 2.3,
     fast: 1.0
 };
 
