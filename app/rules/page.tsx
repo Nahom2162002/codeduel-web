@@ -73,9 +73,9 @@ const SCORING = [
 
 // Picked per duel, before you start typing — see lib/aiPaceHandicap.ts.
 const PACE_OPTIONS = [
-    { name: 'Slow', time: '2.5×', elo: '1.0×', desc: 'Biggest time handicap. Standard ELO — the safe default.' },
-    { name: 'Average', time: '1.8×', elo: '1.15×', desc: 'Smaller handicap, bigger ELO swings either way.' },
-    { name: 'Fast', time: '1.0×', elo: '1.3×', desc: 'No handicap, Claude at full speed. Biggest ELO swings either way.' },
+    { name: 'Slow', time: '5.0×', elo: '1.0×', desc: 'Biggest time handicap. Standard ELO — the safe default.' },
+    { name: 'Average', time: '4.3×', elo: '1.15×', desc: 'Smaller handicap, bigger ELO swings either way.' },
+    { name: 'Fast', time: '3.5×', elo: '1.3×', desc: 'No handicap, Claude at full speed. Biggest ELO swings either way.' },
 ];
 
 const PLANS = [
@@ -94,7 +94,6 @@ const MODES = ['Guided Practice', 'Daily Drills', 'Sandbox', 'Flashcards', 'Code
 const PROHIBITED = [
     'Submit malicious code intended to compromise the execution sandbox',
     'Attempt to reverse engineer or hack the platform',
-    'Share your account credentials with others',
     'Use automated tools or bots to submit solutions',
     'Attempt to artificially manipulate ELO ratings',
 ];
