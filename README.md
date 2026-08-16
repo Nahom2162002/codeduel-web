@@ -24,7 +24,7 @@ Live at [duelai.dev](https://duelai.dev).
 **Learn**
 - **Guided Practice** (`/practice`) — no opponent, no ELO. Work a problem with a live Claude tutor chat alongside the editor (up to 3 attempts before it offers to reveal the solution), scored on pure correctness once you submit. Pro gets a weak-spot queue pulled from your own missed categories; everyone can pick any problem from a topic-grouped, searchable list. Free tier gets 2 sessions/day.
 - **Daily Drills** (`/drills`) — 3 short problems a day pulled from your weak spots, with a day-streak counter. Pro only.
-- **Flashcard Mode** (`/flashcards`) — see a problem, pick the right algorithmic approach from 4 options, no coding required. Trains pattern recognition in isolation. Free tier gets 1 round/day (5 cards); Pro gets unlimited 10-card rounds.
+- **Flashcard Mode** (`/flashcards`) — see a problem, pick the right algorithmic approach from 4 options, no coding required. Trains pattern recognition in isolation. Free tier gets 2 rounds/day (5 cards each, 10 total — matching a single Pro round); Pro gets unlimited 10-card rounds.
 - **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and Claude reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Free tier gets 1 new session/day; Pro is unlimited.
 - **Diagnostics Bay** (`/review`) — the reverse exercise: Claude generates a solution with 2-5 planted defects (mixed severity, randomized per sample) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
 - **Sandbox mode** — run and iterate on any problem's visible test cases without it counting as a real submission, from a "Sandbox" link on each problem.
@@ -37,7 +37,7 @@ Live at [duelai.dev](https://duelai.dev).
 **Account & billing**
 - **Email verification** — new accounts must verify via emailed link before dueling; resend flow included.
 - **Two-factor login** — every login sends a 6-digit code to the account's email (10-minute expiry, single-use, bcrypt-hashed at rest) before a JWT is issued. Resending a code just re-submits the credentials, so there's no separate unauthenticated endpoint an attacker could use to spam someone's inbox.
-- **Daily limits for the free tier** — 3 duels/day and 2 Guided Practice sessions/day (independent pools), 1 Flashcard round/day, 1 Code Review session/day, and 1 Diagnostics Bay sample/day — each enforced with an atomic reserve-then-refund pattern to avoid race conditions under concurrent requests. Daily Drills is Pro only.
+- **Daily limits for the free tier** — 3 duels/day and 2 Guided Practice sessions/day (independent pools), 2 Flashcard rounds/day, 1 Code Review session/day, and 1 Diagnostics Bay sample/day — each enforced with an atomic reserve-then-refund pattern to avoid race conditions under concurrent requests. Daily Drills is Pro only.
 - **Stripe billing** — Pro subscriptions with monthly and annual pricing, a 7-day free trial, and a self-serve customer portal for managing/cancelling.
 - **Contact form** (`/contact`) — rate-limited, emails `support@duelai.dev` with reply-to set to the sender.
 
