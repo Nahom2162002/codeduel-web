@@ -46,4 +46,10 @@ const duelSchema = new Schema({
     completedAt:      { type: Date, default: Date.now }
 });
 
+// Every read path here (weak-category detection, dashboard stats, recent-duel
+// history) filters by userId and sorts/filters on completedAt — there was no
+// index covering that at all before this, meaning every one of those queries
+// was a full collection scan.
+duelSchema.index({ userId: 1, completedAt: -1 });
+
 export default mongoose.models.Duel || mongoose.model('Duel', duelSchema);
