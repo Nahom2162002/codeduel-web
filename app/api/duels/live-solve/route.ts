@@ -58,29 +58,67 @@ export async function POST(req: NextRequest) {
             messages: [{ role: 'user', content: prompt }]
         });
 
-        // Stretches the gap between successive chunks by this factor before
-        // forwarding each one, rather than delaying at the end — that keeps
-        // the "Claude is typing" pane visibly, evenly slower throughout
-        // instead of finishing at full speed and then just pausing.
         const paceMultiplier = AI_PACE_TIME_MULTIPLIER[pace];
 
         const encoder = new TextEncoder();
         const body = new ReadableStream({
             async start(controller) {
                 let fullText = '';
-                let lastChunkTime = startTime;
-                try {
-                    for await (const event of claudeStream) {
-                        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-                            const now = Date.now();
-                            const extraDelay = (now - lastChunkTime) * (paceMultiplier - 1);
-                            if (extraDelay > 0) await sleep(extraDelay);
-                            lastChunkTime = Date.now();
+                // Chunks Claude has actually produced, each tagged with when it
+                // really arrived (unthrottled) — separate from when it gets
+                // forwarded to the client below.
+                const events: { length: number; realElapsedMs: number }[] = [];
+                let producerDone = false;
+                let producerError: unknown = null;
 
-                            fullText += event.delta.text;
-                            controller.enqueue(encoder.encode(`${event.delta.text.length}\n`));
+                // Drains the real Anthropic stream as fast as it arrives. This
+                // has to run with no artificial delay of its own: the SDK's
+                // async iterator buffers ahead of whatever consumes it, so a
+                // delay injected *here* only ever throttles the first chunk —
+                // by the second or third, everything's already sitting in the
+                // buffer and the observed gap between them collapses to ~0.
+                // That's what was actually happening before this rewrite.
+                const producer = (async () => {
+                    try {
+                        for await (const event of claudeStream) {
+                            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+                                fullText += event.delta.text;
+                                events.push({ length: event.delta.text.length, realElapsedMs: Date.now() - startTime });
+                            }
                         }
+                    } catch (err) {
+                        producerError = err;
+                    } finally {
+                        producerDone = true;
                     }
+                })();
+
+                // Forwards each chunk once real-elapsed-time-so-far reaches its
+                // recorded arrival time scaled by the pace multiplier — an
+                // absolute schedule measured from stream start, not from the
+                // last chunk sent, so it can't be fooled by its own lag the
+                // way the gap-based approach was.
+                let nextIndex = 0;
+                const consumer = (async () => {
+                    while (!producerDone || nextIndex < events.length) {
+                        if (nextIndex >= events.length) {
+                            await sleep(50);
+                            continue;
+                        }
+                        const targetMs = events[nextIndex].realElapsedMs * paceMultiplier;
+                        const wait = targetMs - (Date.now() - startTime);
+                        if (wait > 0) {
+                            await sleep(Math.min(wait, 100));
+                            continue;
+                        }
+                        controller.enqueue(encoder.encode(`${events[nextIndex].length}\n`));
+                        nextIndex++;
+                    }
+                })();
+
+                try {
+                    await Promise.all([producer, consumer]);
+                    if (producerError) throw producerError;
 
                     if (fullText.trim()) {
                         await LiveSolveSession.create({
