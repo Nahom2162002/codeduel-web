@@ -19,9 +19,9 @@ export const DEFAULT_AI_PACE: AiPace = 'slow';
 // solve only takes a few seconds and a modest multiplier barely reads as a
 // different pace over that short a window.
 export const AI_PACE_TIME_MULTIPLIER: Record<AiPace, number> = {
-    slow: 3.0,
-    average: 2.3,
-    fast: 1.0
+    slow: 3.5,
+    average: 2.8,
+    fast: 2.0
 };
 
 // Applied to the final ELO change (win, loss, or draw alike) — Fast is
