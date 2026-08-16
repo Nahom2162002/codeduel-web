@@ -97,7 +97,7 @@ export default function TermsOfService() {
                 <h1 style={{ fontSize: 52, fontWeight: 700, margin: '0 0 10px', lineHeight: 1, textTransform: 'uppercase' }}>
                     Terms of Service<span style={{ color: ORANGE }}>_</span>
                 </h1>
-                <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>Last updated: August 6, 2026</div>
+                <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>Last updated: August 16, 2026</div>
             </section>
 
             <section className="cd-legal-grid" style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 24px', display: 'grid', gridTemplateColumns: '260px minmax(0,1fr)', gap: 14, alignItems: 'start' }}>
@@ -161,7 +161,6 @@ export default function TermsOfService() {
                         <ul style={UL}>
                             <li>Submit malicious code intended to compromise our execution environment</li>
                             <li>Attempt to reverse engineer or hack the platform</li>
-                            <li>Share your account credentials with others</li>
                             <li>Use automated tools or bots to submit solutions</li>
                             <li>Attempt to manipulate ELO ratings or leaderboards artificially</li>
                             <li>Interfere with the security or integrity of the service</li>
