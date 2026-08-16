@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { getUserFromRequest } from '@/lib/auth';
 import Duel from '@/models/Duel';
-import Problem from '@/models/Problem';
 import { getCategoryPerformance } from '@/lib/weakCategories';
 
 const corsHeaders = {
@@ -46,8 +45,11 @@ export async function GET(req: NextRequest) {
             hard: { wins: 0, total: 0 }
         };
         for (const duel of duels) {
-            const problem = await Problem.findById(duel.problemId);
-            if (!problem) continue;
+            // duels was already populated with problemId above — refetching
+            // it here per duel was a redundant N+1 query on top of the same
+            // one getCategoryPerformance now batches (see lib/weakCategories.ts).
+            const problem = duel.problemId as any;
+            if (!problem || !problem.difficulty) continue;
             difficultyStats[problem.difficulty].total++;
             if (duel.result === 'win') difficultyStats[problem.difficulty].wins++;
         }
