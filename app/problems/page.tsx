@@ -111,10 +111,10 @@ export default function ProblemsPage() {
         // further back just shows no tag rather than a guessed one.
         fetch('/api/duels', { headers: auth })
             .then(res => res.json())
-            .then((data: RecentDuel[]) => {
-                if (!Array.isArray(data)) return;
+            .then((data: { duels?: RecentDuel[] }) => {
+                if (!Array.isArray(data.duels)) return;
                 const map: Record<string, 'win' | 'loss' | 'draw'> = {};
-                for (const duel of data) {
+                for (const duel of data.duels) {
                     const id = typeof duel.problemId === 'string' ? duel.problemId : duel.problemId?._id;
                     if (id && !(id in map)) map[id] = duel.result;
                 }

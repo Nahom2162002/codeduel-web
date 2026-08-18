@@ -458,7 +458,10 @@ export default function DashboardPage() {
                 <div style={{ border: `1px solid ${BORDER}`, background: PANEL }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: `1px solid ${BORDER_SOFT}` }}>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Combat log</span>
-                        <Link href="/problems" className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: BLUE, textDecoration: 'none' }}>New duel →</Link>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+                            <Link href="/dashboard/history" className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM, textDecoration: 'none' }}>Full log →</Link>
+                            <Link href="/problems" className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', color: BLUE, textDecoration: 'none' }}>New duel →</Link>
+                        </div>
                     </div>
                     {stats.recentDuels.length === 0 ? (
                         <div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '32px 0', color: TEXT_DIMMER, fontSize: 13 }}>
