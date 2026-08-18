@@ -364,19 +364,41 @@ In 2-3 sentences, explain your approach and the key insight that makes this solu
     }
 }
 
-// GET — fetch duel history
+// GET — paginated duel history (the dashboard's "Combat log" reads its
+// recent-10 straight off /api/user/stats; this is what backs "view full
+// log" on /dashboard/history, so it only selects the summary fields a list
+// row needs rather than every field on the duel, e.g. no code or test case
+// results).
+const DUEL_HISTORY_PAGE_SIZE = 20;
+
 export async function GET(req: NextRequest) {
     try {
         await connectDB();
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        const duels = await Duel.find({ userId: user._id })
-            .populate('problemId', 'title difficulty category')
-            .sort({ completedAt: -1 })
-            .limit(20);
+        const { searchParams } = new URL(req.url);
+        const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+        const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || '', 10) || DUEL_HISTORY_PAGE_SIZE));
 
-        return NextResponse.json(duels, { headers: corsHeaders });
+        const filter = { userId: user._id };
+        const [duels, total] = await Promise.all([
+            Duel.find(filter)
+                .select('problemId language result userScore aiScore eloChange pace completedAt')
+                .populate('problemId', 'title difficulty category')
+                .sort({ completedAt: -1 })
+                .skip((page - 1) * pageSize)
+                .limit(pageSize),
+            Duel.countDocuments(filter)
+        ]);
+
+        return NextResponse.json({
+            duels,
+            page,
+            pageSize,
+            total,
+            hasMore: page * pageSize < total
+        }, { headers: corsHeaders });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
     }
