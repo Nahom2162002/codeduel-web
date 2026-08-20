@@ -112,7 +112,6 @@ export default function SandboxPage() {
     const [running, setRunning] = useState(false);
     const [error, setError] = useState('');
     const [requiresPro, setRequiresPro] = useState(false);
-    const [hasHadTrial, setHasHadTrial] = useState(false);
     const [result, setResult] = useState<RunResult | null>(null);
     const [runCount, setRunCount] = useState(0);
     const [activeTab, setActiveTab] = useState<'problem' | 'result'>('problem');
@@ -146,7 +145,6 @@ export default function SandboxPage() {
                     setProblem(problemData);
                     setCode(problemData.starterCode.python || '');
                 }
-                setHasHadTrial(meData.hasHadTrial ?? false);
                 setLoading(false);
             } catch {
                 setError('Failed to load problem');
@@ -197,7 +195,7 @@ export default function SandboxPage() {
 
     if (requiresPro) return (
         <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-            <UpgradeBanner hasHadTrial={hasHadTrial} reason="problem" />
+            <UpgradeBanner reason="problem" />
         </div>
     );
 

@@ -38,8 +38,6 @@ interface Problem {
 interface Me {
     username: string;
     plan: string;
-    hasHadTrial?: boolean;
-    isTrialing?: boolean;
     stats?: { wins: number; losses: number; draws: number; totalDuels: number; eloRating: number };
 }
 
@@ -198,7 +196,7 @@ export default function ProblemsPage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 
@@ -462,7 +460,7 @@ export default function ProblemsPage() {
 
             {showUpgrade && (
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 24 }}>
-                    <UpgradeBanner hasHadTrial={me?.hasHadTrial} onClose={() => setShowUpgrade(false)} reason="problem" />
+                    <UpgradeBanner onClose={() => setShowUpgrade(false)} reason="problem" />
                 </div>
             )}
         </div>

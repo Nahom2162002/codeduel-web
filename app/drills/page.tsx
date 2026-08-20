@@ -29,7 +29,7 @@ const COMPLEXITY_OPTIONS = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 
 const DRILL_LANGUAGES = ['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust', 'csharp'];
 const DRILL_LANG_LABEL: Record<string, string> = { python: 'Python', javascript: 'JavaScript', typescript: 'TypeScript', java: 'Java', cpp: 'C++', c: 'C', go: 'Go', rust: 'Rust', csharp: 'C#' };
 
-interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
+interface Me { username: string; plan: string; }
 interface Slot {
     type: string; title: string; desc: string; timeLimitSeconds: number; subsystem: string; itemCount: number;
     status: 'locked' | 'ready' | 'done'; started: boolean;
@@ -217,7 +217,7 @@ export default function DrillsPage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 
@@ -234,7 +234,7 @@ export default function DrillsPage() {
     );
 
     if (loading) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: TEXT_DIM, fontSize: 13 }}>&gt; loading drill rack…</div>);
-    if (requiresPro) return pageWrap(<main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}><UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="drills" /></main>);
+    if (requiresPro) return pageWrap(<main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}><UpgradeBanner reason="drills" /></main>);
     if (error && !rack) return pageWrap(<div className={jetbrainsMono.className} style={{ textAlign: 'center', padding: '120px 24px', color: ORANGE, fontSize: 13 }}>&gt; {error}</div>);
     if (!rack) return null;
 

@@ -8,7 +8,6 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const BG = 'oklch(9% 0.02 260)';
 const PANEL = 'oklch(13.5% 0.02 260)';
 const CARD = 'oklch(16% 0.02 260)';
@@ -29,7 +28,7 @@ const BLOCKED_HEADING: Record<Reason, string> = {
     reviewLimit: "You've used today's code review",
     diagnosticsLimit: "You've used today's diagnostics sample",
     flashcards: "You've used today's flashcards rounds",
-    general: 'Upgrade to Pro'
+    general: 'Unlock Pro'
 };
 
 const SUBTEXT: Record<Reason, string> = {
@@ -47,15 +46,13 @@ const SUBTEXT: Record<Reason, string> = {
 };
 
 interface UpgradeBannerProps {
-    hasHadTrial?: boolean;
     onClose?: () => void;
     reason?: Reason;
 }
 
-export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = 'limit' }: UpgradeBannerProps) {
+export default function UpgradeBanner({ onClose, reason = 'limit' }: UpgradeBannerProps) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [interval, setBillingInterval] = useState<'month' | 'year'>('month');
 
     // If the user navigates back from Stripe via the browser's back button, the
     // page can be restored from bfcache with `loading` frozen mid-request.
@@ -75,11 +72,7 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
         try {
             const res = await fetch('/api/stripe/checkout', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify({ hasHadTrial, interval })
+                headers: { authorization: `Bearer ${token}` }
             });
             const data = await res.json();
             if (data.url) {
@@ -88,11 +81,7 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
                 setError(data.error || 'Something went wrong. Please try again.');
                 setLoading(false);
             }
-            posthog.capture('upgrade_clicked', {
-                hasHadTrial,
-                interval,
-                source: reason
-            });
+            posthog.capture('upgrade_clicked', { source: reason });
         } catch {
             setError('Connection failed. Please try again.');
             setLoading(false);
@@ -149,68 +138,23 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
                 marginBottom: 18,
                 clipPath: 'polygon(0 0,100% 0,100% 70%,90% 100%,0 100%)'
             }}>
-                {hasHadTrial ? 'PRO' : 'MOST POPULAR'}
+                Lifetime access
             </div>
 
             <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 8px', letterSpacing: '-0.02em' }}>
-                {hasHadTrial ? 'Upgrade to Pro' : BLOCKED_HEADING[reason]}
+                {BLOCKED_HEADING[reason]}
             </h2>
             <p style={{ color: TEXT_DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 4px' }}>
                 {SUBTEXT[reason]}
             </p>
 
-            <div className={jetbrainsMono.className} style={{
-                display: 'flex', gap: 4, background: BG, border: `1px solid ${BORDER}`,
-                padding: 4, margin: '16px 0 4px'
-            }}>
-                <button
-                    onClick={() => setBillingInterval('month')}
-                    style={{
-                        flex: 1, padding: '8px', border: 'none', cursor: 'pointer',
-                        background: interval === 'month' ? BLUE : 'transparent',
-                        color: interval === 'month' ? BG : TEXT_DIM,
-                        fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase'
-                    }}
-                >
-                    Monthly
-                </button>
-                <button
-                    onClick={() => setBillingInterval('year')}
-                    style={{
-                        flex: 1, padding: '8px', border: 'none', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                        background: interval === 'year' ? BLUE : 'transparent',
-                        color: interval === 'year' ? BG : TEXT_DIM,
-                        fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase'
-                    }}
-                >
-                    Annual
-                    <span style={{
-                        fontSize: 9.5, fontWeight: 700, padding: '2px 6px',
-                        background: interval === 'year' ? 'oklch(9% 0.02 260 / 0.2)' : BLUE_BG,
-                        color: interval === 'year' ? BG : BLUE
-                    }}>
-                        SAVE $13
-                    </span>
-                </button>
-            </div>
-
-            <p className={jetbrainsMono.className} style={{ fontSize: 32, fontWeight: 700, margin: '12px 0 4px' }}>
-                {interval === 'year' ? '$59' : '$6'}
-                <span style={{ fontSize: 15, fontWeight: 400, color: TEXT_DIM }}>
-                    {interval === 'year' ? '/year' : '/month'}
-                </span>
+            <p className={jetbrainsMono.className} style={{ fontSize: 32, fontWeight: 700, margin: '20px 0 4px' }}>
+                $49
+                <span style={{ fontSize: 15, fontWeight: 400, color: TEXT_DIM }}> one-time</span>
             </p>
-            {interval === 'year' && (
-                <p className={jetbrainsMono.className} style={{ fontSize: 12.5, color: BLUE, margin: '0 0 4px' }}>
-                    That's $4.92/mo — save $13/year vs. paying monthly
-                </p>
-            )}
-            {!hasHadTrial && (
-                <p className={jetbrainsMono.className} style={{ fontSize: 13, color: 'oklch(70% 0.05 220)', margin: '4px 0 20px' }}>
-                    7-day free trial — no credit card required
-                </p>
-            )}
+            <p className={jetbrainsMono.className} style={{ fontSize: 13, color: 'oklch(70% 0.05 220)', margin: '4px 0 20px' }}>
+                Pay once, Pro forever — no subscription
+            </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24, textAlign: 'left' }}>
                 {[
@@ -254,19 +198,12 @@ export default function UpgradeBanner({ hasHadTrial = false, onClose, reason = '
                     clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
                 }}
             >
-                {loading
-                    ? 'Loading...'
-                    : hasHadTrial
-                        ? `Upgrade to Pro — ${interval === 'year' ? '$59/year' : '$6/month'}`
-                        : 'Start 7-Day Free Trial'
-                }
+                {loading ? 'Loading...' : 'Unlock Pro — $49 one-time'}
             </button>
 
-            {!hasHadTrial && (
-                <p className={jetbrainsMono.className} style={{ color: TEXT_DIMMER, fontSize: 11.5, margin: 0 }}>
-                    No credit card required. Cancel anytime.
-                </p>
-            )}
+            <p className={jetbrainsMono.className} style={{ color: TEXT_DIMMER, fontSize: 11.5, margin: 0 }}>
+                One payment. No recurring charges, ever.
+            </p>
         </div>
     );
 }

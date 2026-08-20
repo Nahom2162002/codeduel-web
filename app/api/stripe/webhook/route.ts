@@ -25,46 +25,20 @@ export async function POST(req: NextRequest) {
             await mongoose.connect(process.env.MONGODB_URI!);
         }
 
-        // Trial started
-        if (event.type === 'customer.subscription.created') {
-            const subscription = event.data.object as any;
-            if (subscription.status === 'trialing') {
+        // One-time $49 lifetime purchase — no subscription lifecycle to track,
+        // just "did the payment for this checkout go through." Most card
+        // payments settle synchronously and land here as 'completed' with
+        // payment_status 'paid'; async_payment_succeeded covers the delayed
+        // payment methods (e.g. bank transfers) where 'completed' fires
+        // before the money has actually cleared.
+        if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+            const session = event.data.object as any;
+            if (session.mode === 'payment' && session.payment_status === 'paid' && session.customer) {
                 await User.findOneAndUpdate(
-                    { stripeCustomerId: subscription.customer },
-                    { $set: { plan: 'pro', isTrialing: true, hasHadTrial: true, trialEnd: new Date(subscription.trial_end * 1000) } }
+                    { stripeCustomerId: session.customer },
+                    { $set: { plan: 'pro', purchasedAt: new Date() } }
                 );
             }
-        }
-
-        // Payment succeeded
-        if (event.type === 'invoice.paid') {
-            const invoice = event.data.object as any;
-            await User.findOneAndUpdate(
-                { stripeCustomerId: invoice.customer },
-                { $set: { plan: 'pro', isTrialing: false, cancelAtPeriodEnd: false } }
-            );
-        }
-
-        // Subscription updated
-        if (event.type === 'customer.subscription.updated') {
-            const subscription = event.data.object as any;
-            const latestSub = await stripe.subscriptions.retrieve(subscription.id);
-            const cancelAtPeriodEnd = latestSub.cancel_at_period_end ||
-                ((latestSub as any).cancel_at !== null && (latestSub as any).cancel_at !== undefined);
-
-            await User.findOneAndUpdate(
-                { stripeCustomerId: subscription.customer },
-                { $set: { cancelAtPeriodEnd } }
-            );
-        }
-
-        // Subscription cancelled
-        if (event.type === 'customer.subscription.deleted') {
-            const subscription = event.data.object as any;
-            await User.findOneAndUpdate(
-                { stripeCustomerId: subscription.customer },
-                { $set: { plan: 'free', isTrialing: false, cancelAtPeriodEnd: false } }
-            );
         }
 
     } catch (err: any) {

@@ -133,16 +133,14 @@ export default function TermsOfService() {
 
                     <Section n="04" id="plans" title="Free and Pro Plans">
                         <p style={P_MB}>CodeDuel offers two plans:</p>
-                        <p style={{ ...P, marginBottom: 8 }}><strong>Free Plan:</strong> 3 duels per day, access to non-premium problems across all categories, plus the Sandbox mode, and 1 Guided Practice tutoring session and 1 Flashcards round per day. Available at no cost.</p>
-                        <p style={P_MB}><strong>Pro Plan:</strong> $6 per month, billed monthly. Includes unlimited duels, every problem, unlimited Guided Practice (including the weak-spot queue), unlimited Flashcards rounds, the Daily Drills and Code Review modes, ELO rating system, progress dashboard, weak spot detection, and performance analytics.</p>
-                        <p style={P}>We reserve the right to change pricing with 30 days notice to existing subscribers.</p>
+                        <p style={{ ...P, marginBottom: 8 }}><strong>Free Plan:</strong> 3 duels per day, access to non-premium problems across all categories, plus the Sandbox mode, and 2 Guided Practice tutoring sessions and 2 Flashcards rounds per day. Available at no cost.</p>
+                        <p style={P_MB}><strong>Pro Plan:</strong> $49, paid once, for lifetime access. Includes unlimited duels, every problem, unlimited Guided Practice (including the weak-spot queue), unlimited Flashcards rounds, the Daily Drills and Code Review modes, ELO rating system, progress dashboard, weak spot detection, and performance analytics.</p>
+                        <p style={P}>We reserve the right to change the price of new purchases at any time; it has no effect on Pro access already purchased.</p>
                     </Section>
 
                     <Section n="05" id="billing" title="Payments and Billing">
-                        <p style={P_MB}>Pro subscriptions are billed monthly through Stripe. By subscribing to Pro you authorize us to charge your payment method on a recurring monthly basis.</p>
-                        <p style={P_MB}>Subscriptions automatically renew unless cancelled. You may cancel at any time through the subscription management portal. Cancellation takes effect at the end of the current billing period.</p>
-                        <p style={P_MB}>We do not offer refunds for partial months. If you cancel mid-cycle you will retain Pro access until the end of the paid period.</p>
-                        <p style={P}>New subscribers receive a 7-day free trial with no credit card required. The trial automatically ends after 7 days if no payment method is added.</p>
+                        <p style={P_MB}>Pro is a one-time purchase processed through Stripe. There is no subscription and no recurring charge — you pay once and retain Pro access permanently, for as long as CodeDuel operates.</p>
+                        <p style={P}>Because Pro access is granted immediately upon successful payment, purchases are non-refundable except where required by law.</p>
                     </Section>
 
                     <Section n="06" id="submissions" title="Code Submissions">

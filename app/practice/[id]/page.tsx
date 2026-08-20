@@ -90,7 +90,6 @@ export default function PracticeSolvePage() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [blocked, setBlocked] = useState<{ reason: 'requiresPro' | 'limitReached' | 'practiceLimitReached'; message?: string } | null>(null);
-    const [hasHadTrial, setHasHadTrial] = useState(false);
     const [result, setResult] = useState<SubmitResult | null>(null);
     const [attempts, setAttempts] = useState(0);
     const [revealing, setRevealing] = useState(false);
@@ -151,7 +150,6 @@ export default function PracticeSolvePage() {
                     setProblem(problemData);
                     setCode(problemData.starterCode.python || '');
                 }
-                setHasHadTrial(meData.hasHadTrial ?? false);
                 if (Array.isArray(chatData.chatLog)) setChatLog(chatData.chatLog);
                 setLoading(false);
             } catch {
@@ -286,12 +284,12 @@ export default function PracticeSolvePage() {
     if (blocked) return (
         <div className={`${chakraPetch.className}`} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
             {blocked.reason === 'requiresPro' ? (
-                <UpgradeBanner hasHadTrial={hasHadTrial} reason="problem" />
+                <UpgradeBanner reason="problem" />
             ) : (
                 <div style={{ maxWidth: 440, textAlign: 'center' }}>
                     <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 10 }}>{blocked.reason === 'practiceLimitReached' ? 'Guided Practice limit reached' : "You've hit your daily limit"}</div>
                     <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.6, marginBottom: 20 }}>{blocked.message}</p>
-                    <UpgradeBanner hasHadTrial={hasHadTrial} reason={blocked.reason === 'practiceLimitReached' ? 'practiceLimit' : 'limit'} />
+                    <UpgradeBanner reason={blocked.reason === 'practiceLimitReached' ? 'practiceLimit' : 'limit'} />
                 </div>
             )}
         </div>

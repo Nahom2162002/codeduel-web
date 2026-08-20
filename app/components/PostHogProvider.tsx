@@ -43,8 +43,7 @@ export default function PostHogProvider({ children }: { children: React.ReactNod
             .then(data => {
                 if (data.username) {
                     posthog.identify(data.username, {
-                        plan: data.plan,
-                        hasHadTrial: data.hasHadTrial
+                        plan: data.plan
                     });
                 }
             })

@@ -72,7 +72,7 @@ const PATTERN_DESCRIPTIONS: Record<string, string> = {
 const DIFFICULTY_CLASS: Record<string, string> = { easy: 'CLASS-1', medium: 'CLASS-2', hard: 'CLASS-3' };
 const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
-interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
+interface Me { username: string; plan: string; }
 
 interface CardData {
     _id: string;
@@ -250,7 +250,7 @@ export default function FlashcardsPage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 
@@ -307,7 +307,7 @@ export default function FlashcardsPage() {
                 )}
 
                 {flashcardsLimitReached ? (
-                    <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="flashcards" />
+                    <UpgradeBanner reason="flashcards" />
                 ) : (
                     <>
                         {error && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12.5, marginBottom: 16 }}>&gt; {error}</div>}

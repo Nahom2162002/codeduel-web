@@ -281,7 +281,6 @@ export default function DuelPage() {
     const [timerActive, setTimerActive] = useState(false);
     const [showHint, setShowHint] = useState(false);
     const [limitReached, setLimitReached] = useState(false);
-    const [hasHadTrial, setHasHadTrial] = useState(false);
     const [claudeDots, setClaudeDots] = useState(1);
     const [claudeChars, setClaudeChars] = useState(0);
     const [claudeCipher, setClaudeCipher] = useState('');
@@ -332,7 +331,6 @@ export default function DuelPage() {
                 }
 
                 if (Array.isArray(listData)) setProblemList(listData);
-                setHasHadTrial(meData.hasHadTrial ?? false);
                 setLoading(false);
             } catch {
                 setError('Failed to load problem');
@@ -856,7 +854,7 @@ export default function DuelPage() {
                             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 24
                         }}>
-                            <UpgradeBanner hasHadTrial={hasHadTrial} onClose={() => setLimitReached(false)} />
+                            <UpgradeBanner onClose={() => setLimitReached(false)} />
                         </div>
                     )}
                 </div>

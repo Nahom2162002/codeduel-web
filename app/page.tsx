@@ -105,7 +105,6 @@ export default function LandingPage() {
     const [scoreYou, setScoreYou] = useState(0);
     const [scoreClaude, setScoreClaude] = useState(0);
     const [showWinner, setShowWinner] = useState(false);
-    const [billing, setBilling] = useState<'month' | 'year'>('month');
 
     // Blinking cursor
     useEffect(() => {
@@ -423,25 +422,9 @@ export default function LandingPage() {
             </section>
 
             <section id="pricing" style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 56px' }}>
-                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20, marginBottom: 26 }}>
-                    <div>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE, marginBottom: 12 }}>[ ACCESS TIERS ]</div>
-                        <h2 style={{ fontSize: 40, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Simple pricing<span style={{ color: BLUE }}>_</span></h2>
-                    </div>
-                    <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 4, border: `1px solid ${BORDER}`, padding: 4, background: PANEL }}>
-                        <button onClick={() => setBilling('month')} style={{
-                            border: 'none', cursor: 'pointer', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', padding: '9px 16px',
-                            background: billing === 'month' ? BLUE_BG : 'transparent', color: billing === 'month' ? BLUE : TEXT_DIM
-                        }}>
-                            Monthly
-                        </button>
-                        <button onClick={() => setBilling('year')} style={{
-                            border: 'none', cursor: 'pointer', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', padding: '9px 16px', display: 'flex', alignItems: 'center', gap: 8,
-                            background: billing === 'year' ? BLUE_BG : 'transparent', color: billing === 'year' ? BLUE : TEXT_DIM
-                        }}>
-                            Annual · save $13
-                        </button>
-                    </div>
+                <div style={{ marginBottom: 26 }}>
+                    <div className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE, marginBottom: 12 }}>[ ACCESS TIERS ]</div>
+                    <h2 style={{ fontSize: 40, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Simple pricing<span style={{ color: BLUE }}>_</span></h2>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 12 }}>
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: 16, position: 'relative' }}>
@@ -460,15 +443,13 @@ export default function LandingPage() {
                     </div>
 
                     <div style={{ border: `1px solid ${BLUE}`, background: `linear-gradient(150deg,${CARD},${BG})`, padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: 16, position: 'relative', overflow: 'hidden' }}>
-                        <span className={jetbrainsMono.className} style={{ position: 'absolute', top: 0, right: 0, fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', background: BLUE, color: 'oklch(9% 0.02 260)', padding: '5px 12px' }}>Most popular</span>
+                        <span className={jetbrainsMono.className} style={{ position: 'absolute', top: 0, right: 0, fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', background: BLUE, color: 'oklch(9% 0.02 260)', padding: '5px 12px' }}>Lifetime access</span>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: BLUE }}>Tier 1 · pro</span>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'oklch(96% 0.01 260)' }}>{billing === 'year' ? '$59' : '$6'}</span>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>{billing === 'year' ? '/ year' : '/ month · 7-day trial'}</span>
+                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'oklch(96% 0.01 260)' }}>$49</span>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>one-time · lifetime</span>
                         </div>
-                        {billing === 'year' && (
-                            <div className={jetbrainsMono.className} style={{ fontSize: 12, color: BLUE, marginTop: -10 }}>That&apos;s $4.92/mo — save $13/year vs. paying monthly</div>
-                        )}
+                        <div className={jetbrainsMono.className} style={{ fontSize: 12, color: BLUE, marginTop: -10 }}>Pay once, Pro forever — no subscription</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                             {PRO_FEATURES.map((l, i) => (
                                 <div key={i} className={jetbrainsMono.className} style={{ display: 'flex', gap: 10, fontSize: 12, lineHeight: 1.65, color: TEXT_DIM }}>
@@ -495,7 +476,7 @@ export default function LandingPage() {
                     }}>
                         Start dueling
                     </Link>
-                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>7-day trial · No card required · 3 free duels per day</span>
+                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>$49 lifetime access, no subscription · 3 free duels per day</span>
                 </div>
             </section>
 
