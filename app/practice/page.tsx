@@ -50,7 +50,7 @@ export interface PracticeSessionConfig {
 }
 export const PRACTICE_SESSION_KEY = 'codeduel:practiceSession';
 
-interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; practiceSessionsRemainingToday: number | null; }
+interface Me { username: string; plan: string; practiceSessionsRemainingToday: number | null; }
 interface QueueEntry { _id: string; title: string; difficulty: 'easy' | 'medium' | 'hard'; category: string; reason: string; tag: 'critical' | 'drifting' | 'refresh'; }
 interface NextResponse_ {
     requiresPro?: boolean; noWeakCategories?: boolean; queueComplete?: boolean; message?: string;
@@ -164,7 +164,7 @@ export default function PracticePage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 

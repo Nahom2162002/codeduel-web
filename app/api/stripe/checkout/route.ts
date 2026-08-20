@@ -42,37 +42,16 @@ export async function POST(req: NextRequest) {
             await User.findByIdAndUpdate(user._id, { stripeCustomerId: customer.id });
         }
 
-        const { hasHadTrial, interval } = await req.json().catch(() => ({
-            hasHadTrial: false,
-            interval: 'month'
-        }));
-
-        // Pick the right price based on interval
-        const priceId = interval === 'year'
-            ? process.env.STRIPE_ANNUAL_PRICE_ID!
-            : process.env.STRIPE_PRICE_ID!;
-
-        const sessionConfig: any = {
+        // One-time purchase — lifetime Pro access, no recurring billing and
+        // nothing to trial or cancel. See app/api/stripe/webhook/route.ts for
+        // where this gets granted once payment actually completes.
+        const session = await stripe.checkout.sessions.create({
             customer: customerId,
-            line_items: [{ price: priceId, quantity: 1 }],
-            mode: 'subscription',
+            line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
+            mode: 'payment',
             success_url: `${process.env.NEXT_PUBLIC_APP_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/problems`,
-        };
-
-        if (!hasHadTrial) {
-            sessionConfig.subscription_data = {
-                trial_period_days: 7,
-                trial_settings: {
-                    end_behavior: {
-                        missing_payment_method: 'cancel'
-                    }
-                }
-            };
-            sessionConfig.payment_method_collection = 'if_required';
-        }
-
-        const session = await stripe.checkout.sessions.create(sessionConfig);
+        });
         return NextResponse.json({ url: session.url }, { headers: corsHeaders });
 
     } catch (err: any) {

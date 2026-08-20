@@ -68,7 +68,7 @@ const CATEGORY_LABELS: Record<string, string> = {
     queue: 'Queue', deque: 'Deque', backtracking: 'Backtracking', intervals: 'Intervals'
 };
 
-interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; diagnosticsStats?: { reviewsLogged: number; totalGroundTruth: number; totalMatched: number; totalFalseFlags: number }; }
+interface Me { username: string; plan: string; diagnosticsStats?: { reviewsLogged: number; totalGroundTruth: number; totalMatched: number; totalFalseFlags: number }; }
 interface ProblemSummary { _id: string; title: string; difficulty: string; category: string; }
 interface SessionSummary { _id: string; problemTitle: string; language: string; roundCount: number; updatedAt: string; }
 interface Round { code: string; review: string; submittedAt: string; }
@@ -394,7 +394,7 @@ export default function ReviewPage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 
@@ -418,7 +418,7 @@ export default function ReviewPage() {
 
     if (requiresPro) return pageWrap(
         <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}>
-            <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="review" />
+            <UpgradeBanner reason="review" />
         </main>
     );
 
@@ -430,7 +430,7 @@ export default function ReviewPage() {
                 </div>
                 <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.6, marginBottom: 20 }}>{limitBlocked.message}</p>
             </div>
-            <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason={limitBlocked.reason} />
+            <UpgradeBanner reason={limitBlocked.reason} />
         </main>
     );
 

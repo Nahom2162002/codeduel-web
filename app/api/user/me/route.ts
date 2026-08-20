@@ -32,8 +32,6 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({
             username: user.username,
             plan: user.plan,
-            hasHadTrial: user.hasHadTrial ?? false,
-            isTrialing: user.isTrialing ?? false,
             stats: {
                 wins: user.stats.wins,
                 losses: user.stats.losses,

@@ -38,8 +38,6 @@ interface DuelRow {
 interface Me {
     username: string;
     plan: string;
-    hasHadTrial?: boolean;
-    isTrialing?: boolean;
 }
 
 function DuelIcon({ size = 28 }: { size?: number }) {
@@ -156,7 +154,7 @@ export default function DuelHistoryPage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 
@@ -165,7 +163,7 @@ export default function DuelHistoryPage() {
             <style>{cdStyles}</style>
             {nav}
             <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}>
-                <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="dashboard" />
+                <UpgradeBanner reason="dashboard" />
             </main>
         </div>
     );

@@ -32,7 +32,7 @@ interface Entry {
 }
 
 interface You { rank: number; username: string; eloRating: number; totalDuels: number; }
-interface Me { username: string; plan: string; hasHadTrial?: boolean; isTrialing?: boolean; }
+interface Me { username: string; plan: string; }
 type Window_ = 'all' | 'week';
 
 function DuelIcon({ size = 28 }: { size?: number }) {
@@ -135,7 +135,7 @@ export default function LeaderboardClient() {
                     )}
                 </div>
                 {me ? (
-                    <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />
+                    <UserMenu username={me.username} plan={me.plan} />
                 ) : (
                     <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase' }}>
                         <Link href="/login" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none' }}>Log in</Link>

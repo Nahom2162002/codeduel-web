@@ -38,7 +38,7 @@ Live at [duelai.dev](https://duelai.dev).
 - **Email verification** — new accounts must verify via emailed link before dueling; resend flow included.
 - **Two-factor login** — every login sends a 6-digit code to the account's email (10-minute expiry, single-use, bcrypt-hashed at rest) before a JWT is issued. Resending a code just re-submits the credentials, so there's no separate unauthenticated endpoint an attacker could use to spam someone's inbox.
 - **Daily limits for the free tier** — 3 duels/day and 2 Guided Practice sessions/day (independent pools), 2 Flashcard rounds/day, 1 Code Review session/day, and 1 Diagnostics Bay sample/day — each enforced with an atomic reserve-then-refund pattern to avoid race conditions under concurrent requests. Daily Drills is Pro only.
-- **Stripe billing** — Pro subscriptions with monthly and annual pricing, a 7-day free trial, and a self-serve customer portal for managing/cancelling.
+- **Stripe billing** — Pro is a one-time $49 lifetime purchase (no subscription, no recurring billing) — granted via a `checkout.session.completed` webhook once payment clears.
 - **Contact form** (`/contact`) — rate-limited, emails `support@duelai.dev` with reply-to set to the sender.
 
 **Other**
@@ -52,7 +52,7 @@ Live at [duelai.dev](https://duelai.dev).
 - **[Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript)** — Claude generates solutions (including streamed, live generation), judges code quality, tutors Guided Practice, and reviews code in Code Review mode
 - **[Judge0](https://judge0.com/)** — sandboxed code execution for scoring, across 9 languages
 - **[Monaco Editor](https://microsoft.github.io/monaco-editor/)** — the in-browser code editor
-- **Stripe** — subscriptions, billing portal, webhooks
+- **Stripe** — one-time checkout, webhook
 - **Nodemailer** (Brevo SMTP) — email verification, login 2FA codes, password reset, and contact form emails
 - **PostHog** — product analytics
 - **JWT** (`jsonwebtoken` + `bcrypt`) — auth
@@ -73,7 +73,7 @@ app/
     sandbox/         free-form test-case runner (no scoring, no ELO)
     problems/        problem list/detail
     leaderboard/     public ELO rankings
-    stripe/          checkout, billing portal, webhook, subscription status
+    stripe/          checkout (one-time $49 Pro purchase), webhook (grants Pro on payment)
     user/            profile, plan, stats, settings
     contact/         contact form submission (rate-limited email)
   duel/[id]/         the duel page (editor + live Claude pane)
@@ -139,8 +139,7 @@ JUDGE0_API_KEY=
 
 # Stripe
 STRIPE_SECRET_KEY=
-STRIPE_PRICE_ID=            # monthly Pro price
-STRIPE_ANNUAL_PRICE_ID=     # annual Pro price
+STRIPE_PRICE_ID=            # one-time lifetime Pro price ($49)
 STRIPE_WEBHOOK_SECRET=
 
 # Email (verification, password reset, contact form — via Brevo SMTP)

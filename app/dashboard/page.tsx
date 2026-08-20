@@ -58,8 +58,6 @@ interface Stats {
 interface Me {
     username: string;
     plan: string;
-    hasHadTrial?: boolean;
-    isTrialing?: boolean;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -226,7 +224,7 @@ export default function DashboardPage() {
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
             </div>
-            {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+            {me && <UserMenu username={me.username} plan={me.plan} />}
         </nav>
     );
 
@@ -243,7 +241,7 @@ export default function DashboardPage() {
             <style>{cdStyles}</style>
             {nav}
             <main style={{ maxWidth: 1120, margin: '0 auto', padding: '80px 24px' }}>
-                <UpgradeBanner hasHadTrial={me?.hasHadTrial} reason="dashboard" />
+                <UpgradeBanner reason="dashboard" />
             </main>
         </div>
     );

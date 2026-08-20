@@ -36,8 +36,6 @@ const kbdStyle: React.CSSProperties = {
 interface Me {
     username: string;
     plan: string;
-    hasHadTrial?: boolean;
-    isTrialing?: boolean;
 }
 
 function DuelIcon({ size = 28 }: { size?: number }) {
@@ -174,7 +172,7 @@ export default function RulesPage() {
                         <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                     </div>
                 </div>
-                {me && <UserMenu username={me.username} plan={me.plan} hasHadTrial={me.hasHadTrial} isTrialing={me.isTrialing} />}
+                {me && <UserMenu username={me.username} plan={me.plan} />}
             </nav>
 
             <section style={{ maxWidth: 1440, margin: '0 auto', padding: '44px 40px 32px' }}>

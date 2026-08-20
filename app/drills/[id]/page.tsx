@@ -105,7 +105,6 @@ export default function DrillSolvePage() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [requiresPro, setRequiresPro] = useState(false);
-    const [hasHadTrial, setHasHadTrial] = useState(false);
     const [result, setResult] = useState<SubmitResult | null>(null);
     const [expandedTests, setExpandedTests] = useState<Set<number>>(new Set());
 
@@ -145,7 +144,6 @@ export default function DrillSolvePage() {
                     setDrillProblems(todayData.problems);
                     if (!todayData.problems.some((p: DrillProblem) => p._id === id)) setNotInSet(true);
                 }
-                setHasHadTrial(meData.hasHadTrial ?? false);
                 setLoading(false);
             } catch {
                 setError('Failed to load problem');
@@ -198,7 +196,7 @@ export default function DrillSolvePage() {
 
     if (requiresPro) return (
         <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-            <UpgradeBanner hasHadTrial={hasHadTrial} reason="drills" />
+            <UpgradeBanner reason="drills" />
         </div>
     );
 

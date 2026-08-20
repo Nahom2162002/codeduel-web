@@ -26,10 +26,11 @@ const userSchema = new Schema({
     createdAt:          { type: Date, default: Date.now },
     plan:               { type: String, enum: ['free', 'pro'], default: 'free' },
     stripeCustomerId:   { type: String },
-    cancelAtPeriodEnd:  { type: Boolean, default: false },
-    hasHadTrial:        { type: Boolean, default: false },
-    trialEnd:           { type: Date, default: null },
-    isTrialing:         { type: Boolean, default: false },
+    // Pro is a one-time $49 lifetime purchase (see app/api/stripe/checkout
+    // and app/api/stripe/webhook) — no subscription, nothing to renew or
+    // cancel, so there's no trial/cancellation state to track anymore.
+    // purchasedAt is set once, when the webhook grants Pro.
+    purchasedAt:        { type: Date, default: null },
     stats: {
         wins:           { type: Number, default: 0 },
         losses:         { type: Number, default: 0 },
