@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/auth';
 import { anthropic } from '@/lib/anthropic';
 import Problem from '@/models/Problem';
 import PracticeAttempt from '@/models/PracticeAttempt';
+import PracticeSession from '@/models/PracticeSession';
 import DailyDuelCount from '@/models/DailyDuelCount';
 import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
@@ -167,6 +168,13 @@ Explain the approach and the key insight, in 3-5 sentences, directly to the stud
             solutionCode: rawSolutionCode,
             solutionExplanation
         });
+
+        // The practice for this problem is over — the tutor thread only
+        // persists across visits so an in-progress, unsolved attempt keeps
+        // context; once it's terminal, a future re-visit to this problem
+        // should start the tutor fresh rather than resuming an old, stale
+        // conversation (possibly from weeks ago).
+        await PracticeSession.updateOne({ userId: user._id, problemId: problem._id }, { $set: { chatLog: [] } });
 
         return NextResponse.json({
             testsPassed,
