@@ -385,7 +385,7 @@ export default function ProblemsPage() {
                                     onClick={handleClick}
                                     className="cd-row cd-row-grid"
                                     style={{
-                                        display: 'grid', gridTemplateColumns: '70px minmax(0,1fr) 150px auto', gap: 20, alignItems: 'center',
+                                        display: 'grid', gridTemplateColumns: '70px minmax(0,1fr) 150px 210px', gap: 20, alignItems: 'center',
                                         padding: '18px 16px', borderBottom: `1px solid ${BORDER_SOFT}`, cursor: 'pointer',
                                         animation: 'cdBootIn .35s ease both', opacity: locked ? 0.75 : 1
                                     }}
