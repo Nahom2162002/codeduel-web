@@ -4,8 +4,10 @@ import { getUserFromRequest } from '@/lib/auth';
 import { anthropic } from '@/lib/anthropic';
 import Problem from '@/models/Problem';
 import FlashcardAttempt from '@/models/FlashcardAttempt';
+import DailyFlashcardCount from '@/models/DailyFlashcardCount';
 import { isValidObjectId } from '@/lib/inputValidator';
 import { isPatternCategory } from '@/lib/flashcardCategories';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -18,10 +20,20 @@ export async function OPTIONS() {
 }
 
 export async function POST(req: NextRequest) {
+    let reservedCard = false;
+    let dayKey: Date | null = null;
+    let userId: string | null = null;
+
     try {
         await connectDB();
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+        userId = user._id.toString();
+
+        // Each answer is a real Claude call — same automation guard as every
+        // other Claude/Judge0-consuming route.
+        const { allowed, retryAfterSeconds } = await checkRateLimit(`flashcards-answer:${user._id}`, 40, 10 * 60 * 1000);
+        if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
         const { problemId, selectedCategory } = await req.json().catch(() => ({}));
 
@@ -30,6 +42,35 @@ export async function POST(req: NextRequest) {
         }
         if (!isPatternCategory(selectedCategory)) {
             return NextResponse.json({ error: 'Invalid category' }, { status: 400, headers: corsHeaders });
+        }
+
+        // /api/flashcards/session is what actually reserves a free user's 2
+        // rounds/day, but that only limits how many *sessions* get started —
+        // this route is what actually spends a Claude call, and nothing
+        // previously stopped it from being hit directly, for any valid
+        // problem ID, as many times as wanted. This is the real cap: 10
+        // cards/day free (2 rounds x 5 cards, matching sessionSizeFor), Pro
+        // stays unlimited but still rate-limited above.
+        if (user.plan !== 'pro') {
+            dayKey = new Date();
+            dayKey.setHours(0, 0, 0, 0);
+
+            try {
+                await DailyFlashcardCount.findOneAndUpdate(
+                    { userId: user._id, date: dayKey, cardsAnswered: { $lt: 10 } },
+                    { $inc: { cardsAnswered: 1 } },
+                    { upsert: true, new: true }
+                );
+                reservedCard = true;
+            } catch (reserveErr: any) {
+                if (reserveErr.code === 11000) {
+                    return NextResponse.json({
+                        error: 'You\'ve used your free flashcards rounds for today. Upgrade to Pro for unlimited rounds.',
+                        flashcardsLimitReached: true
+                    }, { status: 403, headers: corsHeaders });
+                }
+                throw reserveErr;
+            }
         }
 
         const problem = await Problem.findById(problemId);
@@ -73,6 +114,14 @@ The correct approach/pattern is "${problem.category}", but the student picked "$
             explanation
         }, { headers: corsHeaders });
     } catch (err: any) {
+        if (reservedCard && dayKey && userId) {
+            try {
+                await DailyFlashcardCount.findOneAndUpdate(
+                    { userId, date: dayKey },
+                    { $inc: { cardsAnswered: -1 } }
+                );
+            } catch {}
+        }
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
     }
 }

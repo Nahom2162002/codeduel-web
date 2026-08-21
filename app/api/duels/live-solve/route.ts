@@ -7,6 +7,7 @@ import LiveSolveSession from '@/models/LiveSolveSession';
 import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { AI_PACE_TIME_MULTIPLIER, DEFAULT_AI_PACE, isAiPace } from '@/lib/aiPaceHandicap';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -30,6 +31,12 @@ export async function POST(req: NextRequest) {
         await connectDB();
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+
+        // One full Claude streaming completion per call, and unlike a real
+        // submission this isn't gated by DailyDuelCount at all — this is the
+        // only thing standing between this route and unmetered Claude usage.
+        const { allowed, retryAfterSeconds } = await checkRateLimit(`duel-live-solve:${user._id}`, 20, 10 * 60 * 1000);
+        if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
         const { problemId, language, pace: rawPace } = await req.json().catch(() => ({}));
         if (!problemId || !language) {

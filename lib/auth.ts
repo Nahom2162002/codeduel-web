@@ -11,7 +11,10 @@ export async function getUserFromRequest(req: NextRequest) {
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string; tokenVersion?: number };
+    // Pinned to the one algorithm every token is ever signed with (see
+    // jwt.sign in app/api/auth/verify-login-code) — closes off algorithm
+    // confusion by default rather than trusting whatever `alg` a token claims.
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!, { algorithms: ['HS256'] }) as { userId: string; tokenVersion?: number };
     await connectDB();
     const user = await User.findById(decoded.userId);
     if (!user) return null;

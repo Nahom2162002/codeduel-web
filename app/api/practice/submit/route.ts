@@ -19,6 +19,7 @@ const corsHeaders = {
 };
 
 const MAX_ATTEMPTS = 3;
+const MAX_CODE_LENGTH = 20000;
 
 export async function OPTIONS() {
     return new NextResponse(null, { status: 204, headers: corsHeaders });
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
         if (!isValidLanguage(language)) {
             return NextResponse.json({ error: 'Unsupported language' }, { status: 400, headers: corsHeaders });
         }
-        if (typeof userCode !== 'string' || !userCode.trim()) {
+        if (typeof userCode !== 'string' || !userCode.trim() || userCode.length > MAX_CODE_LENGTH) {
             return NextResponse.json({ error: 'Invalid submission' }, { status: 400, headers: corsHeaders });
         }
         if (!Number.isInteger(attemptNumber) || attemptNumber < 1 || attemptNumber > MAX_ATTEMPTS) {
