@@ -23,7 +23,7 @@ Live at [duelai.dev](https://duelai.dev).
 
 **Learn**
 - **Guided Practice** (`/practice`) — no opponent, no ELO. Work a problem with a live Claude tutor chat alongside the editor (up to 3 attempts before it offers to reveal the solution), scored on pure correctness once you submit. Pro gets a weak-spot queue pulled from your own missed categories; everyone can pick any problem from a topic-grouped, searchable list. Free tier gets 2 sessions/day.
-- **Daily Drills** (`/drills`) — 3 short problems a day pulled from your weak spots, with a day-streak counter. Pro only.
+- **Daily Drills** (`/drills`) — a 5-slot daily rack of short timed exercises (Complexity Call, Off-By-One Sweep, Pattern Match, Recursion Trace, Big-O Budget), unlocked in order, with a day-streak counter for clearing the full rack. Pro only.
 - **Flashcard Mode** (`/flashcards`) — see a problem, pick the right algorithmic approach from 4 options, no coding required. Trains pattern recognition in isolation. Free tier gets 2 rounds/day (5 cards each, 10 total — matching a single Pro round); Pro gets unlimited 10-card rounds.
 - **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and Claude reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Free tier gets 1 new session/day; Pro is unlimited.
 - **Diagnostics Bay** (`/review`) — the reverse exercise: Claude generates a solution with 2-5 planted defects (mixed severity, randomized per sample) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
@@ -94,7 +94,7 @@ app/
 
 models/              Mongoose schemas — User, Problem, Duel, LiveSolveSession, PracticeSession,
                      PracticeAttempt, CodeReviewSession, DiagnosticsSession, DailyDuelCount,
-                     DailyDrillRack, DailyDrillSet, DailyFlashcardCount, RateLimit
+                     DailyDrillRack, DailyFlashcardCount, RateLimit
 lib/                 Anthropic client, auth helpers, Stripe client, Mongo connection, mailer,
                      code execution + per-language codegen, rate limiter, input validation,
                      weak-category/drill-selection logic, hidden-test-case redaction,

@@ -106,10 +106,31 @@ export async function POST(req: NextRequest) {
         }
         await rack.save();
 
+        const rackComplete = nextIndex >= DRILL_TYPE_ORDER.length;
+        if (rackComplete) {
+            // Streak counts consecutive calendar days on which the full rack
+            // (all 5 slots) was completed — alive only if yesterday's rack was
+            // also finished, otherwise it restarts at 1 (see displayStreak in
+            // app/api/drills/today, which applies the same "today or yesterday"
+            // rule for display between completions).
+            const stats = user.drillStats || { currentStreak: 0, bestStreak: 0, lastCompletedDate: null };
+            const lastMidnight = stats.lastCompletedDate ? new Date(stats.lastCompletedDate) : null;
+            if (lastMidnight) lastMidnight.setHours(0, 0, 0, 0);
+            const diffDays = lastMidnight ? Math.round((dayKey.getTime() - lastMidnight.getTime()) / 86400000) : null;
+
+            if (diffDays !== 0) {
+                stats.currentStreak = diffDays === 1 ? (stats.currentStreak || 0) + 1 : 1;
+                stats.bestStreak = Math.max(stats.bestStreak || 0, stats.currentStreak);
+                stats.lastCompletedDate = dayKey;
+                user.drillStats = stats;
+                await user.save();
+            }
+        }
+
         return NextResponse.json({
             result,
             analyzer,
-            rackComplete: nextIndex >= DRILL_TYPE_ORDER.length,
+            rackComplete,
             nextSlot: nextSlotMeta
         }, { headers: corsHeaders });
     } catch (err: any) {

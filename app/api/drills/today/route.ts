@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { getUserFromRequest } from '@/lib/auth';
-import Problem from '@/models/Problem';
-import DailyDrillSet from '@/models/DailyDrillSet';
-import { selectDrillProblems } from '@/lib/drillSelection';
+import DailyDrillRack from '@/models/DailyDrillRack';
+import { DRILL_TYPE_ORDER } from '@/lib/drillTypes';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -48,41 +47,19 @@ export async function GET(req: NextRequest) {
         }
 
         const dayKey = todayKey();
-        const problems = await selectDrillProblems(user._id);
+        // Read-only — the rack itself is created by /api/drills/rack the first
+        // time the drills page loads, so an absent rack here just means today's
+        // slots haven't been touched yet, not an error.
+        const rack = await DailyDrillRack.findOne({ userId: user._id, date: dayKey });
+        const slots = rack?.slots || [];
 
-        let drillSet;
-        try {
-            drillSet = await DailyDrillSet.findOneAndUpdate(
-                { userId: user._id, date: dayKey },
-                { $setOnInsert: { problemIds: problems.map(p => p._id), completedProblemIds: [], completed: false } },
-                { upsert: true, new: true }
-            );
-        } catch (err: any) {
-            if (err.code === 11000) {
-                drillSet = await DailyDrillSet.findOne({ userId: user._id, date: dayKey });
-            } else {
-                throw err;
-            }
-        }
-
-        const problemDocs = await Problem.find({ _id: { $in: drillSet.problemIds } });
-        const byId = new Map(problemDocs.map(p => [p._id.toString(), p]));
-        const completedSet = new Set(drillSet.completedProblemIds.map((id: any) => id.toString()));
-
-        const orderedProblems = drillSet.problemIds
-            .map((id: any) => byId.get(id.toString()))
-            .filter(Boolean)
-            .map((p: any) => ({
-                _id: p._id,
-                title: p.title,
-                difficulty: p.difficulty,
-                category: p.category,
-                completed: completedSet.has(p._id.toString())
-            }));
+        const problems = DRILL_TYPE_ORDER.map(type => ({
+            completed: slots.find((s: any) => s.type === type)?.status === 'done'
+        }));
 
         return NextResponse.json({
-            problems: orderedProblems,
-            allCompleted: !!drillSet.completed,
+            problems,
+            allCompleted: problems.every(p => p.completed),
             streak: displayStreak(user.drillStats, dayKey)
         }, { headers: corsHeaders });
     } catch (err: any) {
