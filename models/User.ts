@@ -44,7 +44,7 @@ const userSchema = new Schema({
     strongCategories:   { type: [String], default: [] },
     // Daily Drills streak — separate from stats.currentStreak (which tracks
     // consecutive duel wins). This tracks consecutive calendar days on which
-    // all 3 drill problems were completed; see app/api/drills/submit.
+    // the full 5-slot drill rack was completed; see app/api/drills/submit.
     drillStats: {
         currentStreak:    { type: Number, default: 0 },
         bestStreak:       { type: Number, default: 0 },

@@ -284,7 +284,7 @@ export default function ProblemsPage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: ORANGE }}>Priority directive · daily drills</span>
                                 <span style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.01em' }}>
-                                    {drills.problems.filter(p => p.completed).length}/3 routines cleared today
+                                    {drills.problems.filter(p => p.completed).length}/{drills.problems.length} routines cleared today
                                 </span>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM }}>{drills.allCompleted ? 'Directive complete — recompiles tomorrow' : `Streak ${drills.streak.current}d · best ${drills.streak.best}d`}</span>
                             </div>
