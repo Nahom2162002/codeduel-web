@@ -13,6 +13,7 @@ import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
 // treatment as a real hidden test case (still run, I/O masked in the
 // response) — same cutoff the frontend already truncates display at.
 const LARGE_TEST_CASE_CHAR_THRESHOLD = 3000;
+const MAX_CODE_LENGTH = 20000;
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
         if (!isValidLanguage(language)) {
             return NextResponse.json({ error: 'Unsupported language' }, { status: 400, headers: corsHeaders });
         }
-        if (typeof userCode !== 'string' || !userCode.trim()) {
+        if (typeof userCode !== 'string' || !userCode.trim() || userCode.length > MAX_CODE_LENGTH) {
             return NextResponse.json({ error: 'Invalid submission' }, { status: 400, headers: corsHeaders });
         }
 
