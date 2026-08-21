@@ -62,6 +62,7 @@ export async function gradeBigOBudget(content: BigOBudgetContent, language: stri
         paramTypes: BIG_O_PARAM_TYPES,
         returnType: BIG_O_RETURN_TYPE,
         executionType: 'function',
+        testCases: content.testCases,
         listNodeParams: [], returnsListNode: false,
         treeNodeParams: [], returnsTreeNode: false,
         graphNodeParams: [], returnsGraphNode: false

@@ -147,14 +147,14 @@ export default function DrillsPage() {
         }
     };
 
-    const submitDrill = async () => {
+    const submitDrill = async (auto = false) => {
         if (!active) return;
         setSubmitting(true);
         setError('');
         const token = localStorage.getItem('token');
         const body: any = { type: active.type };
         if (active.type === 'big-o-budget') {
-            if (!bigOCode.trim()) { setError('Write a solution first'); setSubmitting(false); return; }
+            if (!auto && !bigOCode.trim()) { setError('Write a solution first'); setSubmitting(false); return; }
             body.language = bigOLang;
             body.code = bigOCode;
         } else {
@@ -172,11 +172,19 @@ export default function DrillsPage() {
             setReviewCache(c => ({ ...c, [active.type]: data }));
             await load();
         } catch {
-            setError('Failed to submit drill');
+            setError(auto ? "Time's up, but the submission failed to go through" : 'Failed to submit drill');
         } finally {
             setSubmitting(false);
         }
     };
+
+    // Cap enforcement — once the clock reaches the slot's time limit, force the
+    // submission through automatically instead of letting the drill run forever.
+    useEffect(() => {
+        if (!active || submitResult || submitting) return;
+        const elapsed = Math.max(0, Math.round((now - new Date(active.startedAt).getTime()) / 1000));
+        if (elapsed >= active.meta.timeLimitSeconds) submitDrill(true);
+    }, [now, active, submitResult, submitting]);
 
     const backToRack = () => { setActive(null); setSubmitResult(null); setReviewing(null); };
 
@@ -360,7 +368,7 @@ export default function DrillsPage() {
                 )}
 
                 {!displayResult && active && (
-                    <button onClick={submitDrill} disabled={submitting} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                    <button onClick={() => submitDrill()} disabled={submitting} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
                         marginTop: 24, width: '100%', border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 13, fontWeight: 700,
                         letterSpacing: '.14em', textTransform: 'uppercase', padding: 15, cursor: submitting ? 'default' : 'pointer'
                     }}>

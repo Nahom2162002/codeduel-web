@@ -59,12 +59,21 @@ export async function POST(req: NextRequest) {
         if (type === 'big-o-budget') {
             const { language, code } = body;
             if (!isValidLanguage(language)) return NextResponse.json({ error: 'Unsupported language' }, { status: 400, headers: corsHeaders });
-            if (typeof code !== 'string' || !code.trim() || code.length > MAX_CODE_LENGTH) {
+            if (typeof code === 'string' && code.length > MAX_CODE_LENGTH) {
                 return NextResponse.json({ error: 'Invalid code submission' }, { status: 400, headers: corsHeaders });
             }
-            const result = await gradeBigOBudget(slot.content, language, code);
-            grade = result;
-            analyzer = { testCaseResults: result.testCaseResults, stressResult: result.stressResult };
+            // No code (e.g. the time cap expired before anything was written) —
+            // close the slot out as a miss instead of erroring, since there's
+            // nothing to actually run.
+            if (typeof code !== 'string' || !code.trim()) {
+                const totalCount = slot.content.testCases.length + 1;
+                grade = { correctCount: 0, totalCount, passed: false };
+                analyzer = { testCaseResults: [], stressResult: { passed: false, error: 'No code submitted', time: 0 } };
+            } else {
+                const result = await gradeBigOBudget(slot.content, language, code);
+                grade = result;
+                analyzer = { testCaseResults: result.testCaseResults, stressResult: result.stressResult };
+            }
         } else {
             const { answers } = body;
             const items = slot.content.items;
