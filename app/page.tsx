@@ -255,7 +255,7 @@ export default function LandingPage() {
                     </div>
                     <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, letterSpacing: '.06em', color: TEXT_DIMMER }}>
                         <span style={{ width: 6, height: 6, background: BLUE, animation: 'cdBlink 1.6s steps(1,end) infinite' }} />
-                        <span>Free to start · No card required · 3 duels/day on free tier</span>
+                        <span>Free to start · 3 duels/day on free tier</span>
                     </div>
                 </div>
 
@@ -415,9 +415,6 @@ export default function LandingPage() {
                         <span style={{ fontSize: 24, fontWeight: 700, textTransform: 'uppercase', color: 'oklch(96% 0.01 260)' }}>CodeDuel: you vs. the machine</span>
                         <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.85, color: TEXT_DIM }}>Built for staying sharp. Real competition, a scored diff of both solutions, and an explanation of the approach you missed.</span>
                     </div>
-                </div>
-                <div className={jetbrainsMono.className} style={{ marginTop: 12, borderLeft: `2px solid ${ORANGE}`, background: 'oklch(14% 0.03 55)', padding: '18px 20px', fontSize: 13, lineHeight: 1.85, color: 'oklch(78% 0.06 55)' }}>
-                    &gt; The way to not be replaced by the machine is to be better than it. This gives you a number for that — and a way to close the gap.
                 </div>
             </section>
 
