@@ -443,7 +443,7 @@ export default function LandingPage() {
                         <span className={jetbrainsMono.className} style={{ position: 'absolute', top: 0, right: 0, fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', background: BLUE, color: 'oklch(9% 0.02 260)', padding: '5px 12px' }}>Lifetime access</span>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: BLUE }}>Tier 1 · pro</span>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'oklch(96% 0.01 260)' }}>$49</span>
+                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'oklch(96% 0.01 260)' }}>$30</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>one-time · lifetime</span>
                         </div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 12, color: BLUE, marginTop: -10 }}>Pay once, Pro forever — no subscription</div>

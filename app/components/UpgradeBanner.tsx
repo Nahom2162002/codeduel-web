@@ -149,7 +149,7 @@ export default function UpgradeBanner({ onClose, reason = 'limit' }: UpgradeBann
             </p>
 
             <p className={jetbrainsMono.className} style={{ fontSize: 32, fontWeight: 700, margin: '20px 0 4px' }}>
-                $49
+                $30
                 <span style={{ fontSize: 15, fontWeight: 400, color: TEXT_DIM }}> one-time</span>
             </p>
             <p className={jetbrainsMono.className} style={{ fontSize: 13, color: 'oklch(70% 0.05 220)', margin: '4px 0 20px' }}>
@@ -198,7 +198,7 @@ export default function UpgradeBanner({ onClose, reason = 'limit' }: UpgradeBann
                     clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
                 }}
             >
-                {loading ? 'Loading...' : 'Unlock Pro — $49 one-time'}
+                {loading ? 'Loading...' : 'Unlock Pro — $30 one-time'}
             </button>
 
             <p className={jetbrainsMono.className} style={{ color: TEXT_DIMMER, fontSize: 11.5, margin: 0 }}>
