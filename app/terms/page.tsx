@@ -134,7 +134,7 @@ export default function TermsOfService() {
                     <Section n="04" id="plans" title="Free and Pro Plans">
                         <p style={P_MB}>CodeDuel offers two plans:</p>
                         <p style={{ ...P, marginBottom: 8 }}><strong>Free Plan:</strong> 3 duels per day, access to non-premium problems across all categories, plus the Sandbox mode, and 2 Guided Practice tutoring sessions and 2 Flashcards rounds per day. Available at no cost.</p>
-                        <p style={P_MB}><strong>Pro Plan:</strong> $49, paid once, for lifetime access. Includes unlimited duels, every problem, unlimited Guided Practice (including the weak-spot queue), unlimited Flashcards rounds, the Daily Drills and Code Review modes, ELO rating system, progress dashboard, weak spot detection, and performance analytics.</p>
+                        <p style={P_MB}><strong>Pro Plan:</strong> $30, paid once, for lifetime access. Includes unlimited duels, every problem, unlimited Guided Practice (including the weak-spot queue), unlimited Flashcards rounds, the Daily Drills and Code Review modes, ELO rating system, progress dashboard, weak spot detection, and performance analytics.</p>
                         <p style={P}>We reserve the right to change the price of new purchases at any time; it has no effect on Pro access already purchased.</p>
                     </Section>
 
