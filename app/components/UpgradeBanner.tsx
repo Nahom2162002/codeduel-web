@@ -8,12 +8,12 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 type Reason = 'limit' | 'problem' | 'dashboard' | 'practice' | 'practiceLimit' | 'drills' | 'review' | 'reviewLimit' | 'diagnosticsLimit' | 'flashcards' | 'general';
 
@@ -99,7 +99,7 @@ export default function UpgradeBanner({ onClose, reason = 'limit' }: UpgradeBann
             width: '100%',
             margin: '0 auto',
             position: 'relative',
-            color: 'oklch(96% 0.01 260)'
+            color: 'var(--cd-text)'
         }}>
             {onClose && (
                 <button
@@ -167,7 +167,7 @@ export default function UpgradeBanner({ onClose, reason = 'limit' }: UpgradeBann
                     'Performance analytics',
                     'New problems added weekly'
                 ].map((f, i) => (
-                    <p key={i} className={jetbrainsMono.className} style={{ color: 'oklch(85% 0.02 260)', fontSize: 12.5, margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <p key={i} className={jetbrainsMono.className} style={{ color: 'var(--cd-text-soft)', fontSize: 12.5, margin: 0, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                         <span style={{ color: BLUE, flexShrink: 0 }}>✓</span> {f}
                     </p>
                 ))}

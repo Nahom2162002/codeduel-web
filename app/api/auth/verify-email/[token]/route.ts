@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import User from '@/models/User';
+import { sendWelcomeEmail } from '@/lib/mailer';
 
 export { OPTIONS } from '@/lib/cors';
 
@@ -25,6 +26,12 @@ export async function POST(
     user.verificationToken = undefined;
     user.verificationTokenExpiry = undefined;
     await user.save();
+
+    // Verification having succeeded is the actual outcome here — a welcome
+    // email failing to send shouldn't turn that into an error response.
+    try {
+      await sendWelcomeEmail(user.email, user.username);
+    } catch {}
 
     return NextResponse.json({ message: 'Email verified! You can now log in.' });
   } catch (err: any) {

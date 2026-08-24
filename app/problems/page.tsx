@@ -15,17 +15,17 @@ const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const BLUE_BORDER = 'oklch(75% 0.15 220 / 0.5)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 const ORANGE_BORDER = 'oklch(75% 0.15 55 / 0.5)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
+const NEUTRAL = 'var(--cd-text-soft)';
 
 // Darker "control deck" surfaces on the same brand hue (260) — matches the dashboard redesign.
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 interface Problem {
     _id: string;
@@ -152,16 +152,16 @@ export default function ProblemsPage() {
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
-        .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-btn-duel { transition: background .15s, color .15s, border-color .15s; }
-        .cd-btn-duel:hover { background: ${BLUE} !important; color: oklch(9% 0.02 260) !important; }
+        .cd-btn-duel:hover { background: ${BLUE} !important; color: var(--cd-bg) !important; }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
-        .cd-filter-belt:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
-        .cd-filter-tag:hover { border-color: ${BORDER} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
+        .cd-filter-belt:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
+        .cd-filter-tag:hover { border-color: ${BORDER} !important; color: var(--cd-text) !important; }
         .cd-row { transition: background .15s; }
         .cd-row:hover { background: ${PANEL}; }
-        .cd-sort:hover { color: oklch(90% 0.01 260) !important; }
+        .cd-sort:hover { color: var(--cd-text-secondary) !important; }
         @media (max-width: 900px) {
             .cd-page .cd-hero { grid-template-columns: 1fr !important; }
             .cd-page .cd-hero-watermark { display: none !important; }
@@ -180,13 +180,13 @@ export default function ProblemsPage() {
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
                 <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
-                    <Link href="/problems" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Problems</Link>
+                    <Link href="/problems" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Problems</Link>
                     <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
                     <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
                     <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
@@ -206,7 +206,7 @@ export default function ProblemsPage() {
             background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
             backgroundSize: '56px 56px',
-            color: 'oklch(96% 0.01 260)'
+            color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
             {nav}
@@ -230,7 +230,7 @@ export default function ProblemsPage() {
                     </p>
                     <div style={{ display: 'flex', gap: 2, marginTop: 26, flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 28px 14px 0', borderRight: `1px solid ${BORDER_SOFT}` }}>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 24, color: 'oklch(96% 0.01 260)' }}>{wins}<span style={{ color: TEXT_DIMMER }}>/</span>{losses}</span>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 24, color: 'var(--cd-text)' }}>{wins}<span style={{ color: TEXT_DIMMER }}>/</span>{losses}</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Win / loss log</span>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 28px', borderRight: `1px solid ${BORDER_SOFT}` }}>
@@ -238,7 +238,7 @@ export default function ProblemsPage() {
                             <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Accuracy index</span>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 28px' }}>
-                            <span className={jetbrainsMono.className} style={{ fontSize: 24, color: 'oklch(96% 0.01 260)' }}>{totalDuels}</span>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 24, color: 'var(--cd-text)' }}>{totalDuels}</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Duels played</span>
                         </div>
                     </div>
@@ -256,15 +256,15 @@ export default function ProblemsPage() {
                     <div className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIM, marginBottom: 18 }}>
                         {rank ? `Global rank #${rank.rank} of ${rank.totalRanked}` : 'Unranked — complete a duel to enter the ladder'}
                     </div>
-                    <div style={{ height: 10, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, display: 'flex', padding: 1 }}>
-                        <div style={{ width: `${winRate}%`, background: `repeating-linear-gradient(90deg,${BLUE} 0 6px,oklch(11% 0.02 260) 6px 8px)` }} />
+                    <div style={{ height: 10, background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, display: 'flex', padding: 1 }}>
+                        <div style={{ width: `${winRate}%`, background: `repeating-linear-gradient(90deg,${BLUE} 0 6px,var(--cd-bg-input) 6px 8px)` }} />
                     </div>
                     <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 9, letterSpacing: '.1em', color: TEXT_DIMMER, textTransform: 'uppercase' }}>
                         <span>Win rate</span><span>{winRate}%</span>
                     </div>
                     {me && me.plan !== 'pro' && (
                         <button onClick={() => setShowUpgrade(true)} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                            marginTop: 16, width: '100%', border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)',
+                            marginTop: 16, width: '100%', border: 'none', background: BLUE, color: 'var(--cd-bg)',
                             fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', padding: '11px 0', cursor: 'pointer'
                         }}>
                             Upgrade clearance
@@ -290,7 +290,7 @@ export default function ProblemsPage() {
                             </div>
                         </div>
                         <Link href="/drills" className="cd-btn-primary" style={{
-                            border: 'none', background: ORANGE, color: 'oklch(9% 0.02 260)', fontFamily: jetbrainsMono.style.fontFamily,
+                            border: 'none', background: ORANGE, color: 'var(--cd-bg)', fontFamily: jetbrainsMono.style.fontFamily,
                             fontSize: 11, fontWeight: 700, letterSpacing: '.2em', textTransform: 'uppercase', padding: '14px 28px',
                             textDecoration: 'none', clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
                         }}>
@@ -313,7 +313,7 @@ export default function ProblemsPage() {
                                 className={`${jetbrainsMono.className} ${active ? '' : 'cd-filter-belt'}`}
                                 style={{
                                     border: `1px solid ${active ? BLUE : BORDER}`, background: active ? BLUE_BG : PANEL,
-                                    color: active ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase',
+                                    color: active ? 'var(--cd-text)' : TEXT_DIM, fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase',
                                     padding: '8px 14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8
                                 }}
                             >
@@ -334,7 +334,7 @@ export default function ProblemsPage() {
                                 className={`${jetbrainsMono.className} ${active ? '' : 'cd-filter-tag'}`}
                                 style={{
                                     border: `1px solid ${active ? BORDER : BORDER_SOFT}`, background: active ? PANEL : 'transparent',
-                                    color: active ? 'oklch(96% 0.01 260)' : TEXT_DIMMER, fontSize: 11, letterSpacing: '.06em',
+                                    color: active ? 'var(--cd-text)' : TEXT_DIMMER, fontSize: 11, letterSpacing: '.06em',
                                     padding: '7px 12px', cursor: 'pointer'
                                 }}
                             >
@@ -398,7 +398,7 @@ export default function ProblemsPage() {
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 7, minWidth: 0 }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                                             {locked && <span style={{ fontSize: 13 }}>🔒</span>}
-                                            <span style={{ fontFamily: chakraPetch.style.fontFamily, fontSize: 17, fontWeight: 600, color: 'oklch(93% 0.01 260)', letterSpacing: '.01em' }}>{problem.title}</span>
+                                            <span style={{ fontFamily: chakraPetch.style.fontFamily, fontSize: 17, fontWeight: 600, color: 'var(--cd-text)', letterSpacing: '.01em' }}>{problem.title}</span>
                                             {problem.isPremium && (
                                                 <span className={jetbrainsMono.className} style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', background: BLUE_BG, color: BLUE }}>PRO</span>
                                             )}

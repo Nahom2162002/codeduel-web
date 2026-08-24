@@ -5,6 +5,8 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
+import { useTheme } from '../../components/ThemeProvider';
+import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -15,14 +17,14 @@ const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
+const NEUTRAL = 'var(--cd-text-soft)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 interface Problem {
     _id: string;
@@ -70,24 +72,6 @@ function diffColors(d: string) {
     return { bg: NEUTRAL_BG, color: NEUTRAL };
 }
 
-function defineMonacoTheme(monaco: any) {
-    monaco.editor.defineTheme('codeduel-dark', {
-        base: 'vs-dark',
-        inherit: true,
-        rules: [],
-        colors: {
-            'editor.background': '#0d0f13',
-            'editor.foreground': '#e4e6ea',
-            'editorLineNumber.foreground': '#4a4e58',
-            'editorLineNumber.activeForeground': '#9aa0ac',
-            'editor.lineHighlightBackground': '#16181f40',
-            'editorCursor.foreground': '#7cd0f5',
-            'editor.selectionBackground': '#7cd0f533',
-            'editorGutter.background': '#0d0f13'
-        }
-    });
-}
-
 // Large-N stress-test cases can carry arrays with tens of thousands of
 // elements — dumping those raw into a <pre> block is unreadable and makes
 // the page sluggish, so anything past a modest length gets truncated with
@@ -105,6 +89,7 @@ const formatValue = (v: unknown): string => {
 export default function SandboxPage() {
     const { id } = useParams();
     const router = useRouter();
+    const { theme } = useTheme();
     const [problem, setProblem] = useState<Problem | null>(null);
     const [language, setLanguage] = useState('python');
     const [code, setCode] = useState('');
@@ -188,13 +173,13 @@ export default function SandboxPage() {
     };
 
     if (loading) return (
-        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIM }}>Loading problem…</span>
         </div>
     );
 
     if (requiresPro) return (
-        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div className={chakraPetch.className} style={{ minHeight: '100vh', background: BG, color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
             <UpgradeBanner reason="problem" />
         </div>
     );
@@ -211,7 +196,7 @@ export default function SandboxPage() {
 
     return (
         <div className={`${chakraPetch.className} sandbox-page`} style={{
-            background: BG, color: 'oklch(96% 0.01 260)',
+            background: BG, color: 'var(--cd-text)',
             height: '100vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
         }}>
             <style>{`
@@ -269,7 +254,7 @@ export default function SandboxPage() {
                                         </span>
                                     </div>
                                     <h1 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 16px' }}>{problem.title}</h1>
-                                    <p style={{ fontSize: 14.5, lineHeight: 1.7, color: 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap' }}>{problem.description}</p>
+                                    <p style={{ fontSize: 14.5, lineHeight: 1.7, color: 'var(--cd-text-soft)', whiteSpace: 'pre-wrap' }}>{problem.description}</p>
                                 </div>
 
                                 {problem.examples.map((ex, i) => (
@@ -284,7 +269,7 @@ export default function SandboxPage() {
                                 {problem.constraints?.length > 0 && (
                                     <div>
                                         <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: TEXT_DIM, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 8px' }}>Constraints</p>
-                                        <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13.5, color: 'oklch(80% 0.02 260)', lineHeight: 1.8 }}>
+                                        <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13.5, color: 'var(--cd-text-soft)', lineHeight: 1.8 }}>
                                             {problem.constraints.map((c, i) => <li key={i}>{c}</li>)}
                                         </ul>
                                     </div>
@@ -340,7 +325,7 @@ export default function SandboxPage() {
                                                         )}
                                                         <div>
                                                             <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 4px' }}>Your Output</p>
-                                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.error ? ORANGE : 'oklch(85% 0.02 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                                            <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.error ? ORANGE : 'var(--cd-text-soft)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                                 {tc.error || formatValue(tc.output)}
                                                             </pre>
                                                         </div>
@@ -402,8 +387,8 @@ export default function SandboxPage() {
                             language={language}
                             value={code}
                             onChange={(v) => setCode(v || '')}
-                            theme="codeduel-dark"
-                            beforeMount={defineMonacoTheme}
+                            theme={MONACO_THEME_NAME[theme]}
+                            beforeMount={m => defineMonacoThemes(m, 'blue')}
                             options={{
                                 fontSize: 14,
                                 minimap: { enabled: false },

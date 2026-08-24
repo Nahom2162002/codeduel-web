@@ -15,13 +15,13 @@ const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 
 // Darker "control deck" surfaces on the same brand hue (260) — matches the rest of the redesign series.
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const CATEGORY_LABELS: Record<string, string> = {
     arrays: 'Arrays', strings: 'Strings', trees: 'Trees', graphs: 'Graphs',
@@ -211,11 +211,11 @@ export default function FlashcardsPage() {
         @keyframes cdScanSweep { from { transform: translateY(-100%); } to { transform: translateY(1400%); } }
         @keyframes cdBootIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
-        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-option:hover:not(:disabled) { border-color: ${BLUE} !important; }
         @media (max-width: 900px) {
             .cd-page .cd-quiz-grid { grid-template-columns: 1fr !important; }
@@ -234,7 +234,7 @@ export default function FlashcardsPage() {
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
@@ -244,7 +244,7 @@ export default function FlashcardsPage() {
                     <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
                     <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
                     <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
-                    <Link href="/flashcards" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Flashcards</Link>
+                    <Link href="/flashcards" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Flashcards</Link>
                     <Link href="/review" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
                     <Link href="/rules" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
@@ -260,7 +260,7 @@ export default function FlashcardsPage() {
             background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
             backgroundSize: '56px 56px',
-            color: 'oklch(96% 0.01 260)'
+            color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
             {nav}
@@ -296,7 +296,7 @@ export default function FlashcardsPage() {
                                 <p className={jetbrainsMono.className} style={{ fontSize: 9, color: TEXT_DIMMER, textTransform: 'uppercase', letterSpacing: '.16em', margin: '0 0 8px' }}>Weakest patterns</p>
                                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                     {stats.weakestPatterns.map(w => (
-                                        <span key={w.category} className={jetbrainsMono.className} style={{ fontSize: 11, background: ORANGE_BG, color: ORANGE, padding: '5px 10px', border: `1px solid oklch(30% 0.06 55)` }}>
+                                        <span key={w.category} className={jetbrainsMono.className} style={{ fontSize: 11, background: ORANGE_BG, color: ORANGE, padding: '5px 10px', border: `1px solid var(--cd-tint-orange-border)` }}>
                                             {CATEGORY_LABELS[w.category] || w.category} · {w.accuracy}%
                                         </span>
                                     ))}
@@ -316,7 +316,7 @@ export default function FlashcardsPage() {
                             disabled={phase === 'loading'}
                             className={`${jetbrainsMono.className} cd-btn-primary`}
                             style={{
-                                border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 13, fontWeight: 700,
+                                border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 13, fontWeight: 700,
                                 letterSpacing: '.14em', textTransform: 'uppercase', padding: '15px 30px', cursor: phase === 'loading' ? 'default' : 'pointer',
                                 clipPath: 'polygon(0 0,100% 0,100% 70%,94% 100%,0 100%)'
                             }}
@@ -338,7 +338,7 @@ export default function FlashcardsPage() {
                 <div className={jetbrainsMono.className} style={{ fontSize: 14, color: TEXT_DIM, marginBottom: 32 }}>{correctCount}/{cards.length} correct</div>
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
                     <button onClick={startSession} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                        border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700,
+                        border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 12, fontWeight: 700,
                         letterSpacing: '.1em', textTransform: 'uppercase', padding: '13px 22px', cursor: 'pointer'
                     }}>
                         Start another session
@@ -372,7 +372,7 @@ export default function FlashcardsPage() {
                 <div style={{ display: 'flex', gap: 14 }}>
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '12px 18px', textAlign: 'right' }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 5 }}>Card</div>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 20, color: 'oklch(93% 0.01 260)' }}>{String(index + 1).padStart(2, '0')}<span style={{ color: TEXT_DIMMER }}>/{String(cards.length).padStart(2, '0')}</span></div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 20, color: 'var(--cd-text)' }}>{String(index + 1).padStart(2, '0')}<span style={{ color: TEXT_DIMMER }}>/{String(cards.length).padStart(2, '0')}</span></div>
                     </div>
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '12px 18px', textAlign: 'right' }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.16em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 5 }}>Hit rate</div>
@@ -403,9 +403,9 @@ export default function FlashcardsPage() {
                     <div style={{ padding: '30px 26px 26px' }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Problem statement</div>
                         <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 10px', textTransform: 'uppercase' }}>{card.title}</h2>
-                        <p style={{ margin: '0 0 14px', fontSize: 14.5, lineHeight: 1.7, color: 'oklch(88% 0.01 260)', whiteSpace: 'pre-wrap' }}>{card.description}</p>
+                        <p style={{ margin: '0 0 14px', fontSize: 14.5, lineHeight: 1.7, color: 'var(--cd-text-secondary)', whiteSpace: 'pre-wrap' }}>{card.description}</p>
                         {card.examples[0] && (
-                            <div className={jetbrainsMono.className} style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 14, marginBottom: 16, fontSize: 12 }}>
+                            <div className={jetbrainsMono.className} style={{ background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: 14, marginBottom: 16, fontSize: 12 }}>
                                 <div style={{ marginBottom: 4, color: TEXT_DIM, whiteSpace: 'pre-wrap' }}>Input: {card.examples[0].input}</div>
                                 <div style={{ color: TEXT_DIM, whiteSpace: 'pre-wrap' }}>Output: {card.examples[0].output}</div>
                             </div>
@@ -421,7 +421,7 @@ export default function FlashcardsPage() {
                                 const isCorrectOpt = answer && opt === answer.correctCategory;
                                 let border = BORDER;
                                 let bg = CARD;
-                                let titleColor = 'oklch(93% 0.01 260)';
+                                let titleColor = 'var(--cd-text)';
                                 if (answer) {
                                     if (isCorrectOpt) { border = BLUE; bg = BLUE_BG; titleColor = BLUE; }
                                     else if (isSelected) { border = ORANGE; bg = ORANGE_BG; titleColor = ORANGE; }
@@ -455,16 +455,16 @@ export default function FlashcardsPage() {
                         )}
 
                         {answer && (
-                            <div style={{ marginTop: 20, border: `1px solid ${answer.correct ? 'oklch(75% 0.15 220 / 0.4)' : 'oklch(30% 0.06 55)'}`, background: answer.correct ? BLUE_BG : ORANGE_BG, padding: '18px 20px' }}>
+                            <div style={{ marginTop: 20, border: `1px solid ${answer.correct ? 'oklch(75% 0.15 220 / 0.4)' : 'var(--cd-tint-orange-border)'}`, background: answer.correct ? BLUE_BG : ORANGE_BG, padding: '18px 20px' }}>
                                 <div className={jetbrainsMono.className} style={{ fontWeight: 700, marginBottom: 8, fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase', color: answer.correct ? BLUE : ORANGE }}>
                                     {answer.correct ? '✓ Correct' : `✕ Not quite — it's ${CATEGORY_LABELS[answer.correctCategory] || answer.correctCategory}`}
                                 </div>
-                                <p style={{ fontSize: 13.5, lineHeight: 1.6, color: 'oklch(88% 0.01 260)', margin: '0 0 16px' }}>{answer.explanation}</p>
+                                <p style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--cd-text-secondary)', margin: '0 0 16px' }}>{answer.explanation}</p>
                                 <button
                                     onClick={nextCard}
                                     className={`${jetbrainsMono.className} cd-btn-primary`}
                                     style={{
-                                        border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11.5, fontWeight: 700,
+                                        border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 11.5, fontWeight: 700,
                                         letterSpacing: '.1em', textTransform: 'uppercase', padding: '10px 20px', cursor: 'pointer'
                                     }}
                                 >
@@ -509,8 +509,8 @@ export default function FlashcardsPage() {
                                             <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: TEXT_DIM }}>
                                                 <span>{CATEGORY_LABELS[r.category] || r.category}</span><span style={{ color }}>{r.accuracy}%</span>
                                             </div>
-                                            <div style={{ height: 5, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
-                                                <div style={{ height: '100%', width: `${r.accuracy}%`, background: `repeating-linear-gradient(90deg,${color} 0 4px,oklch(11% 0.02 260) 4px 6px)` }} />
+                                            <div style={{ height: 5, background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
+                                                <div style={{ height: '100%', width: `${r.accuracy}%`, background: `repeating-linear-gradient(90deg,${color} 0 4px,var(--cd-bg-input) 4px 6px)` }} />
                                             </div>
                                         </div>
                                     );
@@ -522,7 +522,7 @@ export default function FlashcardsPage() {
                     </div>
 
                     <button onClick={startSession} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                        border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700,
+                        border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 11, fontWeight: 700,
                         letterSpacing: '.22em', textTransform: 'uppercase', padding: 16, cursor: 'pointer',
                         clipPath: 'polygon(0 0,100% 0,100% 74%,96% 100%,0 100%)'
                     }}>

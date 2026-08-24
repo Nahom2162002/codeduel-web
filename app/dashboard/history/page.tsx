@@ -13,15 +13,15 @@ const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
+const NEUTRAL = 'var(--cd-text-soft)';
 
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 interface DuelRow {
     _id: string;
@@ -115,17 +115,17 @@ export default function DuelHistoryPage() {
         background: BG,
         backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
         backgroundSize: '56px 56px',
-        color: 'oklch(96% 0.01 260)'
+        color: 'var(--cd-text)'
     };
 
     const cdStyles = `
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-row { transition: background .15s; }
         .cd-row:hover { background: ${PANEL}; }
         .cd-page-btn { transition: border-color .15s, color .15s; }
-        .cd-page-btn:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-page-btn:hover:not(:disabled) { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-page-btn:disabled { opacity: .4; cursor: default !important; }
         @media (max-width: 768px) {
             .cd-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
@@ -142,14 +142,14 @@ export default function DuelHistoryPage() {
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
                 <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
                     <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
-                    <Link href="/dashboard" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Dashboard</Link>
+                    <Link href="/dashboard" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Dashboard</Link>
                     <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
@@ -213,7 +213,7 @@ export default function DuelHistoryPage() {
                                         {duel.result === 'win' ? 'Win' : duel.result === 'loss' ? 'Loss' : 'Draw'}
                                     </span>
                                     <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                                        <span className={chakraPetch.className} style={{ fontSize: 14.5, fontWeight: 600, color: 'oklch(93% 0.01 260)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        <span className={chakraPetch.className} style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--cd-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {duel.problemId?.title || 'Unknown Problem'}
                                         </span>
                                         {diffBadge && (

@@ -12,16 +12,16 @@ const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
+const NEUTRAL = 'var(--cd-text-soft)';
 
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const CATEGORY_LABELS: Record<string, string> = {
     arrays: 'Arrays', strings: 'Strings', trees: 'Trees', graphs: 'Graphs',
@@ -130,7 +130,7 @@ export default function PracticePage() {
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
         @keyframes cdBootIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
         .cd-row:hover { background: ${CARD} !important; }
@@ -150,13 +150,13 @@ export default function PracticePage() {
     const nav = (
         <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 40px', maxWidth: 1440, margin: '0 auto', borderBottom: `1px solid ${BORDER_SOFT}` }}>
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-                <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)' }}>
+                <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)' }}>
                     <DuelIcon /><span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
                 <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
                     <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
                     <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
-                    <Link href="/practice" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Practice</Link>
+                    <Link href="/practice" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Practice</Link>
                     <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
                     <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
                     <Link href="/review" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
@@ -172,7 +172,7 @@ export default function PracticePage() {
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+            backgroundSize: '56px 56px', color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
             {nav}
@@ -247,7 +247,7 @@ export default function PracticePage() {
             onChange={e => setSearch(e.target.value)}
             placeholder="Search problems…"
             className={jetbrainsMono.className}
-            style={{ width: '100%', boxSizing: 'border-box', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '10px 14px', fontSize: 13, color: 'oklch(92% 0.01 260)', outline: 'none' }}
+            style={{ width: '100%', boxSizing: 'border-box', background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '10px 14px', fontSize: 13, color: 'var(--cd-text)', outline: 'none' }}
         />
     );
 
@@ -295,8 +295,8 @@ export default function PracticePage() {
 
     const paramOption = <T,>(current: T, value: T, onClick: () => void, label: string) => (
         <button key={label} onClick={onClick} className={`${jetbrainsMono.className} cd-param-opt`} style={{
-            flex: 1, border: `1px solid ${current === value ? BLUE : BORDER}`, background: current === value ? BLUE_BG : 'oklch(11% 0.02 260)',
-            color: current === value ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', padding: '9px 6px', cursor: 'pointer'
+            flex: 1, border: `1px solid ${current === value ? BLUE : BORDER}`, background: current === value ? BLUE_BG : 'var(--cd-bg-input)',
+            color: current === value ? 'var(--cd-text)' : TEXT_DIM, fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', padding: '9px 6px', cursor: 'pointer'
         }}>{label}</button>
     );
 
@@ -350,7 +350,7 @@ export default function PracticePage() {
                                         <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>Q-{String(i + 1).padStart(2, '0')}</span>
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                                        <span style={{ fontFamily: chakraPetch.style.fontFamily, fontSize: 16, fontWeight: 600, color: 'oklch(93% 0.01 260)' }}>{q.title}</span>
+                                        <span style={{ fontFamily: chakraPetch.style.fontFamily, fontSize: 16, fontWeight: 600, color: 'var(--cd-text)' }}>{q.title}</span>
                                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.06em', color: TEXT_DIM, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.reason}</span>
                                     </div>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '4px 8px', justifySelf: 'start', background: tag.bg, color: tag.color }}>{tag.label}</span>
@@ -401,7 +401,7 @@ export default function PracticePage() {
 
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, color: selectedTitle ? BLUE : TEXT_DIMMER, marginTop: 18, lineHeight: 1.6 }}>
                             {selectedTitle ? (
-                                <>Starting from: <span style={{ color: 'oklch(96% 0.01 260)' }}>{selectedTitle}</span>{' '}
+                                <>Starting from: <span style={{ color: 'var(--cd-text)' }}>{selectedTitle}</span>{' '}
                                     <span onClick={() => setSelected(null)} style={{ color: TEXT_DIMMER, cursor: 'pointer', textDecoration: 'underline' }}>clear</span>
                                     {cappedLength && (
                                         <div style={{ color: ORANGE, marginTop: 4 }}>
@@ -418,7 +418,7 @@ export default function PracticePage() {
                             className={`${jetbrainsMono.className} cd-btn-primary`}
                             style={{
                                 width: '100%', marginTop: 10, border: 'none', background: canInitiate ? BLUE : BORDER,
-                                color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.22em', textTransform: 'uppercase',
+                                color: 'var(--cd-bg)', fontSize: 11, fontWeight: 700, letterSpacing: '.22em', textTransform: 'uppercase',
                                 padding: 15, cursor: canInitiate ? 'pointer' : 'default',
                                 clipPath: 'polygon(0 0,100% 0,100% 72%,96% 100%,0 100%)'
                             }}
