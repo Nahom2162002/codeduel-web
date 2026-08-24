@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
+import { useTheme } from '../components/ThemeProvider';
+import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -17,13 +19,13 @@ const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const COMPLEXITY_OPTIONS = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2^n)'];
 const DRILL_LANGUAGES = ['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust', 'csharp'];
@@ -54,29 +56,18 @@ function formatClock(totalSeconds: number) {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function defineMonacoTheme(monaco: any) {
-    monaco.editor.defineTheme('codeduel-dark', {
-        base: 'vs-dark', inherit: true, rules: [],
-        colors: {
-            'editor.background': '#0e1516', 'editor.foreground': '#dfe7e5',
-            'editorLineNumber.foreground': '#465451', 'editorLineNumber.activeForeground': '#9fb0ac',
-            'editor.lineHighlightBackground': '#0f171840', 'editorCursor.foreground': '#4ee0c8',
-            'editor.selectionBackground': '#4ee0c833', 'editorGutter.background': '#0e1516'
-        }
-    });
-}
-
 function CodeBlock({ code }: { code: string }) {
     return (
         <pre className={jetbrainsMono.className} style={{
-            margin: 0, fontSize: 12.5, lineHeight: 1.7, color: 'oklch(88% 0.01 260)', whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 14
+            margin: 0, fontSize: 12.5, lineHeight: 1.7, color: 'var(--cd-text-secondary)', whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word', background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: 14
         }}>{code}</pre>
     );
 }
 
 export default function DrillsPage() {
     const router = useRouter();
+    const { theme } = useTheme();
     const [me, setMe] = useState<Me | null>(null);
     const [requiresPro, setRequiresPro] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -192,11 +183,11 @@ export default function DrillsPage() {
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
         @keyframes cdBootIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
-        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-drill-card:hover { border-color: ${BLUE} !important; }
         .cd-opt:hover:not(:disabled) { border-color: ${BLUE} !important; }
         @media (max-width: 768px) {
@@ -211,14 +202,14 @@ export default function DrillsPage() {
     const nav = (
         <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 40px', maxWidth: 1440, margin: '0 auto', borderBottom: `1px solid ${BORDER_SOFT}` }}>
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-                <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)' }}>
+                <Link href="/problems" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20, letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)' }}>
                     <DuelIcon /><span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
                 <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
                     <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
                     <Link href="/dashboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Dashboard</Link>
                     <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
-                    <Link href="/drills" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${ORANGE}`, paddingBottom: 4 }}>Drills</Link>
+                    <Link href="/drills" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${ORANGE}`, paddingBottom: 4 }}>Drills</Link>
                     <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
                     <Link href="/review" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
                     <Link href="/rules" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
@@ -233,7 +224,7 @@ export default function DrillsPage() {
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+            backgroundSize: '56px 56px', color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
             {nav}
@@ -281,7 +272,7 @@ export default function DrillsPage() {
                                     {COMPLEXITY_OPTIONS.map((opt, oi) => (
                                         <button key={opt} onClick={() => setMcAnswers(a => a.map((v, ai) => ai === i ? oi : v))} className={`${jetbrainsMono.className} cd-opt`} style={{
                                             border: `1px solid ${mcAnswers[i] === oi ? BLUE : BORDER}`, background: mcAnswers[i] === oi ? BLUE_BG : PANEL,
-                                            color: mcAnswers[i] === oi ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 12, padding: '8px 14px', cursor: 'pointer'
+                                            color: mcAnswers[i] === oi ? 'var(--cd-text)' : TEXT_DIM, fontSize: 12, padding: '8px 14px', cursor: 'pointer'
                                         }}>{opt}</button>
                                     ))}
                                 </div>
@@ -314,7 +305,7 @@ export default function DrillsPage() {
                                     {it.options.map((opt: string) => (
                                         <button key={opt} onClick={() => setMcAnswers(a => a.map((v, ai) => ai === i ? opt : v))} className={`${jetbrainsMono.className} cd-opt`} style={{
                                             border: `1px solid ${mcAnswers[i] === opt ? BLUE : BORDER}`, background: mcAnswers[i] === opt ? BLUE_BG : PANEL,
-                                            color: mcAnswers[i] === opt ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11.5, padding: '8px 14px', cursor: 'pointer', textTransform: 'capitalize'
+                                            color: mcAnswers[i] === opt ? 'var(--cd-text)' : TEXT_DIM, fontSize: 11.5, padding: '8px 14px', cursor: 'pointer', textTransform: 'capitalize'
                                         }}>{opt.replace(/-/g, ' ')}</button>
                                     ))}
                                 </div>
@@ -334,7 +325,7 @@ export default function DrillsPage() {
                                     onChange={e => setMcAnswers(a => a.map((v, ai) => ai === i ? e.target.value : v))}
                                     placeholder="Predicted return value"
                                     className={jetbrainsMono.className}
-                                    style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '10px 12px', color: 'oklch(92% 0.01 260)', fontSize: 13 }}
+                                    style={{ background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '10px 12px', color: 'var(--cd-text)', fontSize: 13 }}
                                 />
                             </div>
                         ))}
@@ -349,18 +340,18 @@ export default function DrillsPage() {
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER, letterSpacing: '.14em', textTransform: 'uppercase' }}>Example cases</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             {active.content.testCases.slice(0, 2).map((tc: any, i: number) => (
-                                <div key={i} className={jetbrainsMono.className} style={{ fontSize: 11.5, color: TEXT_DIM, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: '8px 12px' }}>
+                                <div key={i} className={jetbrainsMono.className} style={{ fontSize: 11.5, color: TEXT_DIM, background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: '8px 12px' }}>
                                     solve({JSON.stringify(tc.input.nums)}) → {tc.expectedOutput}
                                 </div>
                             ))}
                         </div>
-                        <select value={bigOLang} onChange={e => setBigOLang(e.target.value)} className={jetbrainsMono.className} style={{ alignSelf: 'flex-start', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '8px 10px', color: BLUE, fontSize: 12.5 }}>
+                        <select value={bigOLang} onChange={e => setBigOLang(e.target.value)} className={jetbrainsMono.className} style={{ alignSelf: 'flex-start', background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '8px 10px', color: BLUE, fontSize: 12.5 }}>
                             {DRILL_LANGUAGES.map(l => <option key={l} value={l}>{DRILL_LANG_LABEL[l]}</option>)}
                         </select>
                         <div style={{ height: 320, border: `1px solid ${BORDER}`, overflow: 'hidden' }}>
                             <MonacoEditor
                                 height="100%" language={bigOLang === 'csharp' ? 'csharp' : bigOLang} value={bigOCode} onChange={v => setBigOCode(v || '')}
-                                theme="codeduel-dark" beforeMount={defineMonacoTheme}
+                                theme={MONACO_THEME_NAME[theme]} beforeMount={m => defineMonacoThemes(m, 'teal')}
                                 options={{ fontSize: 13.5, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14, bottom: 14 }, lineNumbers: 'on', fontFamily: 'JetBrains Mono, Fira Code, monospace' }}
                             />
                         </div>
@@ -369,7 +360,7 @@ export default function DrillsPage() {
 
                 {!displayResult && active && (
                     <button onClick={() => submitDrill()} disabled={submitting} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                        marginTop: 24, width: '100%', border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 13, fontWeight: 700,
+                        marginTop: 24, width: '100%', border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 13, fontWeight: 700,
                         letterSpacing: '.14em', textTransform: 'uppercase', padding: 15, cursor: submitting ? 'default' : 'pointer'
                     }}>
                         {submitting ? (active.type === 'big-o-budget' ? 'Running…' : 'Submitting…') : 'Submit'}
@@ -379,7 +370,7 @@ export default function DrillsPage() {
 
                 {displayResult && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                        <div style={{ border: `1px solid ${displayResult.result?.passed ? 'oklch(75% 0.15 220 / 0.4)' : 'oklch(30% 0.06 55)'}`, background: displayResult.result?.passed ? BLUE_BG : ORANGE_BG, padding: '18px 20px' }}>
+                        <div style={{ border: `1px solid ${displayResult.result?.passed ? 'oklch(75% 0.15 220 / 0.4)' : 'var(--cd-tint-orange-border)'}`, background: displayResult.result?.passed ? BLUE_BG : ORANGE_BG, padding: '18px 20px' }}>
                             <div className={jetbrainsMono.className} style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: displayResult.result?.passed ? BLUE : ORANGE }}>
                                 {displayResult.result?.passed ? '✓ Cleared' : `${displayResult.result?.correctCount}/${displayResult.result?.totalCount} correct`}
                             </div>
@@ -440,7 +431,7 @@ export default function DrillsPage() {
 
                         {active && submitResult?.nextSlot && (
                             <button onClick={() => { backToRack(); }} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700,
+                                border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 12, fontWeight: 700,
                                 letterSpacing: '.1em', textTransform: 'uppercase', padding: '13px 22px', cursor: 'pointer', alignSelf: 'flex-start'
                             }}>
                                 Next drill: {submitResult.nextSlot.title} →
@@ -474,7 +465,7 @@ export default function DrillsPage() {
                         &gt; Five short-cycle drills, rebuilt every 24h. Timed, no opponent, no rating movement — pure reflex maintenance.
                     </p>
                 </div>
-                <div style={{ border: '1px solid oklch(30% 0.06 55)', background: 'oklch(11% 0.03 55)', padding: '16px 22px', textAlign: 'right', clipPath: 'polygon(0 0,100% 0,100% 82%,90% 100%,0 100%)' }}>
+                <div style={{ border: '1px solid var(--cd-tint-orange-border)', background: 'var(--cd-tint-orange-strong)', padding: '16px 22px', textAlign: 'right', clipPath: 'polygon(0 0,100% 0,100% 82%,90% 100%,0 100%)' }}>
                     <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 8 }}>Rack resets in</div>
                     <div className={jetbrainsMono.className} style={{ fontSize: 26, lineHeight: 1, color: ORANGE }}>{formatClock(resetSecondsLeft)}</div>
                 </div>
@@ -507,8 +498,8 @@ export default function DrillsPage() {
                             : `Locked · finish drill ${String(i).padStart(2, '0')}`;
                     return (
                         <div key={s.type} className="cd-drill-card" style={{
-                            border: `1px solid ${isActive ? 'oklch(30% 0.06 55)' : BORDER}`,
-                            background: isActive ? 'linear-gradient(140deg,oklch(11% 0.03 55),' + PANEL + ')' : PANEL,
+                            border: `1px solid ${isActive ? 'var(--cd-tint-orange-border)' : BORDER}`,
+                            background: isActive ? 'linear-gradient(140deg,var(--cd-tint-orange-strong),' + PANEL + ')' : PANEL,
                             padding: 22, display: 'flex', flexDirection: 'column', gap: 16, opacity: locked ? 0.6 : 1,
                             clipPath: 'polygon(0 0,100% 0,100% 90%,94% 100%,0 100%)', animation: 'cdBootIn .35s ease both'
                         }}>
@@ -548,7 +539,7 @@ export default function DrillsPage() {
             <section className="cd-readouts" style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 80px', display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
                 {[
                     { label: 'Median reaction', value: stats?.medianReactionSeconds != null ? `${stats.medianReactionSeconds}s` : '—', color: BLUE },
-                    { label: 'Drill accuracy · 30d', value: stats?.accuracy != null ? `${stats.accuracy}%` : '—', color: 'oklch(93% 0.01 260)' },
+                    { label: 'Drill accuracy · 30d', value: stats?.accuracy != null ? `${stats.accuracy}%` : '—', color: 'var(--cd-text)' },
                     { label: 'Racks completed', value: String(stats?.racksCompleted ?? 0), color: 'oklch(75% 0.1 55)' }
                 ].map(r => (
                     <div key={r.label} style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 }}>

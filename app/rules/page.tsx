@@ -14,13 +14,13 @@ const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 
 // Darker "control deck" surfaces on the same brand hue (260) — matches the dashboard/problems redesign.
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const kbdStyle: React.CSSProperties = {
     display: 'inline-block',
@@ -29,7 +29,7 @@ const kbdStyle: React.CSSProperties = {
     borderBottom: `2px solid ${BORDER}`,
     borderRadius: 3,
     background: CARD,
-    color: 'oklch(88% 0.01 260)',
+    color: 'var(--cd-text-secondary)',
     fontWeight: 700
 };
 
@@ -121,7 +121,7 @@ export default function RulesPage() {
     const cdStyles = `
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-toc-link { transition: color .15s, border-color .15s, background .15s; }
         .cd-toc-link:hover { color: ${BLUE} !important; border-color: ${BLUE} !important; background: ${CARD} !important; }
         a.cd-inline-link { color: ${BLUE}; }
@@ -148,7 +148,7 @@ export default function RulesPage() {
             background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
             backgroundSize: '56px 56px',
-            color: 'oklch(96% 0.01 260)'
+            color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
 
@@ -156,7 +156,7 @@ export default function RulesPage() {
                 <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                     <Link href="/problems" style={{
                         display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                        letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                        letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                     }}>
                         <DuelIcon />
                         <span className={chakraPetch.className}>CodeDuel</span>
@@ -168,7 +168,7 @@ export default function RulesPage() {
                         <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
                         <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
                         <Link href="/review" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Code Review</Link>
-                        <Link href="/rules" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Rules</Link>
+                        <Link href="/rules" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Rules</Link>
                         <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                     </div>
                 </div>
@@ -211,7 +211,7 @@ export default function RulesPage() {
                             {STEPS.map(s => (
                                 <div key={s.n} style={{ border: `1px solid ${BORDER_SOFT}`, background: CARD, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.16em', color: TEXT_DIMMER }}>{s.n}</span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: 'oklch(85% 0.01 260)' }}>{s.label}</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: 'var(--cd-text-soft)' }}>{s.label}</span>
                                 </div>
                             ))}
                         </div>
@@ -227,21 +227,21 @@ export default function RulesPage() {
                             {SCORING.map(s => (
                                 <div key={s.name} style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, flexWrap: 'wrap' }}>
-                                        <span style={{ fontSize: 18, fontWeight: 700, textTransform: 'uppercase', color: 'oklch(93% 0.01 260)' }}>{s.name}</span>
+                                        <span style={{ fontSize: 18, fontWeight: 700, textTransform: 'uppercase', color: 'var(--cd-text)' }}>{s.name}</span>
                                         <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: s.color }}>Up to {s.pts} pts</span>
                                     </div>
-                                    <div style={{ height: 10, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
-                                        <div style={{ height: '100%', width: s.w, background: `repeating-linear-gradient(90deg,${s.color} 0 5px,oklch(11% 0.02 260) 5px 7px)` }} />
+                                    <div style={{ height: 10, background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
+                                        <div style={{ height: '100%', width: s.w, background: `repeating-linear-gradient(90deg,${s.color} 0 5px,var(--cd-bg-input) 5px 7px)` }} />
                                     </div>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '80ch' }}>{s.desc}</span>
                                 </div>
                             ))}
                         </div>
-                        <div className={jetbrainsMono.className} style={{ marginTop: 24, borderLeft: `2px solid ${ORANGE}`, background: 'oklch(14% 0.03 55)', padding: '16px 18px', fontSize: 12, lineHeight: 1.85, color: 'oklch(78% 0.06 55)' }}>
+                        <div className={jetbrainsMono.className} style={{ marginTop: 24, borderLeft: `2px solid ${ORANGE}`, background: 'var(--cd-tint-orange-soft)', padding: '16px 18px', fontSize: 12, lineHeight: 1.85, color: 'var(--cd-tint-orange-text)' }}>
                             &gt; Higher total takes the duel. A draw fires only on an exact tie — one point decides otherwise. ELO then moves with the result and the problem's difficulty: wide swings on Hard, narrow on Easy. Draws always return +5.
                         </div>
 
-                        <h3 style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', margin: '28px 0 14px', color: 'oklch(93% 0.01 260)' }}>Claude's pace</h3>
+                        <h3 style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', margin: '28px 0 14px', color: 'var(--cd-text)' }}>Claude's pace</h3>
                         <p className={jetbrainsMono.className} style={{ margin: '0 0 16px', fontSize: 12, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '80ch' }}>
                             Picked before you start typing. A smaller handicap makes Claude a tougher opponent, so the ELO change from the result — win, loss, or draw — scales up to match. Always picking the biggest handicap keeps things safe, but caps how much a win is worth.
                         </p>
@@ -253,7 +253,7 @@ export default function RulesPage() {
                                         <span className={jetbrainsMono.className} style={{ fontSize: 11, color: BLUE }}>{p.elo} ELO</span>
                                     </div>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 10.5, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>{p.time} time handicap</span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.7, color: 'oklch(85% 0.01 260)' }}>{p.desc}</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.7, color: 'var(--cd-text-soft)' }}>{p.desc}</span>
                                 </div>
                             ))}
                         </div>
@@ -288,7 +288,7 @@ export default function RulesPage() {
                         </div>
                     </div>
 
-                    <div id="fairplay" style={{ border: '1px solid oklch(30% 0.06 55)', background: `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '28px 30px', scrollMarginTop: 20 }}>
+                    <div id="fairplay" style={{ border: '1px solid var(--cd-tint-orange-border)', background: `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '28px 30px', scrollMarginTop: 20 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                             <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.3s steps(1,end) infinite' }} />
                             <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: ORANGE }}>05 · Integrity clause</span>
@@ -312,7 +312,7 @@ export default function RulesPage() {
                             {SPECS.map(s => (
                                 <div key={s.label} style={{ border: `1px solid ${BORDER_SOFT}`, background: CARD, padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>{s.label}</span>
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.7, color: 'oklch(85% 0.01 260)' }}>{s.value}</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.7, color: 'var(--cd-text-soft)' }}>{s.value}</span>
                                 </div>
                             ))}
                         </div>

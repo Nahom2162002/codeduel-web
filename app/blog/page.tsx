@@ -1,19 +1,20 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
+import { ThemeToggle } from '../components/ThemeProvider';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 export const metadata: Metadata = {
     title: 'Blog — CodeDuel',
@@ -76,12 +77,12 @@ const cdStyles = `
     @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
     @keyframes cdBootIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .cd-nav-link { transition: color .15s; }
-    .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+    .cd-nav-link:hover { color: var(--cd-text) !important; }
     .cd-btn-primary { transition: background .15s; }
     .cd-btn-primary:hover { background: oklch(82% 0.15 220) !important; }
     .cd-card { transition: border-color .15s, background .15s; }
     .cd-card:hover { border-color: ${BLUE} !important; background: ${CARD} !important; }
-    .cd-social:hover { color: oklch(92% 0.01 260) !important; }
+    .cd-social:hover { color: var(--cd-text) !important; }
     @media (max-width: 768px) {
         .cd-page nav { padding: 12px 20px !important; }
         .cd-page .cd-nav-links { display: none !important; }
@@ -95,18 +96,18 @@ export default function BlogPage() {
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+            backgroundSize: '56px 56px', color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
 
             <nav style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px 20px',
                 padding: '14px 40px', borderBottom: `1px solid ${BORDER_SOFT}`, position: 'sticky', top: 0,
-                background: 'oklch(9% 0.02 260 / 0.92)', backdropFilter: 'blur(10px)', zIndex: 50
+                background: 'var(--cd-overlay)', backdropFilter: 'blur(10px)', zIndex: 50
             }}>
                 <Link href="/" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
@@ -115,16 +116,19 @@ export default function BlogPage() {
                     <Link href="/#how-it-works" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>How it works</Link>
                     <Link href="/#features" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Features</Link>
                     <Link href="/#pricing" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Pricing</Link>
-                    <Link href="/blog" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Blog</Link>
+                    <Link href="/blog" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Blog</Link>
                     <Link href="/contact" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Contact</Link>
                 </div>
-                <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                    background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
-                    textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
-                    clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
-                }}>
-                    Start dueling
-                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <ThemeToggle jetbrainsMono={jetbrainsMono.className} textDim={TEXT_DIM} border={BORDER} blue={BLUE} />
+                    <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                        background: BLUE, color: 'var(--cd-bg)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
+                        textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
+                        clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
+                    }}>
+                        Start dueling
+                    </Link>
+                </div>
             </nav>
 
             <main style={{ maxWidth: 880, margin: '0 auto', padding: '56px 40px 90px' }}>
@@ -161,7 +165,7 @@ export default function BlogPage() {
                                 <span>·</span>
                                 <span>{post.readTime}</span>
                             </div>
-                            <h2 style={{ fontSize: 19, fontWeight: 700, color: 'oklch(96% 0.01 260)', margin: '0 0 10px', textTransform: 'uppercase', lineHeight: 1.3 }}>
+                            <h2 style={{ fontSize: 19, fontWeight: 700, color: 'var(--cd-text)', margin: '0 0 10px', textTransform: 'uppercase', lineHeight: 1.3 }}>
                                 {post.title}
                             </h2>
                             <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.75, margin: 0 }}>

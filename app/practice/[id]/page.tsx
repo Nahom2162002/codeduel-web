@@ -5,6 +5,8 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
+import { useTheme } from '../../components/ThemeProvider';
+import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 import { PRACTICE_SESSION_KEY, type PracticeSessionConfig } from '../page';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
@@ -16,15 +18,15 @@ const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
 
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const MAX_ATTEMPTS = 3;
 const TIMER_SECONDS = 30 * 60;
@@ -49,19 +51,7 @@ const LANGUAGES = [
 function diffColors(d: string) {
     if (d === 'easy') return { bg: BLUE_BG, color: BLUE };
     if (d === 'hard') return { bg: ORANGE_BG, color: ORANGE };
-    return { bg: NEUTRAL_BG, color: 'oklch(85% 0.02 260)' };
-}
-
-function defineMonacoTheme(monaco: any) {
-    monaco.editor.defineTheme('codeduel-dark', {
-        base: 'vs-dark', inherit: true, rules: [],
-        colors: {
-            'editor.background': '#0e1516', 'editor.foreground': '#dfe7e5',
-            'editorLineNumber.foreground': '#465451', 'editorLineNumber.activeForeground': '#9fb0ac',
-            'editor.lineHighlightBackground': '#0f171840', 'editorCursor.foreground': '#4ee0c8',
-            'editor.selectionBackground': '#4ee0c833', 'editorGutter.background': '#0e1516'
-        }
-    });
+    return { bg: NEUTRAL_BG, color: 'var(--cd-text-soft)' };
 }
 
 const formatValue = (v: unknown): string => {
@@ -83,6 +73,7 @@ function formatClock(totalSeconds: number) {
 export default function PracticeSolvePage() {
     const { id } = useParams();
     const router = useRouter();
+    const { theme } = useTheme();
     const [problem, setProblem] = useState<Problem | null>(null);
     const [language, setLanguage] = useState('python');
     const [code, setCode] = useState('');
@@ -276,13 +267,13 @@ export default function PracticeSolvePage() {
     `;
 
     if (loading) return (
-        <div className={`${chakraPetch.className}`} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className={`${chakraPetch.className}`} style={{ minHeight: '100vh', background: BG, color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span className={jetbrainsMono.className} style={{ fontSize: 13, color: TEXT_DIM }}>&gt; loading problem…</span>
         </div>
     );
 
     if (blocked) return (
-        <div className={`${chakraPetch.className}`} style={{ minHeight: '100vh', background: BG, color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div className={`${chakraPetch.className}`} style={{ minHeight: '100vh', background: BG, color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
             {blocked.reason === 'requiresPro' ? (
                 <UpgradeBanner reason="problem" />
             ) : (
@@ -309,7 +300,7 @@ export default function PracticeSolvePage() {
     const timerWarn = timerActive && timerLeft < 120;
 
     return (
-        <div className={`${chakraPetch.className} cd-practice-page`} style={{ background: BG, color: 'oklch(96% 0.01 260)', height: '100vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+        <div className={`${chakraPetch.className} cd-practice-page`} style={{ background: BG, color: 'var(--cd-text)', height: '100vh', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
             <style>{cdStyles}</style>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER_SOFT}`, flexShrink: 0, flexWrap: 'wrap', gap: 8 }}>
@@ -366,11 +357,11 @@ export default function PracticeSolvePage() {
                                         <span className={jetbrainsMono.className} style={{ fontSize: 11, padding: '4px 10px', background: diffBadge.bg, color: diffBadge.color, textTransform: 'capitalize' }}>{problem.difficulty}</span>
                                     </div>
                                     <h1 style={{ fontSize: 21, fontWeight: 700, margin: '0 0 16px', textTransform: 'uppercase' }}>{problem.title}</h1>
-                                    <p style={{ fontSize: 14, lineHeight: 1.7, color: 'oklch(88% 0.01 260)', whiteSpace: 'pre-wrap' }}>{problem.description}</p>
+                                    <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--cd-text-secondary)', whiteSpace: 'pre-wrap' }}>{problem.description}</p>
                                 </div>
 
                                 {problem.examples.map((ex, i) => (
-                                    <div key={i} style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 16 }}>
+                                    <div key={i} style={{ background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: 16 }}>
                                         <p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 8px' }}>Example {i + 1}</p>
                                         <pre className={jetbrainsMono.className} style={{ margin: '0 0 4px', fontSize: 12.5, whiteSpace: 'pre-wrap', color: TEXT_DIM }}>Input: {ex.input}</pre>
                                         <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12.5, whiteSpace: 'pre-wrap', color: TEXT_DIM }}>Output: {ex.output}</pre>
@@ -408,7 +399,7 @@ export default function PracticeSolvePage() {
                                     {chatLog.map((m, i) => (
                                         <div key={i} className={jetbrainsMono.className} style={{
                                             borderLeft: `2px solid ${m.role === 'tutor' ? BLUE : BORDER}`, padding: '8px 12px', fontSize: 12,
-                                            lineHeight: 1.6, color: m.role === 'tutor' ? TEXT_DIM : 'oklch(88% 0.01 260)', background: m.role === 'tutor' ? 'oklch(11% 0.03 220 / 0.3)' : CARD
+                                            lineHeight: 1.6, color: m.role === 'tutor' ? TEXT_DIM : 'var(--cd-text-secondary)', background: m.role === 'tutor' ? 'oklch(11% 0.03 220 / 0.3)' : CARD
                                         }}>
                                             &gt; {m.role === 'tutor' ? 'TUTOR' : 'YOU'}: {m.text}
                                         </div>
@@ -422,10 +413,10 @@ export default function PracticeSolvePage() {
                                         onKeyDown={e => { if (e.key === 'Enter') sendChat(); }}
                                         placeholder="Ask the tutor…"
                                         className={jetbrainsMono.className}
-                                        style={{ flex: 1, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '10px 12px', color: 'oklch(92% 0.01 260)', fontSize: 12.5 }}
+                                        style={{ flex: 1, background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '10px 12px', color: 'var(--cd-text)', fontSize: 12.5 }}
                                     />
                                     <button onClick={sendChat} disabled={chatSending || !chatInput.trim()} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                        border: 'none', background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700, padding: '10px 16px', cursor: 'pointer'
+                                        border: 'none', background: BLUE, color: 'var(--cd-bg)', fontSize: 12, fontWeight: 700, padding: '10px 16px', cursor: 'pointer'
                                     }}>Send</button>
                                 </div>
                                 {chatError && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 11 }}>&gt; {chatError}</div>}
@@ -444,7 +435,7 @@ export default function PracticeSolvePage() {
 
                                     {result.solutionRevealed ? (
                                         <button onClick={advanceSession} className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                                            background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none', padding: '9px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginTop: 14
+                                            background: BLUE, color: 'var(--cd-bg)', border: 'none', padding: '9px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginTop: 14
                                         }}>
                                             Next routine →
                                         </button>
@@ -479,7 +470,7 @@ export default function PracticeSolvePage() {
                                                                 <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIMMER, textTransform: 'uppercase', margin: '0 0 4px' }}>Expected</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: TEXT_DIM }}>{formatValue(tc.expectedOutput)}</pre></div>
                                                             </>
                                                         )}
-                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', margin: '0 0 4px' }}>Your output</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, color: tc.error ? ORANGE : 'oklch(85% 0.01 260)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{tc.error || formatValue(tc.output)}</pre></div>
+                                                        <div><p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', margin: '0 0 4px' }}>Your output</p><pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 11.5, color: tc.error ? ORANGE : 'var(--cd-text-soft)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{tc.error || formatValue(tc.output)}</pre></div>
                                                     </div>
                                                 )}
                                             </div>
@@ -490,8 +481,8 @@ export default function PracticeSolvePage() {
                                 {result.solutionRevealed && (
                                     <div style={{ background: PANEL, border: `1px solid ${BORDER}`, padding: 18 }}>
                                         <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 10px' }}>Solution walkthrough</p>
-                                        <p style={{ fontSize: 13, lineHeight: 1.7, color: 'oklch(85% 0.01 260)', margin: '0 0 14px' }}>{result.solutionExplanation}</p>
-                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'oklch(11% 0.02 260)', padding: 14, color: 'oklch(88% 0.01 260)', overflowX: 'auto' }}>{result.solutionCode}</pre>
+                                        <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--cd-text-soft)', margin: '0 0 14px' }}>{result.solutionExplanation}</p>
+                                        <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'var(--cd-bg-input)', padding: 14, color: 'var(--cd-text-secondary)', overflowX: 'auto' }}>{result.solutionCode}</pre>
                                     </div>
                                 )}
                             </div>
@@ -504,7 +495,7 @@ export default function PracticeSolvePage() {
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER_SOFT}`, flexShrink: 0, gap: 12 }}>
                         <select value={language} onChange={e => handleLanguageChange(e.target.value)} className={jetbrainsMono.className} style={{
-                            background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '8px 12px', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                            background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '8px 12px', color: BLUE, fontSize: 13, fontWeight: 600, cursor: 'pointer'
                         }}>
                             {LANGUAGES.map(lang => <option key={lang.value} value={lang.value}>{lang.label}</option>)}
                         </select>
@@ -528,7 +519,7 @@ export default function PracticeSolvePage() {
                     <div style={{ flex: 1, minHeight: 0 }}>
                         <MonacoEditor
                             height="100%" language={language} value={code} onChange={(v) => setCode(v || '')}
-                            theme="codeduel-dark" beforeMount={defineMonacoTheme}
+                            theme={MONACO_THEME_NAME[theme]} beforeMount={m => defineMonacoThemes(m, 'teal')}
                             options={{ fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 16, bottom: 16 }, lineNumbers: 'on', renderLineHighlight: 'all', cursorBlinking: 'smooth', smoothScrolling: true, fontLigatures: true, fontFamily: 'JetBrains Mono, Fira Code, monospace' }}
                         />
                     </div>

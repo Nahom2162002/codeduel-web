@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
+import { useTheme } from '../components/ThemeProvider';
+import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -16,17 +18,17 @@ const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
+const NEUTRAL = 'var(--cd-text-soft)';
 
 // Darker "control deck" surfaces on the same brand hue (260) — matches the dashboard/problems/rules redesign.
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const LANGUAGE_OPTIONS = ['Python', 'JavaScript', 'TypeScript', 'Java', 'C++', 'C', 'Go', 'Rust', 'C#', 'Other'];
 const MONACO_LANG: Record<string, string> = {
@@ -90,18 +92,6 @@ function computeDiagStats(raw?: Me['diagnosticsStats']): DiagStats {
     };
 }
 
-function defineMonacoTheme(monaco: any) {
-    monaco.editor.defineTheme('codeduel-dark', {
-        base: 'vs-dark', inherit: true, rules: [],
-        colors: {
-            'editor.background': '#0e1516', 'editor.foreground': '#dfe7e5',
-            'editorLineNumber.foreground': '#465451', 'editorLineNumber.activeForeground': '#9fb0ac',
-            'editor.lineHighlightBackground': '#0f171840', 'editorCursor.foreground': '#4ee0c8',
-            'editor.selectionBackground': '#4ee0c833', 'editorGutter.background': '#0e1516'
-        }
-    });
-}
-
 function DuelIcon({ size = 22 }: { size?: number }) {
     return (
         <svg width={size} height={size * (24 / 32)} viewBox="0 0 32 24" fill="none">
@@ -116,6 +106,7 @@ type Mode = 'own' | 'diagnostics';
 
 export default function ReviewPage() {
     const router = useRouter();
+    const { theme } = useTheme();
     const [me, setMe] = useState<Me | null>(null);
     const [requiresPro, setRequiresPro] = useState(false);
     const [limitBlocked, setLimitBlocked] = useState<{ reason: 'reviewLimit' | 'diagnosticsLimit'; message: string } | null>(null);
@@ -350,11 +341,11 @@ export default function ReviewPage() {
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
         @keyframes cdBootIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
-        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-ghost:hover:not(:disabled) { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-mode-tile { transition: border-color .15s, background .15s; cursor: pointer; }
         .cd-code-line:hover { background: ${CARD} !important; }
         .cd-session-row:hover { background: ${CARD} !important; }
@@ -378,7 +369,7 @@ export default function ReviewPage() {
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
@@ -389,7 +380,7 @@ export default function ReviewPage() {
                     <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
                     <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
                     <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
-                    <Link href="/review" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Code Review</Link>
+                    <Link href="/review" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Code Review</Link>
                     <Link href="/rules" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Rules</Link>
                     <Link href="/leaderboard" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Leaderboard</Link>
                 </div>
@@ -404,7 +395,7 @@ export default function ReviewPage() {
             background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
             backgroundSize: '56px 56px',
-            color: 'oklch(96% 0.01 260)'
+            color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
             {nav}
@@ -435,8 +426,8 @@ export default function ReviewPage() {
     );
 
     const inputStyle: React.CSSProperties = {
-        width: '100%', boxSizing: 'border-box', background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`,
-        padding: '10px 12px', color: 'oklch(92% 0.01 260)', fontSize: 13
+        width: '100%', boxSizing: 'border-box', background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`,
+        padding: '10px 12px', color: 'var(--cd-text)', fontSize: 13
     };
 
     if (page === 'landing') {
@@ -551,7 +542,7 @@ export default function ReviewPage() {
                                                             style={{
                                                                 padding: '9px 12px 9px 22px', cursor: 'pointer', fontSize: 12.5,
                                                                 background: selectedProblemId === p._id ? BLUE_BG : 'transparent',
-                                                                color: selectedProblemId === p._id ? BLUE : 'oklch(85% 0.01 260)'
+                                                                color: selectedProblemId === p._id ? BLUE : 'var(--cd-text-soft)'
                                                             }}
                                                         >
                                                             {p.title}
@@ -587,7 +578,7 @@ export default function ReviewPage() {
                                     value={language}
                                     onChange={e => setLanguage(e.target.value)}
                                     className={jetbrainsMono.className}
-                                    style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '9px 10px', color: 'oklch(90% 0.01 260)', fontSize: 12.5 }}
+                                    style={{ background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '9px 10px', color: 'var(--cd-text-secondary)', fontSize: 12.5 }}
                                 >
                                     {LANGUAGE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
                                 </select>
@@ -597,7 +588,7 @@ export default function ReviewPage() {
                                         onChange={e => setCustomLanguage(e.target.value)}
                                         placeholder="Language name"
                                         className={jetbrainsMono.className}
-                                        style={{ background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER}`, padding: '9px 12px', color: 'oklch(90% 0.01 260)', fontSize: 12.5 }}
+                                        style={{ background: 'var(--cd-bg-input)', border: `1px solid ${BORDER}`, padding: '9px 12px', color: 'var(--cd-text-secondary)', fontSize: 12.5 }}
                                     />
                                 )}
                                 <button
@@ -605,7 +596,7 @@ export default function ReviewPage() {
                                     disabled={starting}
                                     className={`${jetbrainsMono.className} cd-btn-primary`}
                                     style={{
-                                        marginLeft: 'auto', background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none',
+                                        marginLeft: 'auto', background: BLUE, color: 'var(--cd-bg)', border: 'none',
                                         padding: '10px 22px', fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', cursor: starting ? 'default' : 'pointer'
                                     }}
                                 >
@@ -622,7 +613,7 @@ export default function ReviewPage() {
                         <div className="cd-diag-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 20 }}>
                             {[
                                 { value: diagStats?.matchRate != null ? `${diagStats.matchRate}%` : '—', label: 'Findings matched', color: BLUE },
-                                { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'oklch(93% 0.01 260)' },
+                                { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'var(--cd-text)' },
                                 { value: diagStats?.falseFlagsPer10 != null ? diagStats.falseFlagsPer10.toFixed(1) : '—', label: 'False flags / 10', color: 'oklch(75% 0.1 55)' }
                             ].map(s => (
                                 <div key={s.label} style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '16px 18px' }}>
@@ -642,7 +633,7 @@ export default function ReviewPage() {
                                         className={jetbrainsMono.className}
                                         style={{
                                             border: `1px solid ${diagLanguage === l ? BLUE : BORDER}`, background: diagLanguage === l ? BLUE_BG : 'transparent',
-                                            color: diagLanguage === l ? 'oklch(96% 0.01 260)' : TEXT_DIM, fontSize: 11.5, padding: '8px 14px', cursor: 'pointer'
+                                            color: diagLanguage === l ? 'var(--cd-text)' : TEXT_DIM, fontSize: 11.5, padding: '8px 14px', cursor: 'pointer'
                                         }}
                                     >
                                         {DIAG_LANG_LABEL[l]}
@@ -654,7 +645,7 @@ export default function ReviewPage() {
                                 disabled={diagLoading}
                                 className={`${jetbrainsMono.className} cd-btn-primary`}
                                 style={{
-                                    width: '100%', background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none',
+                                    width: '100%', background: BLUE, color: 'var(--cd-bg)', border: 'none',
                                     padding: '13px', fontSize: 13, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', cursor: diagLoading ? 'default' : 'pointer',
                                     clipPath: 'polygon(0 0,100% 0,100% 68%,94% 100%,0 100%)'
                                 }}
@@ -708,7 +699,7 @@ export default function ReviewPage() {
                                     title={!readyToSubmit ? `Flag exactly ${diagSession.findingCount} line${diagSession.findingCount === 1 ? '' : 's'} to submit` : undefined}
                                     className={`${jetbrainsMono.className} cd-btn-primary`}
                                     style={{
-                                        border: 'none', background: submitDisabled ? 'oklch(75% 0.15 220 / 0.4)' : BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700,
+                                        border: 'none', background: submitDisabled ? 'oklch(75% 0.15 220 / 0.4)' : BLUE, color: 'var(--cd-bg)', fontSize: 11, fontWeight: 700,
                                         letterSpacing: '.14em', textTransform: 'uppercase', padding: '12px 22px', cursor: submitDisabled ? 'default' : 'pointer',
                                         clipPath: 'polygon(0 0,100% 0,100% 68%,90% 100%,0 100%)'
                                     }}
@@ -722,11 +713,11 @@ export default function ReviewPage() {
                 {diagError && <div className={jetbrainsMono.className} style={{ color: ORANGE, fontSize: 12, marginBottom: 14 }}>&gt; {diagError}</div>}
 
                 <div className="cd-diag-columns" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 14, alignItems: 'start' }}>
-                    <div style={{ border: `1px solid ${BORDER}`, background: 'oklch(7% 0.02 260)' }}>
+                    <div style={{ border: `1px solid ${BORDER}`, background: 'var(--cd-bg)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderBottom: `1px solid ${BORDER_SOFT}`, background: CARD, flexWrap: 'wrap', gap: 8 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                                 <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.3s steps(1,end) infinite' }} />
-                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.08em', color: 'oklch(85% 0.01 260)' }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.08em', color: 'var(--cd-text-soft)' }}>
                                     {slugify(diagSession.problemTitle)}_submission.{DIAG_LANG_EXT[diagSession.language] || 'txt'}
                                 </span>
                             </div>
@@ -754,7 +745,7 @@ export default function ReviewPage() {
                                         }}
                                     >
                                         <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.9, color: TEXT_DIMMER, textAlign: 'right', paddingRight: 14, userSelect: 'none' }}>{String(n).padStart(2, '0')}</span>
-                                        <span className={jetbrainsMono.className} style={{ fontSize: 12.5, lineHeight: 1.9, color: 'oklch(85% 0.01 260)', whiteSpace: 'pre' }}>{t || ' '}</span>
+                                        <span className={jetbrainsMono.className} style={{ fontSize: 12.5, lineHeight: 1.9, color: 'var(--cd-text-soft)', whiteSpace: 'pre' }}>{t || ' '}</span>
                                     </div>
                                 );
                             })}
@@ -801,7 +792,7 @@ export default function ReviewPage() {
                             </div>
 
                             {!diagResult && diagPendingLine != null && (
-                                <div style={{ marginTop: 12, border: `1px solid ${BLUE}`, background: 'oklch(11% 0.02 260)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                <div style={{ marginTop: 12, border: `1px solid ${BLUE}`, background: 'var(--cd-bg-input)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
                                     <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: BLUE }}>Flagging line {String(diagPendingLine).padStart(2, '0')}</div>
                                     <div style={{ display: 'flex', gap: 6 }}>
                                         {(['critical', 'warning', 'style'] as const).map(sev => (
@@ -830,7 +821,7 @@ export default function ReviewPage() {
                                             disabled={!diagPendingText.trim()}
                                             className={jetbrainsMono.className}
                                             style={{
-                                                flex: 1, border: 'none', background: diagPendingText.trim() ? BLUE : 'oklch(75% 0.15 220 / 0.4)', color: 'oklch(9% 0.02 260)',
+                                                flex: 1, border: 'none', background: diagPendingText.trim() ? BLUE : 'oklch(75% 0.15 220 / 0.4)', color: 'var(--cd-bg)',
                                                 fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', padding: '9px 0',
                                                 cursor: diagPendingText.trim() ? 'pointer' : 'default'
                                             }}
@@ -843,7 +834,7 @@ export default function ReviewPage() {
 
                         </div>
 
-                        <div style={{ border: `1px solid ${diagResult ? BORDER : 'oklch(30% 0.06 55)'}`, background: diagResult ? PANEL : `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '20px 22px' }}>
+                        <div style={{ border: `1px solid ${diagResult ? BORDER : 'var(--cd-tint-orange-border)'}`, background: diagResult ? PANEL : `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '20px 22px' }}>
                             <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: diagResult ? TEXT_DIMMER : ORANGE, marginBottom: 14 }}>
                                 {diagResult ? 'Analyzer report' : 'Analyzer report · locked until submit'}
                             </div>
@@ -870,9 +861,9 @@ export default function ReviewPage() {
                                     })
                                 ) : (
                                     Array.from({ length: diagSession.findingCount }).map((_, i) => (
-                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', background: 'oklch(12% 0.03 55)', borderLeft: '2px solid oklch(30% 0.06 55)' }}>
+                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 12px', background: 'var(--cd-tint-orange-soft)', borderLeft: '2px solid var(--cd-tint-orange-border)' }}>
                                             <span className={jetbrainsMono.className} style={{ fontSize: 10, color: 'oklch(55% 0.05 55)' }}>FINDING {i + 1}</span>
-                                            <span style={{ flex: 1, height: 8, background: 'repeating-linear-gradient(90deg,oklch(20% 0.04 55) 0 6px,transparent 6px 10px)' }} />
+                                            <span style={{ flex: 1, height: 8, background: 'repeating-linear-gradient(90deg,var(--cd-tint-orange-track) 0 6px,transparent 6px 10px)' }} />
                                             <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: 'oklch(55% 0.05 55)' }}>Sealed</span>
                                         </div>
                                     ))
@@ -883,7 +874,7 @@ export default function ReviewPage() {
                         <div className="cd-diag-stats" style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '20px 22px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 }}>
                             {[
                                 { value: diagStats?.matchRate != null ? `${diagStats.matchRate}%` : '—', label: 'Findings matched', color: BLUE },
-                                { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'oklch(93% 0.01 260)' },
+                                { value: String(diagStats?.reviewsLogged ?? 0), label: 'Reviews logged', color: 'var(--cd-text)' },
                                 { value: diagStats?.falseFlagsPer10 != null ? diagStats.falseFlagsPer10.toFixed(1) : '—', label: 'False flags / 10', color: 'oklch(75% 0.1 55)' }
                             ].map(s => (
                                 <div key={s.label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -923,8 +914,8 @@ export default function ReviewPage() {
                             language={MONACO_LANG[sessionLanguage] || 'plaintext'}
                             value={code}
                             onChange={v => setCode(v || '')}
-                            theme="codeduel-dark"
-                            beforeMount={defineMonacoTheme}
+                            theme={MONACO_THEME_NAME[theme]}
+                            beforeMount={m => defineMonacoThemes(m, 'teal')}
                             options={{
                                 fontSize: 13.5, minimap: { enabled: false }, scrollBeyondLastLine: false,
                                 padding: { top: 14, bottom: 14 }, lineNumbers: 'on', fontFamily: 'JetBrains Mono, Fira Code, monospace'
@@ -936,7 +927,7 @@ export default function ReviewPage() {
                         disabled={reviewing}
                         className={`${jetbrainsMono.className} cd-btn-primary`}
                         style={{
-                            width: '100%', background: reviewing ? BORDER : BLUE, color: 'oklch(9% 0.02 260)',
+                            width: '100%', background: reviewing ? BORDER : BLUE, color: 'var(--cd-bg)',
                             border: 'none', padding: '13px', fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', cursor: reviewing ? 'default' : 'pointer'
                         }}
                     >
@@ -958,7 +949,7 @@ export default function ReviewPage() {
                                 <p className={jetbrainsMono.className} style={{ fontSize: 10, color: BLUE, textTransform: 'uppercase', letterSpacing: '.1em', margin: '0 0 10px' }}>
                                     Round {roundNum}{roundNum === rounds.length ? ' (latest)' : ''}
                                 </p>
-                                <p style={{ fontSize: 13.5, lineHeight: 1.7, color: 'oklch(85% 0.01 260)', whiteSpace: 'pre-wrap', margin: 0 }}>{r.review}</p>
+                                <p style={{ fontSize: 13.5, lineHeight: 1.7, color: 'var(--cd-text-soft)', whiteSpace: 'pre-wrap', margin: 0 }}>{r.review}</p>
                             </div>
                         );
                     })}

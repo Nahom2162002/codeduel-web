@@ -14,19 +14,19 @@ const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
-const NEUTRAL_BG = 'oklch(40% 0.02 260 / 0.4)';
-const NEUTRAL = 'oklch(85% 0.02 260)';
+const NEUTRAL_BG = 'var(--cd-neutral-bg)';
+const NEUTRAL = 'var(--cd-text-soft)';
 
 // Darker "control deck" surfaces layered on the same brand hue (260), used only
 // for this page's terminal aesthetic — the rest of the app keeps the lighter surfaces.
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
-const ACTIVITY_LEVELS = ['oklch(18% 0.02 260)', 'oklch(32% 0.06 220)', 'oklch(46% 0.09 220)', 'oklch(60% 0.12 220)', BLUE];
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
+const ACTIVITY_LEVELS = ['var(--cd-card-alt)', 'var(--cd-heat-1)', 'var(--cd-heat-2)', 'var(--cd-heat-3)', BLUE];
 
 interface Stats {
     stats: {
@@ -167,7 +167,7 @@ export default function DashboardPage() {
         background: BG,
         backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
         backgroundSize: '56px 56px',
-        color: 'oklch(96% 0.01 260)'
+        color: 'var(--cd-text)'
     };
 
     const cdStyles = `
@@ -177,11 +177,11 @@ export default function DashboardPage() {
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
-        .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-btn-advisory { transition: background .15s, color .15s; }
-        .cd-btn-advisory:hover { background: ${ORANGE} !important; color: oklch(12% 0.02 260) !important; }
+        .cd-btn-advisory:hover { background: ${ORANGE} !important; color: var(--cd-card-alt) !important; }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-row { transition: background .15s; }
         .cd-row:hover { background: ${PANEL}; }
         .cd-bar:hover { opacity: .8; }
@@ -208,14 +208,14 @@ export default function DashboardPage() {
             <div className="cd-nav-left" style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
                 <Link href="/problems" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
                 <div className={`${jetbrainsMono.className} cd-nav-links`} style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase' }}>
                     <Link href="/problems" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Problems</Link>
-                    <Link href="/dashboard" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Dashboard</Link>
+                    <Link href="/dashboard" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Dashboard</Link>
                     <Link href="/practice" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Practice</Link>
                     <Link href="/drills" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Drills</Link>
                     <Link href="/flashcards" className="cd-nav-link" style={{ color: TEXT_DIM, textDecoration: 'none' }}>Flashcards</Link>
@@ -343,7 +343,7 @@ export default function DashboardPage() {
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                     <Link href="/problems" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                        border: 'none', background: BLUE, color: 'oklch(12% 0.02 260)', fontSize: 11, fontWeight: 700,
+                        border: 'none', background: BLUE, color: 'var(--cd-card-alt)', fontSize: 11, fontWeight: 700,
                         letterSpacing: '.2em', textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '14px 26px',
                         textDecoration: 'none', display: 'inline-block', clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
                     }}>
@@ -392,7 +392,7 @@ export default function DashboardPage() {
                             </div>
                         </div>
                         <Link href="/drills" className="cd-btn-primary" style={{
-                            background: BLUE, color: 'oklch(12% 0.02 260)', padding: '10px 18px', fontFamily: jetbrainsMono.style.fontFamily,
+                            background: BLUE, color: 'var(--cd-card-alt)', padding: '10px 18px', fontFamily: jetbrainsMono.style.fontFamily,
                             textDecoration: 'none', fontWeight: 700, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap',
                             clipPath: 'polygon(0 0,100% 0,100% 62%,90% 100%,0 100%)'
                         }}>
@@ -439,11 +439,11 @@ export default function DashboardPage() {
                             {subsystems.map((s, i) => (
                                 <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                                        <span style={{ fontSize: 12.5, color: 'oklch(88% 0.01 260)' }}>{s.name}</span>
+                                        <span style={{ fontSize: 12.5, color: 'var(--cd-text-secondary)' }}>{s.name}</span>
                                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', color: s.color }}>{s.status}</span>
                                     </div>
-                                    <div style={{ height: 6, background: 'oklch(11% 0.02 260)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
-                                        <div style={{ height: '100%', width: `${s.rate}%`, background: `repeating-linear-gradient(90deg,${s.color} 0 4px,oklch(11% 0.02 260) 4px 6px)` }} />
+                                    <div style={{ height: 6, background: 'var(--cd-bg-input)', border: `1px solid ${BORDER_SOFT}`, padding: 1 }}>
+                                        <div style={{ height: '100%', width: `${s.rate}%`, background: `repeating-linear-gradient(90deg,${s.color} 0 4px,var(--cd-bg-input) 4px 6px)` }} />
                                     </div>
                                 </div>
                             ))}
@@ -477,7 +477,7 @@ export default function DashboardPage() {
                                     <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', padding: '4px 6px', textAlign: 'center', background: bg, color: fg }}>
                                         {duel.result === 'win' ? 'Win' : duel.result === 'loss' ? 'Loss' : 'Draw'}
                                     </span>
-                                    <span className={chakraPetch.className} style={{ fontSize: 14.5, fontWeight: 600, color: 'oklch(93% 0.01 260)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    <span className={chakraPetch.className} style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--cd-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                         {duel.problemId?.title || 'Unknown Problem'}
                                     </span>
                                     <span className={`${jetbrainsMono.className} cd-hide-mobile`} style={{ fontSize: 11, color: TEXT_DIM, whiteSpace: 'nowrap' }}>{duel.userScore} – {duel.aiScore}</span>
@@ -510,7 +510,7 @@ export default function DashboardPage() {
                     </div>
 
                     {topWeak && (
-                        <div style={{ border: '1px solid oklch(30% 0.06 55)', background: `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '22px 24px' }}>
+                        <div style={{ border: '1px solid var(--cd-tint-orange-border)', background: `linear-gradient(120deg,${ORANGE_BG},${PANEL})`, padding: '22px 24px' }}>
                             <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: ORANGE, marginBottom: 10 }}>Recalibration advised</div>
                             <div className={chakraPetch.className} style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>{topWeak.category}</div>
                             <p className={jetbrainsMono.className} style={{ margin: '0 0 18px', fontSize: 11, lineHeight: 1.7, color: TEXT_DIM }}>

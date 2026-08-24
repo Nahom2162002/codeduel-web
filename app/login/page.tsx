@@ -3,19 +3,20 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
+import { ThemeToggle } from '../components/ThemeProvider';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 function DuelIcon({ size = 28 }: { size?: number }) {
     return (
@@ -151,14 +152,14 @@ export default function LoginPage() {
             background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
             backgroundSize: '56px 56px',
-            color: 'oklch(96% 0.01 260)',
+            color: 'var(--cd-text)',
             display: 'flex',
             flexDirection: 'column'
         }}>
             <style>{`
                 .cd-input:focus { border-color: ${BLUE} !important; }
                 .cd-btn-submit:hover:not(:disabled) { background: oklch(82% 0.15 220) !important; }
-                .cd-link-dim:hover { color: oklch(96% 0.01 260) !important; }
+                .cd-link-dim:hover { color: var(--cd-text) !important; }
                 @media (max-width: 480px) {
                     .auth-page nav { padding-left: 20px !important; padding-right: 20px !important; }
                     .auth-page main { padding: 24px 16px !important; }
@@ -185,11 +186,12 @@ export default function LoginPage() {
                     fontSize: 20,
                     letterSpacing: '-0.02em',
                     textDecoration: 'none',
-                    color: 'oklch(96% 0.01 260)'
+                    color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
                 </Link>
+                <ThemeToggle jetbrainsMono={jetbrainsMono.className} textDim={TEXT_DIM} border={BORDER} blue={BLUE} />
             </nav>
 
             <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
@@ -401,7 +403,7 @@ const inputStyle: React.CSSProperties = {
     border: `1px solid ${BORDER}`,
     padding: '12px 14px',
     fontSize: 15,
-    color: 'oklch(96% 0.01 260)',
+    color: 'var(--cd-text)',
     outline: 'none'
 };
 
@@ -411,7 +413,7 @@ function submitButtonStyle(loading: boolean): React.CSSProperties {
         width: '100%',
         textAlign: 'center',
         background: loading ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
-        color: 'oklch(12% 0.02 260)',
+        color: 'var(--cd-card-alt)',
         padding: '14px 20px',
         border: 'none',
         fontWeight: 700,

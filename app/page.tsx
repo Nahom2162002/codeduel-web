@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
+import { ThemeToggle } from './components/ThemeProvider';
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
@@ -11,13 +12,13 @@ const ORANGE = 'oklch(75% 0.15 55)';
 const BLUE_BG = 'oklch(75% 0.15 220 / 0.18)';
 const ORANGE_BG = 'oklch(75% 0.15 55 / 0.18)';
 
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 // Pixels of the demo video's top edge to crop off (video is 1920x1080), via
 // object-fit: cover + object-position: bottom. There's a solid black
@@ -171,14 +172,14 @@ export default function LandingPage() {
         }
         @keyframes cdFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
         .cd-nav-link { transition: color .15s; }
-        .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-nav-link:hover { color: var(--cd-text) !important; }
         .cd-btn-primary { transition: background .15s; }
         .cd-btn-primary:hover { background: oklch(82% 0.15 220) !important; }
         .cd-btn-ghost { transition: border-color .15s, color .15s; }
-        .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: oklch(96% 0.01 260) !important; }
+        .cd-btn-ghost:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
         .cd-btn-orange:hover { background: oklch(82% 0.15 55) !important; }
         .cd-card:hover { border-color: ${BLUE} !important; background: ${CARD} !important; }
-        .cd-social:hover { color: oklch(92% 0.01 260) !important; }
+        .cd-social:hover { color: var(--cd-text) !important; }
         @media (max-width: 900px) {
             .cd-page .cd-hero-grid { grid-template-columns: 1fr !important; }
             .cd-page .cd-arena-grid { grid-template-columns: 1fr !important; }
@@ -197,18 +198,18 @@ export default function LandingPage() {
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+            backgroundSize: '56px 56px', color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
 
             <nav style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px 20px',
                 padding: '14px 40px', borderBottom: `1px solid ${BORDER_SOFT}`, position: 'sticky', top: 0,
-                background: 'oklch(9% 0.02 260 / 0.92)', backdropFilter: 'blur(10px)', zIndex: 50
+                background: 'var(--cd-overlay)', backdropFilter: 'blur(10px)', zIndex: 50
             }}>
                 <Link href="/" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
@@ -221,13 +222,16 @@ export default function LandingPage() {
                     <Link href="/blog" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Blog</Link>
                     <Link href="/contact" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Contact</Link>
                 </div>
-                <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                    background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
-                    textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
-                    clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
-                }}>
-                    Start dueling
-                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <ThemeToggle jetbrainsMono={jetbrainsMono.className} textDim={TEXT_DIM} border={BORDER} blue={BLUE} />
+                    <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                        background: BLUE, color: 'var(--cd-bg)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
+                        textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
+                        clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
+                    }}>
+                        Start dueling
+                    </Link>
+                </div>
             </nav>
 
             <section className="cd-hero-grid" style={{ maxWidth: 1440, margin: '0 auto', padding: '64px 40px 40px', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(420px,0.95fr)', gap: 48, alignItems: 'start' }}>
@@ -261,8 +265,8 @@ export default function LandingPage() {
 
                 <div className="cd-arena-grid" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, position: 'relative' }}>
-                        <div style={{ border: `1px solid oklch(75% 0.15 220 / 0.35)`, background: 'oklch(7% 0.02 260)', position: 'relative', overflow: 'hidden' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'oklch(11% 0.03 220)' }}>
+                        <div style={{ border: `1px solid oklch(75% 0.15 220 / 0.35)`, background: 'var(--cd-bg)', position: 'relative', overflow: 'hidden' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'var(--cd-tint-blue-strong)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                     <span style={{ width: 6, height: 6, background: BLUE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: BLUE }}>You</span>
@@ -272,13 +276,13 @@ export default function LandingPage() {
                                     Score <span style={{ color: BLUE, fontWeight: 700 }}>{scoreYou || '—'}</span>
                                 </span>
                             </div>
-                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
+                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'var(--cd-text-secondary)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
                                 {youCodeShown}<span style={{ opacity: youCursorOpacity }}>▍</span>
                             </pre>
                         </div>
 
-                        <div style={{ border: `1px solid oklch(75% 0.15 55 / 0.35)`, background: 'oklch(7% 0.02 260)', position: 'relative', overflow: 'hidden' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'oklch(11% 0.03 55)' }}>
+                        <div style={{ border: `1px solid oklch(75% 0.15 55 / 0.35)`, background: 'var(--cd-bg)', position: 'relative', overflow: 'hidden' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'var(--cd-tint-orange-strong)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                     <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>Claude</span>
@@ -288,7 +292,7 @@ export default function LandingPage() {
                                     Score <span style={{ color: ORANGE, fontWeight: 700 }}>{scoreClaude || '—'}</span>
                                 </span>
                             </div>
-                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'oklch(88% 0.01 260)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
+                            <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'var(--cd-text-secondary)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
                                 {claudeCodeShown}<span style={{ opacity: claudeCursorOpacity }}>▍</span>
                             </pre>
                         </div>
@@ -370,7 +374,7 @@ export default function LandingPage() {
                                 <span className={jetbrainsMono.className} style={{ fontSize: 12, letterSpacing: '.2em', color: BLUE }}>{s.lv}</span>
                                 <span style={{ width: 26, height: 2, background: BORDER_SOFT }} />
                             </div>
-                            <span style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', lineHeight: 1.15, color: 'oklch(93% 0.01 260)' }}>{s.title}</span>
+                            <span style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', lineHeight: 1.15, color: 'var(--cd-text)' }}>{s.title}</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.8, color: TEXT_DIM }}>{s.desc}</span>
                         </div>
                     ))}
@@ -394,7 +398,7 @@ export default function LandingPage() {
                                     {f.pro ? 'Pro' : 'Free'}
                                 </span>
                             </div>
-                            <span style={{ fontSize: 17, fontWeight: 700, textTransform: 'uppercase', lineHeight: 1.2, color: 'oklch(93% 0.01 260)' }}>{f.title}</span>
+                            <span style={{ fontSize: 17, fontWeight: 700, textTransform: 'uppercase', lineHeight: 1.2, color: 'var(--cd-text)' }}>{f.title}</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.8, color: TEXT_DIM }}>{f.desc}</span>
                         </div>
                     ))}
@@ -412,7 +416,7 @@ export default function LandingPage() {
                     </div>
                     <div style={{ border: `1px solid oklch(75% 0.15 220 / 0.4)`, background: `linear-gradient(150deg,${CARD},${BG})`, padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 12, clipPath: 'polygon(0 0,100% 0,100% 92%,96% 100%,0 100%)' }}>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: BLUE }}>This platform</span>
-                        <span style={{ fontSize: 24, fontWeight: 700, textTransform: 'uppercase', color: 'oklch(96% 0.01 260)' }}>CodeDuel: you vs. the machine</span>
+                        <span style={{ fontSize: 24, fontWeight: 700, textTransform: 'uppercase', color: 'var(--cd-text)' }}>CodeDuel: you vs. the machine</span>
                         <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.85, color: TEXT_DIM }}>Built for staying sharp. Real competition, a scored diff of both solutions, and an explanation of the approach you missed.</span>
                     </div>
                 </div>
@@ -427,7 +431,7 @@ export default function LandingPage() {
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: 16, position: 'relative' }}>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Tier 0 · free</span>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'oklch(93% 0.01 260)' }}>$0</span>
+                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'var(--cd-text)' }}>$0</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>forever</span>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -440,10 +444,10 @@ export default function LandingPage() {
                     </div>
 
                     <div style={{ border: `1px solid ${BLUE}`, background: `linear-gradient(150deg,${CARD},${BG})`, padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: 16, position: 'relative', overflow: 'hidden' }}>
-                        <span className={jetbrainsMono.className} style={{ position: 'absolute', top: 0, right: 0, fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', background: BLUE, color: 'oklch(9% 0.02 260)', padding: '5px 12px' }}>Lifetime access</span>
+                        <span className={jetbrainsMono.className} style={{ position: 'absolute', top: 0, right: 0, fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', background: BLUE, color: 'var(--cd-bg)', padding: '5px 12px' }}>Lifetime access</span>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase', color: BLUE }}>Tier 1 · pro</span>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'oklch(96% 0.01 260)' }}>$30</span>
+                            <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, color: 'var(--cd-text)' }}>$30</span>
                             <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIMMER }}>one-time · lifetime</span>
                         </div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 12, color: BLUE, marginTop: -10 }}>Pay once, Pro forever — no subscription</div>
@@ -459,7 +463,7 @@ export default function LandingPage() {
             </section>
 
             <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 64px' }}>
-                <div style={{ border: '1px solid oklch(30% 0.06 55)', background: `linear-gradient(120deg,oklch(11% 0.03 55),${BG})`, padding: '52px 44px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
+                <div style={{ border: '1px solid var(--cd-tint-orange-border)', background: `linear-gradient(120deg,var(--cd-tint-orange-strong),${BG})`, padding: '52px 44px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 60, background: `linear-gradient(180deg,${ORANGE_BG},transparent)`, animation: 'cdScanSweep 9s linear infinite', pointerEvents: 'none' }} />
                     <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: ORANGE }}>[ FINAL DIAGNOSTIC ]</span>
                     <h2 style={{ fontSize: 44, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Ready to find out?<span style={{ color: ORANGE }}>_</span></h2>
@@ -467,7 +471,7 @@ export default function LandingPage() {
                         &gt; Every developer using AI tools wonders whether their raw skill is slipping. CodeDuel gives you an honest reading — and a way to move it.
                     </p>
                     <Link href="/register" className={`${jetbrainsMono.className} cd-btn-orange`} style={{
-                        background: ORANGE, color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700, letterSpacing: '.22em',
+                        background: ORANGE, color: 'var(--cd-bg)', fontSize: 12, fontWeight: 700, letterSpacing: '.22em',
                         textTransform: 'uppercase', padding: '18px 34px', textDecoration: 'none',
                         clipPath: 'polygon(0 0,100% 0,100% 70%,94% 100%,0 100%)'
                     }}>

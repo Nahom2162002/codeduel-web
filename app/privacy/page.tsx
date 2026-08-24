@@ -2,6 +2,7 @@
 import { Suspense } from 'react';
 import { JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import { BackLink, FooterLegalLinks } from '../components/LegalPageLinks';
+import { ThemeToggle } from '../components/ThemeProvider';
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
@@ -9,12 +10,12 @@ const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '7
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
 
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(72% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 const P: React.CSSProperties = { fontSize: 15, lineHeight: 1.8, color: TEXT_DIM, margin: 0 };
 const P_MB: React.CSSProperties = { ...P, marginBottom: 12 };
@@ -73,7 +74,7 @@ export default function PrivacyPolicy() {
         <div className={`${chakraPetch.className} cd-legal-page`} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+            backgroundSize: '56px 56px', color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
 
@@ -81,9 +82,12 @@ export default function PrivacyPolicy() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em' }}>
                     <DuelIcon /><span>CodeDuel</span>
                 </div>
-                <Suspense fallback={<span className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12 }}>← Back to CodeDuel</span>}>
-                    <BackLink className={jetbrainsMono.className} style={{ color: TEXT_DIM, textDecoration: 'none', fontSize: 12, letterSpacing: '.06em', textTransform: 'uppercase' }} />
-                </Suspense>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <ThemeToggle jetbrainsMono={jetbrainsMono.className} textDim={TEXT_DIM} border={BORDER} blue={BLUE} />
+                    <Suspense fallback={<span className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 12 }}>← Back to CodeDuel</span>}>
+                        <BackLink className={jetbrainsMono.className} style={{ color: TEXT_DIM, textDecoration: 'none', fontSize: 12, letterSpacing: '.06em', textTransform: 'uppercase' }} />
+                    </Suspense>
+                </div>
             </nav>
 
             <section style={{ maxWidth: 1440, margin: '0 auto', padding: '44px 40px 30px' }}>

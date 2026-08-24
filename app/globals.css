@@ -19,10 +19,110 @@
     --draw: #ffd93d;
 }
 
+/* --- Site theme tokens ---
+   Every page's dark-terminal palette (BG/PANEL/CARD/BORDER/TEXT_* constants,
+   duplicated as local consts across every page file) is funneled through
+   these custom properties instead. Pure brand accents (BLUE/ORANGE
+   themselves, hover states, and translucent _BG/_BORDER tints used as
+   highlight washes) are deliberately NOT tokenized — they stay
+   pixel-identical across every theme by design, same as this codebase's
+   standing "don't touch brand colors" rule. The cd-tint- and cd-heat-
+   prefixed tokens below are a different case: dark, low-chroma SURFACES that happen
+   to carry a blue/orange tint (a toolbar bar, an alert box, a heatmap
+   scale) rather than the accent color itself — those still need to flip
+   with the theme or they read as a broken black box on a light page.
+
+   Dark is the default (`:root`, no [data-theme] needed) so an unset/unknown
+   theme renders exactly like the site always has. `[data-theme="light"]`
+   and `[data-theme="grey"]` override every token; see components/ThemeProvider.tsx
+   for how the attribute gets set (localStorage-backed, applied pre-hydration
+   to avoid a flash of the wrong theme). Grey is a *dimmed dark* theme (softer
+   near-black instead of near-white/near-black extremes) rather than a
+   washed-out light theme — the ask behind it was reduced eye strain, and a
+   lower-contrast dark variant serves that better than a mid-grey light theme
+   would. */
+:root {
+    --cd-bg:              oklch(9% 0.02 260);
+    --cd-bg-input:        oklch(11% 0.02 260);
+    --cd-card-alt:        oklch(12% 0.02 260);
+    --cd-panel:           oklch(13.5% 0.02 260);
+    --cd-card:            oklch(16% 0.02 260);
+    --cd-border-soft:     oklch(20% 0.02 260);
+    --cd-border:          oklch(26% 0.02 260);
+    --cd-text-dimmer:     oklch(45% 0.02 260);
+    --cd-text-dim:        oklch(62% 0.02 260);
+    --cd-text-soft:       oklch(85% 0.02 260);
+    --cd-text-secondary:  oklch(90% 0.01 260);
+    --cd-text:            oklch(96% 0.01 260);
+    --cd-overlay:         oklch(9% 0.02 260 / 0.92);
+    --cd-neutral-bg:      oklch(40% 0.02 260 / 0.4);
+    --cd-tint-orange-strong: oklch(11% 0.03 55);
+    --cd-tint-orange-soft:   oklch(13% 0.03 55);
+    --cd-tint-orange-border: oklch(30% 0.06 55);
+    --cd-tint-orange-track:  oklch(20% 0.04 55);
+    --cd-tint-orange-text:   oklch(78% 0.06 55);
+    --cd-tint-blue-strong:   oklch(11% 0.03 220);
+    --cd-heat-1: oklch(32% 0.06 220);
+    --cd-heat-2: oklch(46% 0.09 220);
+    --cd-heat-3: oklch(60% 0.12 220);
+}
+
+[data-theme="light"] {
+    --cd-bg:              oklch(97% 0.01 260);
+    --cd-bg-input:        oklch(94% 0.01 260);
+    --cd-card-alt:        oklch(95% 0.01 260);
+    --cd-panel:           oklch(93% 0.01 260);
+    --cd-card:            oklch(99% 0.005 260);
+    --cd-border-soft:     oklch(89% 0.01 260);
+    --cd-border:          oklch(82% 0.015 260);
+    --cd-text-dimmer:     oklch(55% 0.02 260);
+    --cd-text-dim:        oklch(42% 0.02 260);
+    --cd-text-soft:       oklch(28% 0.02 260);
+    --cd-text-secondary:  oklch(20% 0.02 260);
+    --cd-text:            oklch(11% 0.02 260);
+    --cd-overlay:         oklch(30% 0.02 260 / 0.75);
+    --cd-neutral-bg:      oklch(70% 0.02 260 / 0.3);
+    --cd-tint-orange-strong: oklch(95% 0.02 55);
+    --cd-tint-orange-soft:   oklch(93% 0.02 55);
+    --cd-tint-orange-border: oklch(78% 0.08 55);
+    --cd-tint-orange-track:  oklch(88% 0.03 55);
+    --cd-tint-orange-text:   oklch(45% 0.1 55);
+    --cd-tint-blue-strong:   oklch(95% 0.02 220);
+    --cd-heat-1: oklch(88% 0.02 220);
+    --cd-heat-2: oklch(78% 0.06 220);
+    --cd-heat-3: oklch(68% 0.1 220);
+}
+
+[data-theme="grey"] {
+    --cd-bg:              oklch(22% 0.02 260);
+    --cd-bg-input:        oklch(25% 0.02 260);
+    --cd-card-alt:        oklch(26% 0.02 260);
+    --cd-panel:           oklch(27% 0.02 260);
+    --cd-card:            oklch(30% 0.02 260);
+    --cd-border-soft:     oklch(35% 0.02 260);
+    --cd-border:          oklch(41% 0.02 260);
+    --cd-text-dimmer:     oklch(58% 0.02 260);
+    --cd-text-dim:        oklch(66% 0.02 260);
+    --cd-text-soft:       oklch(76% 0.02 260);
+    --cd-text-secondary:  oklch(82% 0.01 260);
+    --cd-text:            oklch(90% 0.01 260);
+    --cd-overlay:         oklch(9% 0.02 260 / 0.88);
+    --cd-neutral-bg:      oklch(50% 0.02 260 / 0.4);
+    --cd-tint-orange-strong: oklch(24% 0.03 55);
+    --cd-tint-orange-soft:   oklch(26% 0.03 55);
+    --cd-tint-orange-border: oklch(40% 0.06 55);
+    --cd-tint-orange-track:  oklch(32% 0.04 55);
+    --cd-tint-orange-text:   oklch(72% 0.06 55);
+    --cd-tint-blue-strong:   oklch(24% 0.03 220);
+    --cd-heat-1: oklch(38% 0.06 220);
+    --cd-heat-2: oklch(50% 0.09 220);
+    --cd-heat-3: oklch(64% 0.12 220);
+}
+
 body {
     font-family: Inter, system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    background: var(--cd-bg);
+    color: var(--cd-text);
     -webkit-font-smoothing: antialiased;
 }
 

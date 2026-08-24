@@ -10,12 +10,12 @@ const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '7
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 interface SessionResult { problemId: string; title: string; passed: boolean; }
 
@@ -48,7 +48,7 @@ export default function PracticeSessionCompletePage() {
         <div className={chakraPetch.className} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24
+            backgroundSize: '56px 56px', color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24
         }}>
             <div style={{ maxWidth: 480, width: '100%', textAlign: 'center' }}>
                 <div className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 14 }}>Session complete</div>
@@ -66,7 +66,7 @@ export default function PracticeSessionCompletePage() {
 
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
                     <Link href="/practice" className={jetbrainsMono.className} style={{
-                        background: BLUE, color: 'oklch(9% 0.02 260)', border: 'none', padding: '13px 22px', fontSize: 12, fontWeight: 700,
+                        background: BLUE, color: 'var(--cd-bg)', border: 'none', padding: '13px 22px', fontSize: 12, fontWeight: 700,
                         letterSpacing: '.1em', textTransform: 'uppercase', textDecoration: 'none'
                     }}>
                         New session

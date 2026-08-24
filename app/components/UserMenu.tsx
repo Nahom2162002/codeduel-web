@@ -3,27 +3,35 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from './UpgradeBanner';
+import { useTheme, type Theme } from './ThemeProvider';
 import posthog from 'posthog-js';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const TEXT_DIM = 'var(--cd-text-dim)';
 
 interface UserMenuProps {
     username: string;
     plan: string;
 }
 
+const THEME_OPTIONS: { value: Theme; label: string; icon: string }[] = [
+    { value: 'dark', label: 'Dark', icon: '🌙' },
+    { value: 'grey', label: 'Grey', icon: '◐' },
+    { value: 'light', label: 'Light', icon: '☀' }
+];
+
 export default function UserMenu({ username, plan }: UserMenuProps) {
     const [open, setOpen] = useState(false);
     const [showUpgrade, setShowUpgrade] = useState(false);
     const router = useRouter();
+    const { theme, setTheme } = useTheme();
     const isPro = plan === 'pro';
 
     const handleLogout = () => {
@@ -73,7 +81,7 @@ export default function UserMenu({ username, plan }: UserMenuProps) {
             <div
                 onClick={() => setOpen(o => !o)}
                 className={chakraPetch.className}
-                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, fontSize: 15, fontWeight: 600, color: 'oklch(92% 0.01 260)', userSelect: 'none' }}
+                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, fontSize: 15, fontWeight: 600, color: 'var(--cd-text)', userSelect: 'none' }}
             >
                 {username}
                 <span className={jetbrainsMono.className} style={{ fontSize: 10, color: TEXT_DIM, transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s' }}>▾</span>
@@ -98,6 +106,33 @@ export default function UserMenu({ username, plan }: UserMenuProps) {
                             </>
                         )}
 
+                        <div style={{ padding: '4px 12px 8px' }}>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIM, marginBottom: 6 }}>
+                                Theme
+                            </div>
+                            <div style={{ display: 'flex', gap: 4 }}>
+                                {THEME_OPTIONS.map(opt => (
+                                    <button
+                                        key={opt.value}
+                                        onClick={() => setTheme(opt.value)}
+                                        className={jetbrainsMono.className}
+                                        style={{
+                                            flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                                            border: `1px solid ${theme === opt.value ? BLUE : BORDER}`,
+                                            background: theme === opt.value ? 'oklch(75% 0.15 220 / 0.14)' : 'transparent',
+                                            color: theme === opt.value ? BLUE : TEXT_DIM,
+                                            fontSize: 9, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase',
+                                            padding: '6px 2px', cursor: 'pointer'
+                                        }}
+                                    >
+                                        <span style={{ fontSize: 12 }}>{opt.icon}</span>
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div style={{ height: 1, background: BORDER, margin: '2px 4px 6px' }} />
+
                         <button onClick={handleLogout} className={`${jetbrainsMono.className} cd-menu-item`} style={itemStyle}>
                             Log out
                         </button>
@@ -106,7 +141,7 @@ export default function UserMenu({ username, plan }: UserMenuProps) {
             )}
 
             <style>{`
-                .cd-menu-item:hover:not(:disabled) { background: ${BG} !important; color: oklch(96% 0.01 260) !important; }
+                .cd-menu-item:hover:not(:disabled) { background: ${BG} !important; color: var(--cd-text) !important; }
             `}</style>
 
             {showUpgrade && (

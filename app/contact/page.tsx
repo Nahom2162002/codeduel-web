@@ -2,19 +2,20 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
+import { ThemeToggle } from '../components/ThemeProvider';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
 
 const BLUE = 'oklch(75% 0.15 220)';
 const ORANGE = 'oklch(75% 0.15 55)';
-const BG = 'oklch(9% 0.02 260)';
-const PANEL = 'oklch(13.5% 0.02 260)';
-const CARD = 'oklch(16% 0.02 260)';
-const BORDER = 'oklch(26% 0.02 260)';
-const BORDER_SOFT = 'oklch(20% 0.02 260)';
-const TEXT_DIM = 'oklch(62% 0.02 260)';
-const TEXT_DIMMER = 'oklch(45% 0.02 260)';
+const BG = 'var(--cd-bg)';
+const PANEL = 'var(--cd-panel)';
+const CARD = 'var(--cd-card)';
+const BORDER = 'var(--cd-border)';
+const BORDER_SOFT = 'var(--cd-border-soft)';
+const TEXT_DIM = 'var(--cd-text-dim)';
+const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 function DuelIcon({ size = 28 }: { size?: number }) {
     return (
@@ -56,7 +57,7 @@ const inputStyle: React.CSSProperties = {
     background: BG,
     border: `1px solid ${BORDER}`,
     padding: '13px 14px',
-    color: 'oklch(96% 0.01 260)',
+    color: 'var(--cd-text)',
     fontSize: 13.5,
     fontFamily: 'inherit',
     outline: 'none',
@@ -75,10 +76,10 @@ const labelStyle: React.CSSProperties = {
 const cdStyles = `
     @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
     .cd-nav-link { transition: color .15s; }
-    .cd-nav-link:hover { color: oklch(92% 0.01 260) !important; }
+    .cd-nav-link:hover { color: var(--cd-text) !important; }
     .cd-btn-primary { transition: background .15s; }
     .cd-btn-primary:hover { background: oklch(82% 0.15 220) !important; }
-    .cd-social:hover { color: oklch(92% 0.01 260) !important; }
+    .cd-social:hover { color: var(--cd-text) !important; }
     .cd-input:focus { border-color: ${BLUE} !important; }
     @media (max-width: 768px) {
         .cd-page nav { padding: 12px 20px !important; }
@@ -127,18 +128,18 @@ export default function ContactPage() {
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh', background: BG,
             backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'oklch(96% 0.01 260)'
+            backgroundSize: '56px 56px', color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
 
             <nav style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px 20px',
                 padding: '14px 40px', borderBottom: `1px solid ${BORDER_SOFT}`, position: 'sticky', top: 0,
-                background: 'oklch(9% 0.02 260 / 0.92)', backdropFilter: 'blur(10px)', zIndex: 50
+                background: 'var(--cd-overlay)', backdropFilter: 'blur(10px)', zIndex: 50
             }}>
                 <Link href="/" style={{
                     display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 20,
-                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'oklch(96% 0.01 260)'
+                    letterSpacing: '-0.02em', textDecoration: 'none', color: 'var(--cd-text)'
                 }}>
                     <DuelIcon />
                     <span className={chakraPetch.className}>CodeDuel</span>
@@ -148,15 +149,18 @@ export default function ContactPage() {
                     <Link href="/#features" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Features</Link>
                     <Link href="/#pricing" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Pricing</Link>
                     <Link href="/blog" className="cd-nav-link" style={{ color: 'inherit', textDecoration: 'none' }}>Blog</Link>
-                    <Link href="/contact" className="cd-nav-link" style={{ color: 'oklch(96% 0.01 260)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Contact</Link>
+                    <Link href="/contact" className="cd-nav-link" style={{ color: 'var(--cd-text)', textDecoration: 'none', borderBottom: `2px solid ${BLUE}`, paddingBottom: 4 }}>Contact</Link>
                 </div>
-                <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
-                    background: BLUE, color: 'oklch(9% 0.02 260)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
-                    textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
-                    clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
-                }}>
-                    Start dueling
-                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <ThemeToggle jetbrainsMono={jetbrainsMono.className} textDim={TEXT_DIM} border={BORDER} blue={BLUE} />
+                    <Link href="/register" className={`${jetbrainsMono.className} cd-btn-primary`} style={{
+                        background: BLUE, color: 'var(--cd-bg)', fontSize: 11, fontWeight: 700, letterSpacing: '.16em',
+                        textTransform: 'uppercase', whiteSpace: 'nowrap', padding: '11px 20px', textDecoration: 'none',
+                        clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
+                    }}>
+                        Start dueling
+                    </Link>
+                </div>
             </nav>
 
             <main style={{ maxWidth: 620, margin: '0 auto', padding: '56px 40px 90px' }}>
@@ -240,7 +244,7 @@ export default function ContactPage() {
                             style={{
                                 padding: 15, border: 'none',
                                 background: loading ? 'oklch(75% 0.15 220 / 0.5)' : BLUE,
-                                color: 'oklch(9% 0.02 260)', fontSize: 12, fontWeight: 700,
+                                color: 'var(--cd-bg)', fontSize: 12, fontWeight: 700,
                                 letterSpacing: '.14em', textTransform: 'uppercase',
                                 cursor: loading ? 'not-allowed' : 'pointer',
                                 clipPath: 'polygon(0 0,100% 0,100% 70%,96% 100%,0 100%)'
