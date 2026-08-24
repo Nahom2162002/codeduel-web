@@ -47,8 +47,7 @@ export default function PracticeSessionCompletePage() {
     return (
         <div className={chakraPetch.className} style={{
             minHeight: '100vh', background: BG,
-            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24
+            color: 'var(--cd-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24
         }}>
             <div style={{ maxWidth: 480, width: '100%', textAlign: 'center' }}>
                 <div className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 14 }}>Session complete</div>

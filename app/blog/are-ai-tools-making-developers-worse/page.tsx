@@ -77,8 +77,7 @@ export default function BlogPost() {
     return (
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh', background: BG,
-            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px', color: 'var(--cd-text)'
+            color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
 

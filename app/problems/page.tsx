@@ -164,7 +164,6 @@ export default function ProblemsPage() {
         .cd-sort:hover { color: var(--cd-text-secondary) !important; }
         @media (max-width: 900px) {
             .cd-page .cd-hero { grid-template-columns: 1fr !important; }
-            .cd-page .cd-hero-watermark { display: none !important; }
         }
         @media (max-width: 768px) {
             .cd-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
@@ -204,19 +203,12 @@ export default function ProblemsPage() {
         <div className={`${chakraPetch.className} cd-page`} style={{
             minHeight: '100vh',
             background: BG,
-            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px',
             color: 'var(--cd-text)'
         }}>
             <style>{cdStyles}</style>
             {nav}
 
             <section className="cd-hero" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 40, padding: '48px 40px 30px', maxWidth: 1440, margin: '0 auto', alignItems: 'end', position: 'relative' }}>
-                <div className="cd-hero-watermark" style={{
-                    position: 'absolute', right: 340, top: -16, fontFamily: jetbrainsMono.style.fontFamily, fontSize: 130, fontWeight: 700,
-                    lineHeight: 1, color: BLUE, opacity: 0.05, pointerEvents: 'none', userSelect: 'none', letterSpacing: '-.04em'
-                }}>01001</div>
-
                 <div style={{ position: 'relative' }}>
                     <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, fontSize: 11, letterSpacing: '.26em', textTransform: 'uppercase', color: BLUE }}>
                         <span style={{ width: 20, height: 1, background: BLUE }} />

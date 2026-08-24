@@ -56,8 +56,6 @@ export default function VerifyEmailPage() {
         <div className={`${chakraPetch.className} auth-page`} style={{
             minHeight: '100vh',
             background: BG,
-            backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-            backgroundSize: '56px 56px',
             color: 'var(--cd-text)',
             display: 'flex',
             flexDirection: 'column'
