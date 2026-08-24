@@ -790,11 +790,11 @@ export default function DuelPage() {
                         <select
                             value={language}
                             onChange={e => handleLanguageChange(e.target.value)}
-                            disabled={submitting}
+                            disabled={submitting || timerActive}
                             className={jetbrainsMono.className}
                             style={{
                                 background: PANEL, border: `1px solid ${BORDER}`,
-                                padding: '8px 12px', color: BLUE, fontSize: 12.5, fontWeight: 700, cursor: submitting ? 'default' : 'pointer'
+                                padding: '8px 12px', color: BLUE, fontSize: 12.5, fontWeight: 700, cursor: (submitting || timerActive) ? 'default' : 'pointer'
                             }}
                         >
                             {LANGUAGES.map(lang => <option key={lang.value} value={lang.value}>{lang.label}</option>)}
