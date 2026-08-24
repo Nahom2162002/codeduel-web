@@ -113,8 +113,6 @@ export default function DuelHistoryPage() {
     const pageStyle: React.CSSProperties = {
         minHeight: '100vh',
         background: BG,
-        backgroundImage: `linear-gradient(${BORDER_SOFT} 1px,transparent 1px),linear-gradient(90deg,${BORDER_SOFT} 1px,transparent 1px)`,
-        backgroundSize: '56px 56px',
         color: 'var(--cd-text)'
     };
 
