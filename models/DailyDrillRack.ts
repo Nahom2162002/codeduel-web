@@ -18,6 +18,13 @@ const drillSlotSchema = new Schema({
     status:    { type: String, enum: ['locked', 'ready', 'done'], default: 'locked' },
     content:   { type: Schema.Types.Mixed, default: null },
     startedAt: { type: Date, default: null },
+    // pausedAt is set when the user backs out of an in-progress drill (see
+    // app/api/drills/pause) and cleared back to null the next time they
+    // resume it (see app/api/drills/start) — at which point the gap gets
+    // folded into pausedDurationMs so time spent away never counts toward
+    // either the displayed elapsed time or the cap/scoring calculation.
+    pausedAt:  { type: Date, default: null },
+    pausedDurationMs: { type: Number, default: 0 },
     result:    { type: drillResultSchema, default: null }
 }, { _id: false });
 
