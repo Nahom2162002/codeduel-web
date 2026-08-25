@@ -77,7 +77,7 @@ export default function DrillsPage() {
     const [now, setNow] = useState(Date.now());
 
     const [active, setActive] = useState<{ type: string; content: any; startedAt: string; meta: Slot } | null>(null);
-    const [starting, setStarting] = useState(false);
+    const [startingType, setStartingType] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [submitResult, setSubmitResult] = useState<SubmitResponse | null>(null);
     const [reviewCache, setReviewCache] = useState<Record<string, SubmitResponse>>({});
@@ -112,7 +112,7 @@ export default function DrillsPage() {
     useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
     const startDrill = async (type: string, slot: Slot) => {
-        setStarting(true);
+        setStartingType(type);
         setError('');
         const token = localStorage.getItem('token');
         try {
@@ -122,7 +122,7 @@ export default function DrillsPage() {
                 body: JSON.stringify({ type })
             });
             const data = await res.json();
-            if (data.error) { setError(data.error); setStarting(false); return; }
+            if (data.error) { setError(data.error); setStartingType(null); return; }
             setActive({ type, content: data.content, startedAt: data.startedAt, meta: slot });
             setSubmitResult(null);
             if (type === 'complexity-call' || type === 'off-by-one' || type === 'pattern-match' || type === 'recursion-trace') {
@@ -134,7 +134,7 @@ export default function DrillsPage() {
         } catch {
             setError('Failed to start drill');
         } finally {
-            setStarting(false);
+            setStartingType(null);
         }
     };
 
@@ -487,6 +487,7 @@ export default function DrillsPage() {
                     const done = s.status === 'done';
                     const isActive = s.status === 'ready';
                     const locked = s.status === 'locked';
+                    const isLoading = startingType === s.type;
                     const statusLabel = done ? 'Cleared' : isActive ? 'Ready' : 'Locked';
                     const statusColor = done ? BLUE : isActive ? ORANGE : TEXT_DIMMER;
                     const statusBg = done ? BLUE_BG : isActive ? ORANGE_BG : CARD;
@@ -497,11 +498,22 @@ export default function DrillsPage() {
                             : `Locked · finish drill ${String(i).padStart(2, '0')}`;
                     return (
                         <div key={s.type} className="cd-drill-card" style={{
+                            position: 'relative',
                             border: `1px solid ${isActive ? 'var(--cd-tint-orange-border)' : BORDER}`,
                             background: isActive ? 'linear-gradient(140deg,var(--cd-tint-orange-strong),' + PANEL + ')' : PANEL,
-                            padding: 22, display: 'flex', flexDirection: 'column', gap: 16, opacity: locked ? 0.6 : 1,
+                            padding: 22, display: 'flex', flexDirection: 'column', gap: 16, opacity: locked ? 0.6 : isLoading ? 0.45 : 1,
+                            transition: 'opacity .15s',
                             clipPath: 'polygon(0 0,100% 0,100% 90%,94% 100%,0 100%)', animation: 'cdBootIn .35s ease both'
                         }}>
+                            {isLoading && (
+                                <div style={{
+                                    position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    gap: 10, background: 'var(--cd-overlay)', zIndex: 1
+                                }}>
+                                    <span style={{ width: 7, height: 7, background: ORANGE, borderRadius: '50%', animation: 'cdBlink 0.9s steps(1,end) infinite' }} />
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: ORANGE }}>Loading drill…</span>
+                                </div>
+                            )}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>DRILL {String(i + 1).padStart(2, '0')}</span>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '4px 8px', background: statusBg, color: statusColor }}>{statusLabel}</span>
@@ -518,7 +530,7 @@ export default function DrillsPage() {
                                 <span className={jetbrainsMono.className} style={{ fontSize: 11, color: done ? BLUE : isActive ? 'oklch(75% 0.1 55)' : TEXT_DIMMER }}>{timeLine}</span>
                                 <button
                                     onClick={() => done ? setReviewing(s.type) : isActive ? startDrill(s.type, s) : undefined}
-                                    disabled={locked || starting}
+                                    disabled={locked || startingType !== null}
                                     className={jetbrainsMono.className}
                                     style={{
                                         border: `1px solid ${isActive ? ORANGE : locked ? BORDER : BLUE}`, background: 'transparent',
@@ -527,7 +539,7 @@ export default function DrillsPage() {
                                         clipPath: 'polygon(0 0,100% 0,100% 68%,88% 100%,0 100%)'
                                     }}
                                 >
-                                    {done ? 'Review' : isActive ? (s.started ? 'Resume' : 'Start') : 'Locked'}
+                                    {isLoading ? 'Loading…' : done ? 'Review' : isActive ? (s.started ? 'Resume' : 'Start') : 'Locked'}
                                 </button>
                             </div>
                         </div>

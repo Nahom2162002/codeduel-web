@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from '../../components/UpgradeBanner';
-import { useTheme } from '../../components/ThemeProvider';
+import { useTheme, ThemeToggle } from '../../components/ThemeProvider';
 import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
@@ -214,6 +214,7 @@ export default function SandboxPage() {
                 </Link>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.06em', color: ORANGE, textTransform: 'uppercase' }}>Sandbox · No score, no time limit</span>
+                    <ThemeToggle jetbrainsMono={jetbrainsMono.className} textDim={TEXT_DIM} border={BORDER} blue={BLUE} />
                     <Link href={`/duel/${id}`} className={jetbrainsMono.className} style={{
                         fontSize: 11.5, color: BG, background: BLUE, padding: '7px 16px', fontWeight: 700,
                         letterSpacing: '.06em', textTransform: 'uppercase', textDecoration: 'none',
