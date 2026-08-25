@@ -245,9 +245,6 @@ export default function LandingPage() {
                     <p className={jetbrainsMono.className} style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.85, color: TEXT_DIM, maxWidth: '58ch' }}>
                         &gt; CodeDuel puts you head-to-head against Claude on real coding problems. Same problem. Same time. One winner.
                     </p>
-                    <p className={jetbrainsMono.className} style={{ margin: '0 0 32px', fontSize: 13, lineHeight: 1.85, color: TEXT_DIMMER, maxWidth: '58ch' }}>
-                        &gt; Because the best way to stay sharp in the age of AI is to compete with it.
-                    </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
                         <a href="#how-it-works" className={`${jetbrainsMono.className} cd-btn-ghost`} style={{
                             border: `1px solid ${BORDER}`, color: TEXT_DIM, fontSize: 12, fontWeight: 700, letterSpacing: '.2em',
@@ -476,7 +473,7 @@ export default function LandingPage() {
                     }}>
                         Start dueling
                     </Link>
-                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>$49 lifetime access, no subscription · 3 free duels per day</span>
+                    <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>$30 lifetime access, no subscription</span>
                 </div>
             </section>
 
