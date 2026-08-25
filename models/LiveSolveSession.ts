@@ -15,9 +15,16 @@ const liveSolveSessionSchema = new Schema({
     // trusting whatever pace the submission request claims, since this is
     // what Claude's actual generation was paced against.
     pace:      { type: String, enum: ['slow', 'average', 'fast'], default: 'slow' },
+    // Generated client-side the instant a duel's timer starts (see
+    // startLiveSolve in app/duel/[id]/page.tsx) and echoed back on submission
+    // — lets /api/duels look up the exact session this attempt produced
+    // instead of just "whatever's newest for this problem+language", which
+    // could otherwise return a stale session left over from a problem the
+    // player had switched away from or retried.
+    solveToken: { type: String, default: null },
     createdAt: { type: Date, default: Date.now, expires: 7200 } // auto-expire after 2 hours
 });
 
-liveSolveSessionSchema.index({ userId: 1, problemId: 1, language: 1, createdAt: -1 });
+liveSolveSessionSchema.index({ userId: 1, problemId: 1, language: 1, solveToken: 1 });
 
 export default mongoose.models.LiveSolveSession || mongoose.model('LiveSolveSession', liveSolveSessionSchema);

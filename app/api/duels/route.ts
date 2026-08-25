@@ -146,12 +146,15 @@ export async function POST(req: NextRequest) {
         const { allowed, retryAfterSeconds } = await checkRateLimit(`duel-submit:${user._id}`, 20, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
-        const { problemId, language, userCode, userTime, pace: rawPace } = await req.json();
+        const { problemId, language, userCode, userTime, pace: rawPace, solveToken: rawSolveToken } = await req.json();
 
         if (!problemId || !language || !userCode || userTime === undefined) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400, headers: corsHeaders });
         }
         const submittedPace = isAiPace(rawPace) ? rawPace : DEFAULT_AI_PACE;
+        const solveToken = typeof rawSolveToken === 'string' && rawSolveToken.length > 0 && rawSolveToken.length <= 100
+            ? rawSolveToken
+            : null;
 
         // Reject non-primitive values before they reach a query filter —
         // Mongoose passes '$'-prefixed object keys straight through to MongoDB
@@ -215,13 +218,21 @@ export async function POST(req: NextRequest) {
 
         // Reuse the solution Claude was already streaming live during the user's
         // duel (see /api/duels/live-solve) instead of generating a second one —
-        // falls back to a fresh generation if the user submitted before that
-        // stream finished, or if it never started.
-        const liveSolve = await LiveSolveSession.findOne({
-            userId: user._id,
-            problemId: problem._id,
-            language
-        }).sort({ createdAt: -1 });
+        // matched by the exact solveToken this attempt generated (see
+        // startLiveSolve in app/duel/[id]/page.tsx), not just "whatever's
+        // newest for this problem+language", since that could resolve to a
+        // stale session from a problem the player had switched away from or
+        // retried. Falls back to a fresh generation if the user submitted
+        // before that stream finished, if it never started, or if no token
+        // was sent at all.
+        const liveSolve = solveToken
+            ? await LiveSolveSession.findOne({
+                userId: user._id,
+                problemId: problem._id,
+                language,
+                solveToken
+            })
+            : null;
 
         // Whatever pace Claude actually solved at wins out over the submission's
         // own claim — for a live-streamed solve that's the pace baked into
