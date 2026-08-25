@@ -76,7 +76,7 @@ export default function DrillsPage() {
     const [error, setError] = useState('');
     const [now, setNow] = useState(Date.now());
 
-    const [active, setActive] = useState<{ type: string; content: any; startedAt: string; meta: Slot } | null>(null);
+    const [active, setActive] = useState<{ type: string; content: any; startedAt: string; meta: Slot; pausedDurationMs: number } | null>(null);
     const [startingType, setStartingType] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [submitResult, setSubmitResult] = useState<SubmitResponse | null>(null);
@@ -86,6 +86,38 @@ export default function DrillsPage() {
     const [mcAnswers, setMcAnswers] = useState<any[]>([]);
     const [bigOLang, setBigOLang] = useState('python');
     const [bigOCode, setBigOCode] = useState('');
+
+    // backToRack (below) already pauses on the explicit "Back to rack"
+    // click, but the nav bar's own links (Dashboard, Problems, etc.) unmount
+    // this page directly without going through it — this ref lets the
+    // unmount effect further down see whichever drill was actually active
+    // at that moment, since its own dependency array can't run on unmount.
+    const activeRef = useRef(active);
+    const submitResultRef = useRef(submitResult);
+    useEffect(() => { activeRef.current = active; }, [active]);
+    useEffect(() => { submitResultRef.current = submitResult; }, [submitResult]);
+    const pauseActiveDrill = () => {
+        const a = activeRef.current;
+        if (a && !submitResultRef.current) {
+            const token = localStorage.getItem('token');
+            // keepalive lets this survive the tab closing/unloading — unlike
+            // navigator.sendBeacon, fetch still lets us set the Authorization
+            // header this API needs.
+            fetch('/api/drills/pause', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ type: a.type }),
+                keepalive: true
+            }).catch(() => {});
+        }
+    };
+    useEffect(() => {
+        window.addEventListener('pagehide', pauseActiveDrill);
+        return () => {
+            window.removeEventListener('pagehide', pauseActiveDrill);
+            pauseActiveDrill();
+        };
+    }, []);
 
     const load = useCallback(async () => {
         const token = localStorage.getItem('token');
@@ -123,7 +155,7 @@ export default function DrillsPage() {
             });
             const data = await res.json();
             if (data.error) { setError(data.error); setStartingType(null); return; }
-            setActive({ type, content: data.content, startedAt: data.startedAt, meta: slot });
+            setActive({ type, content: data.content, startedAt: data.startedAt, meta: slot, pausedDurationMs: data.pausedDurationMs || 0 });
             setSubmitResult(null);
             if (type === 'complexity-call' || type === 'off-by-one' || type === 'pattern-match' || type === 'recursion-trace') {
                 setMcAnswers(Array(data.content.items.length).fill(null));
@@ -173,11 +205,28 @@ export default function DrillsPage() {
     // submission through automatically instead of letting the drill run forever.
     useEffect(() => {
         if (!active || submitResult || submitting) return;
-        const elapsed = Math.max(0, Math.round((now - new Date(active.startedAt).getTime()) / 1000));
+        const elapsed = Math.max(0, Math.round((now - new Date(active.startedAt).getTime() - active.pausedDurationMs) / 1000));
         if (elapsed >= active.meta.timeLimitSeconds) submitDrill(true);
     }, [now, active, submitResult, submitting]);
 
-    const backToRack = () => { setActive(null); setSubmitResult(null); setReviewing(null); };
+    // Backing out of a drill that's still running (not yet submitted) pauses
+    // its clock server-side — see app/api/drills/pause — so the time spent
+    // away doesn't count once they resume it. Fire-and-forget: there's
+    // nothing useful to do client-side if this fails, and the rack view
+    // itself doesn't depend on it succeeding.
+    const backToRack = () => {
+        if (active && !submitResult) {
+            const token = localStorage.getItem('token');
+            fetch('/api/drills/pause', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ type: active.type })
+            }).catch(() => {});
+        }
+        setActive(null);
+        setSubmitResult(null);
+        setReviewing(null);
+    };
 
     const cdStyles = `
         @keyframes cdBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
@@ -244,7 +293,7 @@ export default function DrillsPage() {
     if (active || reviewing) {
         const slot = active?.meta || rack.slots.find(s => s.type === reviewing)!;
         const displayResult = submitResult || (reviewing ? reviewCache[reviewing] : null);
-        const elapsedNow = active && !submitResult ? Math.max(0, Math.round((now - new Date(active.startedAt).getTime()) / 1000)) : (displayResult?.result?.elapsedSeconds ?? 0);
+        const elapsedNow = active && !submitResult ? Math.max(0, Math.round((now - new Date(active.startedAt).getTime() - active.pausedDurationMs) / 1000)) : (displayResult?.result?.elapsedSeconds ?? 0);
         const overCap = active ? elapsedNow > slot.timeLimitSeconds : false;
 
         return pageWrap(

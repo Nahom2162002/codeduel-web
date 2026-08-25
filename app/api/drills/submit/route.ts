@@ -92,11 +92,17 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        const elapsedSeconds = Math.max(0, Math.round((Date.now() - new Date(slot.startedAt).getTime()) / 1000));
+        // Subtract any accumulated away-time (see app/api/drills/pause and
+        // the resume branch in app/api/drills/start) so backing out and
+        // coming back later doesn't inflate the recorded time.
+        const rawElapsedMs = Date.now() - new Date(slot.startedAt).getTime() - (slot.pausedDurationMs || 0);
+        const elapsedSeconds = Math.max(0, Math.round(rawElapsedMs / 1000));
         const result = { correctCount: grade.correctCount, totalCount: grade.totalCount, elapsedSeconds, passed: grade.passed };
 
         rack.slots[slotIndex].status = 'done';
         rack.slots[slotIndex].result = result;
+        rack.slots[slotIndex].pausedAt = null;
+        rack.slots[slotIndex].pausedDurationMs = 0;
 
         const nextIndex = slotIndex + 1;
         let nextSlotMeta: any = null;

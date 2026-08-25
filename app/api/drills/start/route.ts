@@ -61,11 +61,20 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'This drill is not unlocked yet' }, { status: 400, headers: corsHeaders });
         }
 
-        // Already generated (e.g. a page refresh mid-drill) — replay the same
-        // content and startedAt instead of regenerating and restarting the clock.
+        // Already generated (e.g. a page refresh mid-drill, or clicking back
+        // into it from the rack) — replay the same content and startedAt
+        // instead of regenerating and restarting the clock. If they'd
+        // explicitly backed out (pausedAt set), fold that away-time into
+        // pausedDurationMs now so it never counts as elapsed time.
         if (slot.content) {
+            if (slot.pausedAt) {
+                slot.pausedDurationMs = (slot.pausedDurationMs || 0) + (Date.now() - new Date(slot.pausedAt).getTime());
+                slot.pausedAt = null;
+                await rack.save();
+            }
             return NextResponse.json({
-                type, content: toClientContent(type, slot.content), startedAt: slot.startedAt
+                type, content: toClientContent(type, slot.content), startedAt: slot.startedAt,
+                pausedDurationMs: slot.pausedDurationMs || 0
             }, { headers: corsHeaders });
         }
 
@@ -75,7 +84,8 @@ export async function POST(req: NextRequest) {
         await rack.save();
 
         return NextResponse.json({
-            type, content: toClientContent(type, content), startedAt: rack.slots[slotIndex].startedAt
+            type, content: toClientContent(type, content), startedAt: rack.slots[slotIndex].startedAt,
+            pausedDurationMs: 0
         }, { headers: corsHeaders });
     } catch (err: any) {
         return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
