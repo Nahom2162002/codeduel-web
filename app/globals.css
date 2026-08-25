@@ -54,6 +54,10 @@
     --cd-text-soft:       oklch(85% 0.02 260);
     --cd-text-secondary:  oklch(90% 0.01 260);
     --cd-text:            oklch(96% 0.01 260);
+    /* Sticky nav's frosted-glass backdrop (paired with backdrop-filter:
+       blur) on the landing/blog/contact pages — a translucent tint of the
+       page's own bg, not a generic dark scrim, so it must track --cd-bg's
+       lightness per theme rather than staying dark everywhere. */
     --cd-overlay:         oklch(9% 0.02 260 / 0.92);
     --cd-neutral-bg:      oklch(40% 0.02 260 / 0.4);
     --cd-tint-orange-strong: oklch(11% 0.03 55);
@@ -80,7 +84,7 @@
     --cd-text-soft:       oklch(28% 0.02 260);
     --cd-text-secondary:  oklch(20% 0.02 260);
     --cd-text:            oklch(11% 0.02 260);
-    --cd-overlay:         oklch(30% 0.02 260 / 0.75);
+    --cd-overlay:         oklch(97% 0.01 260 / 0.85);
     --cd-neutral-bg:      oklch(70% 0.02 260 / 0.3);
     --cd-tint-orange-strong: oklch(95% 0.02 55);
     --cd-tint-orange-soft:   oklch(93% 0.02 55);
@@ -106,7 +110,7 @@
     --cd-text-soft:       oklch(76% 0.02 260);
     --cd-text-secondary:  oklch(82% 0.01 260);
     --cd-text:            oklch(90% 0.01 260);
-    --cd-overlay:         oklch(9% 0.02 260 / 0.88);
+    --cd-overlay:         oklch(22% 0.02 260 / 0.85);
     --cd-neutral-bg:      oklch(50% 0.02 260 / 0.4);
     --cd-tint-orange-strong: oklch(24% 0.03 55);
     --cd-tint-orange-soft:   oklch(26% 0.03 55);
