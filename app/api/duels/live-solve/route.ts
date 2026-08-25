@@ -38,10 +38,13 @@ export async function POST(req: NextRequest) {
         const { allowed, retryAfterSeconds } = await checkRateLimit(`duel-live-solve:${user._id}`, 20, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
-        const { problemId, language, pace: rawPace } = await req.json().catch(() => ({}));
+        const { problemId, language, pace: rawPace, solveToken: rawSolveToken } = await req.json().catch(() => ({}));
         if (!problemId || !language) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400, headers: corsHeaders });
         }
+        const solveToken = typeof rawSolveToken === 'string' && rawSolveToken.length > 0 && rawSolveToken.length <= 100
+            ? rawSolveToken
+            : null;
         const pace = isAiPace(rawPace) ? rawPace : DEFAULT_AI_PACE;
         if (!isValidObjectId(problemId)) {
             return NextResponse.json({ error: 'Invalid problem ID' }, { status: 400, headers: corsHeaders });
@@ -134,7 +137,8 @@ export async function POST(req: NextRequest) {
                             language,
                             aiCode: fullText.trim(),
                             aiTime: (Date.now() - startTime) / 1000,
-                            pace
+                            pace,
+                            solveToken
                         });
                     }
                 } catch {

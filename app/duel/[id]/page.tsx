@@ -278,6 +278,18 @@ export default function DuelPage() {
     const startTimeRef = useRef<number>(0);
     const claudeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const claudeStartRef = useRef<number>(0);
+    // Ties a live-solve stream to the specific duel attempt that kicked it
+    // off (see startLiveSolve/handleSubmit) so /api/duels can look up the
+    // exact matching LiveSolveSession instead of just "whatever's newest for
+    // this problem+language" — the latter went stale whenever a problem was
+    // retried or switched away from before its stream finished.
+    const solveTokenRef = useRef<string>('');
+    // Cancels the in-flight live-solve fetch/stream when the user switches
+    // problems (see the menu below, which navigates to /duel/[id] without
+    // unmounting this component) or leaves the page entirely, so a stale
+    // stream from the PREVIOUS attempt can't keep calling setState and
+    // clobber the next one's fresh "Waiting for you to start" state.
+    const liveSolveAbortRef = useRef<AbortController | null>(null);
     // The Shift+Enter submit shortcut is wired up once, inside Monaco's
     // onMount (see handleEditorMount) — that callback doesn't re-run on
     // every render, so it can't close over fresh `submitting`/`handleSubmit`
@@ -289,6 +301,31 @@ export default function DuelPage() {
     useEffect(() => {
         const token = localStorage.getItem('token');
         if (!token) { router.push('/login'); return; }
+
+        // Switching problems via the in-duel menu (see problemList below)
+        // navigates to /duel/[id] without unmounting this component — Next.js
+        // reuses the same instance across same-route param changes — so
+        // without an explicit reset here, a still-active timer/live-solve
+        // stream from the PREVIOUS problem would bleed into this one instead
+        // of the fresh state a real page load would have. This is also why
+        // Claude sometimes appeared to "finish in 0 seconds" with no code
+        // shown: the new problem inherited timerActive=true from the old one,
+        // so typing never re-triggered startLiveSolve at all.
+        liveSolveAbortRef.current?.abort();
+        if (timerRef.current) clearInterval(timerRef.current);
+        if (claudeTimerRef.current) clearInterval(claudeTimerRef.current);
+        solveTokenRef.current = '';
+        setTimerActive(false);
+        setTimer(0);
+        setSubmitting(false);
+        setError('');
+        setClaudeChars(0);
+        setClaudeCipher('');
+        setClaudeSolving(false);
+        setClaudeDone(false);
+        setClaudeElapsed(0);
+        setLimitReached(false);
+        setPasteBlocked(false);
 
         const loadData = async () => {
             try {
@@ -337,6 +374,8 @@ export default function DuelPage() {
 
     useEffect(() => {
         return () => {
+            liveSolveAbortRef.current?.abort();
+            if (timerRef.current) clearInterval(timerRef.current);
             if (claudeTimerRef.current) clearInterval(claudeTimerRef.current);
             if (pasteBlockedTimerRef.current) clearTimeout(pasteBlockedTimerRef.current);
         };
@@ -346,7 +385,10 @@ export default function DuelPage() {
     // timer. Only ever receives how many characters landed per chunk — never the
     // actual text — so the pane can mirror Claude's real pace without leaking
     // the solution before the user submits their own.
-    const startLiveSolve = async (lang: string, chosenPace: AiPace) => {
+    const startLiveSolve = async (lang: string, chosenPace: AiPace, solveToken: string) => {
+        const controller = new AbortController();
+        liveSolveAbortRef.current = controller;
+
         setClaudeSolving(true);
         setClaudeCipher(obfuscateCode(CLAUDE_PLACEHOLDER[lang] || CLAUDE_PLACEHOLDER.python));
         claudeStartRef.current = Date.now();
@@ -363,7 +405,8 @@ export default function DuelPage() {
                     'Content-Type': 'application/json',
                     authorization: `Bearer ${token}`
                 },
-                body: JSON.stringify({ problemId: id, language: lang, pace: chosenPace })
+                body: JSON.stringify({ problemId: id, language: lang, pace: chosenPace, solveToken }),
+                signal: controller.signal
             });
 
             if (!res.ok || !res.body) return;
@@ -384,11 +427,17 @@ export default function DuelPage() {
                 }
             }
         } catch {
-            // Decorative only — submission still works via the server-side fallback.
+            // Decorative only (including a deliberate abort from switching/leaving
+            // the problem) — submission still works via the server-side fallback.
         } finally {
             if (claudeTimerRef.current) clearInterval(claudeTimerRef.current);
-            setClaudeSolving(false);
-            setClaudeDone(true);
+            // A stale/abandoned run reaching here (problem switched, or the page
+            // left) must not announce "finished" over whatever the next attempt
+            // has already started rendering.
+            if (!controller.signal.aborted) {
+                setClaudeSolving(false);
+                setClaudeDone(true);
+            }
         }
     };
 
@@ -409,7 +458,8 @@ export default function DuelPage() {
                     category: problem.category
                 });
             }
-            startLiveSolve(language, pace);
+            solveTokenRef.current = crypto.randomUUID();
+            startLiveSolve(language, pace, solveTokenRef.current);
         }
     };
 
@@ -514,7 +564,8 @@ export default function DuelPage() {
                     language,
                     userCode: code,
                     userTime,
-                    pace
+                    pace,
+                    solveToken: solveTokenRef.current
                 })
             });
 
