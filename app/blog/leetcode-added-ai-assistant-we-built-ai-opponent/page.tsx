@@ -146,9 +146,8 @@ export default function BlogPost() {
 
                     <p style={prose}>
                         Not because AI assistance is bad. It isn't. But because the problem most developers
-                        actually need to solve right now isn't "how do I get help solving coding problems faster."
-                        It's "how do I make sure my raw problem-solving ability isn't quietly disappearing
-                        while I use AI tools every day."
+                        actually need solved right now isn't "how do I get help solving coding problems faster."
+                        It's "how do I still enjoy doing this at all, now that AI can just do it for me."
                     </p>
 
                     <p style={prose}>
@@ -171,9 +170,9 @@ export default function BlogPost() {
                     </p>
 
                     <p style={prose}>
-                        But for working developers who want to know honestly where their skills stand —
-                        Ask Leet doesn't answer that question. It makes the question harder to answer
-                        because every session has AI assistance baked in.
+                        But for developers who just want an excuse to enjoy writing code again — Ask Leet
+                        doesn't give you that. It removes the one thing that makes a problem worth sitting
+                        with: the struggle, and the small rush of beating it yourself.
                     </p>
 
                     <h2 style={h2}>The Problem With AI Assistance During Practice</h2>
@@ -204,16 +203,16 @@ export default function BlogPost() {
                         structured around developing your independent problem-solving ability —
                         hints that guide you toward the answer rather than tools that generate the
                         answer for you. And when you're ready to test what you've built you switch
-                        to duel mode and find out honestly where you stand.
+                        to duel mode and race your rival instead.
                     </p>
 
                     <p style={prose}>
                         Ask Leet sits at the other end of that spectrum. It's a full AI assistant
                         integrated directly into your practice session — capable of generating
                         solutions, optimizing your code, and explaining approaches on demand.
-                        For learning new concepts that's genuinely useful. But for measuring
-                        whether your unassisted skills are where you want them to be it makes
-                        the answer harder to find, not easier.
+                        For learning new concepts that's genuinely useful. But it turns every
+                        session into you and an assistant, never you against anyone — and there's
+                        no assistant alive that makes a problem feel like a game.
                     </p>
 
                     <h2 style={h2}>What We Built Instead</h2>
@@ -240,10 +239,10 @@ export default function BlogPost() {
                     </p>
 
                     <p style={prose}>
-                        Your ELO rating adjusts after every duel — up when you win, down when you lose,
-                        with harder problems carrying more ELO stakes. After twenty duels you have an
-                        honest number that tells you where your raw coding skills actually stand relative
-                        to AI. Not where they stand with AI help. Where they stand on their own.
+                        Your ELO rating moves after every duel — up when you beat your rival, down when
+                        it beats you, with harder problems carrying bigger stakes. It's not a verdict on
+                        your worth as a developer. It's a running scoreboard against an opponent worth
+                        beating — the same reason a pickup game is more fun than practicing free throws alone.
                     </p>
 
                     <h2 style={h2}>Why the Distinction Matters</h2>
@@ -289,14 +288,14 @@ export default function BlogPost() {
 
                     <p style={prose}>
                         Use Ask Leet when you're learning something new and want AI to help you
-                        understand it. Use CodeDuel when you want to know honestly where your
-                        unassisted skills stand and push yourself to improve them.
+                        understand it. Use CodeDuel when you want an opponent that makes solving
+                        the problem yourself feel worth doing again.
                     </p>
 
                     <p style={prose}>
                         Both are valuable. But in a world where every tool is adding AI assistance,
-                        the tools that measure and develop what you can do without AI are
-                        becoming more important, not less.
+                        the tools that give you something to push against — instead of something
+                        that does the pushing for you — are becoming more important, not less.
                     </p>
 
                     <p style={prose}>
@@ -316,11 +315,11 @@ export default function BlogPost() {
                     }}>
                         <p style={{ fontSize: 24, margin: '0 0 12px' }}>⚔️</p>
                         <h3 className={chakraPetch.className} style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '-0.01em' }}>
-                            Find out where your unassisted skills stand
+                            Race a rival who won't do it for you
                         </h3>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.75, margin: '0 0 22px' }}>
-                            CodeDuel puts you head-to-head against AI on real coding problems.
-                            No hints. No assistance. Just your ELO rating at the end.
+                            CodeDuel pairs you with an AI rival on real coding problems.
+                            No hints, no assistance — just the two of you racing, and an ELO that keeps score.
                         </p>
                         <Link
                             href="/register"

@@ -1,6 +1,6 @@
 # CodeDuel
 
-**CodeDuel** puts you head-to-head against AI on real coding problems. Same problem, same time, one winner — the idea being that the best way to know if AI is making you worse at coding is to race it directly and get an honest, scored answer.
+**CodeDuel** pairs you with an AI rival for real coding problems. Same problem, same time, one winner — built for developers who've felt AI quietly sucking the fun out of coding, and want an excuse to enjoy writing code again instead of another benchmark to pass.
 
 Live at [duelai.dev](https://duelai.dev).
 

@@ -250,12 +250,11 @@ export default function BlogPost() {
                     </p>
 
                     <p style={prose}>
-                        <strong style={{ color: 'var(--cd-text)' }}>Competing against AI directly.</strong> This is the
-                        approach we built CodeDuel around. If you want to know honestly how your raw coding skills
-                        compare to the AI you use every day, compete against it directly. Same problem,
-                        same time, scored on correctness, speed, and code quality. Your ELO rating gives you
-                        an honest picture of where you stand and your dashboard shows you exactly which
-                        categories need the most work.
+                        <strong style={{ color: 'var(--cd-text)' }}>Racing AI instead of leaning on it.</strong> This is the
+                        approach we built CodeDuel around. Instead of asking AI to help you solve a problem, pick a pace
+                        and race it — same problem, same time, scored on correctness, speed, and code quality. It turns
+                        "practice" back into something you actually want to do, and your dashboard shows you exactly
+                        which categories need the most work along the way.
                     </p>
 
                     <p style={prose}>
@@ -287,11 +286,11 @@ export default function BlogPost() {
                     }}>
                         <p style={{ fontSize: 24, margin: '0 0 12px' }}>⚔️</p>
                         <h3 className={chakraPetch.className} style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '-0.01em' }}>
-                            Find out where you stand
+                            Race a rival instead
                         </h3>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.75, margin: '0 0 22px' }}>
-                            CodeDuel puts you head-to-head against AI on real coding problems.
-                            Your ELO rating gives you an honest answer to the question this article asks.
+                            CodeDuel pairs you with an AI rival on real coding problems — same problem, same time, one winner.
+                            It won't settle the question this article raises, but it might remind you why you liked coding in the first place.
                         </p>
                         <Link
                             href="/register"

@@ -7,8 +7,8 @@ import { ThemeProvider, THEME_INIT_SCRIPT } from './components/ThemeProvider';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-    title: 'CodeDuel - Compete Against AI to Stay Sharp',
-    description: 'Practice coding by competing against AI. Keep your skills sharp in the age of AI.',
+    title: 'CodeDuel - Race a Rival, Make Coding Fun Again',
+    description: 'A fun AI rival that races you on real coding problems. Built for developers who miss loving code, not a benchmark to judge you against.',
     verification: {
         google: 'Kr3bEF23xev5Jk7PTQNamMlUovmkOtl52JACxVul1VQ'
     }

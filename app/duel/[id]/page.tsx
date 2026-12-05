@@ -751,7 +751,7 @@ export default function DuelPage() {
                             clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                         }}
                     >
-                        {submitting ? 'Dueling AI...' : 'Submit ▸'}
+                        {submitting ? 'Dueling your rival...' : 'Submit ▸'}
                     </button>
                 </div>
             </nav>
@@ -816,7 +816,7 @@ export default function DuelPage() {
                             padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12
                         }}>
                             <div style={{ fontSize: 13.5, color: 'var(--cd-text-soft)' }}>
-                                AI is coding<span className={jetbrainsMono.className}>{'.'.repeat(aiDots)}</span>
+                                Your rival is coding<span className={jetbrainsMono.className}>{'.'.repeat(aiDots)}</span>
                             </div>
                         </div>
                     )}
@@ -900,7 +900,7 @@ export default function DuelPage() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <DuelIcon size={15} />
-                            <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>AI</span>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Rival</span>
                         </div>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                             <span style={{
@@ -919,7 +919,7 @@ export default function DuelPage() {
                     {!timerActive && (
                         <div style={{ padding: '12px 20px', borderBottom: `1px solid ${BORDER}`, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
                             <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
-                                AI's pace
+                                Rival's pace
                             </span>
                             <div style={{ display: 'flex', gap: 6 }}>
                                 {AI_PACES.map(p => (
