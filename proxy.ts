@@ -19,7 +19,7 @@ function corsHeadersFor(origin: string | null) {
     };
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
     if (request.nextUrl.pathname === '/api/stripe/webhook') {
         return NextResponse.next();
     }
