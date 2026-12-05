@@ -35,3 +35,19 @@ export const AI_PACE_ELO_MULTIPLIER: Record<AiPace, number> = {
 export function isAiPace(value: unknown): value is AiPace {
     return value === 'slow' || value === 'average' || value === 'fast';
 }
+
+// Extra slowdown layered on top of whatever pace the player picked, scaled
+// by problem difficulty — harder problems already carry a bigger ELO swing
+// (see calculateEloChange in app/api/duels/route.ts), so the rival eases off
+// the gas a little more as difficulty climbs rather than piling pressure on
+// both axes at once. Easy stays at the player's chosen pace exactly.
+export const DIFFICULTY_TIME_MULTIPLIER: Record<string, number> = {
+    easy: 1.0,
+    medium: 1.15,
+    hard: 1.3
+};
+
+export function getAiTimeMultiplier(pace: AiPace, difficulty: string): number {
+    const difficultyMultiplier = DIFFICULTY_TIME_MULTIPLIER[difficulty] ?? 1.0;
+    return AI_PACE_TIME_MULTIPLIER[pace] * difficultyMultiplier;
+}

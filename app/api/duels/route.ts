@@ -11,7 +11,7 @@ import { buildSolutionPrompt } from '@/lib/aiSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { executeCode, wrapWithIO } from '@/lib/codeExecution';
 import { redactHiddenTestCases } from '@/lib/redactHiddenTestCases';
-import { AI_PACE_ELO_MULTIPLIER, AI_PACE_TIME_MULTIPLIER, DEFAULT_AI_PACE, isAiPace, type AiPace } from '@/lib/aiPaceHandicap';
+import { AI_PACE_ELO_MULTIPLIER, DEFAULT_AI_PACE, getAiTimeMultiplier, isAiPace, type AiPace } from '@/lib/aiPaceHandicap';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const corsHeaders = {
@@ -46,7 +46,7 @@ async function getAiSolution(problem: any, language: string, pace: AiPace): Prom
     // and already bakes the handicap into its own elapsed time) — no live pane is
     // shown here, so the handicap is applied to the reported number directly rather
     // than by literally making the server wait longer for no visible reason.
-    const aiTime = ((Date.now() - startTime) / 1000) * AI_PACE_TIME_MULTIPLIER[pace];
+    const aiTime = ((Date.now() - startTime) / 1000) * getAiTimeMultiplier(pace, problem.difficulty);
     const content = message.content[0];
     const rawCode = content.type === 'text' ? content.text.trim() : '';
 
