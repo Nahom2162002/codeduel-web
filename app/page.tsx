@@ -46,14 +46,14 @@ const AI_CODE = `def two_sum(nums, target):
 const LEVELS = [
     { lv: 'LV01', title: 'Pick a problem', desc: 'Choose from 120+ problems across 36 categories and 3 difficulty levels. New problems added regularly.' },
     { lv: 'LV02', title: 'Write your solution', desc: 'Code in the browser with a full VS Code-style editor. 9 languages supported, including Python, JavaScript, TypeScript, Java, C++, and Go.' },
-    { lv: 'LV03', title: 'Submit and duel', desc: 'Hit submit and AI races to solve the same problem. Both solutions run against the same test cases.' },
-    { lv: 'LV04', title: 'See who won', desc: 'Results show scores side by side. AI explains its approach so you actually learn something every time.' }
+    { lv: 'LV03', title: 'Race your rival', desc: 'Hit submit and your rival races to solve the same problem, live, right next to you. Both solutions run against the same test cases.' },
+    { lv: 'LV04', title: 'See who won', desc: 'Results show scores side by side. Your rival explains its approach so you actually learn something every time.' }
 ];
 
 const FEATURES = [
-    { title: 'Real Competition', desc: 'You and AI receive the same problem simultaneously. Both start coding. One wins.', pro: false },
+    { title: 'A Real Rival', desc: 'You and your rival get the same problem at the same time. Both start coding. One wins — bragging rights included.', pro: false },
     { title: 'Scored on 3 Dimensions', desc: 'Correctness, speed, and code quality — the same way a real code review works.', pro: false },
-    { title: 'Learn From AI', desc: 'After every duel AI explains its approach and where your solution could improve.', pro: false },
+    { title: 'Learn From Your Rival', desc: 'After every duel your rival explains its approach and where your solution could improve.', pro: false },
     { title: 'ELO Rating System', desc: 'Your rating goes up when you win and down when you lose — just like chess.', pro: true },
     { title: 'Weak Spot Detection', desc: 'Your dashboard identifies which categories you consistently lose in and surfaces practice problems.', pro: true },
     { title: 'Progress Dashboard', desc: 'Track your win rate, streak, ELO over time, and performance by difficulty and category.', pro: true },
@@ -237,13 +237,13 @@ export default function LandingPage() {
                 <div>
                     <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE }}>
                         <span style={{ width: 20, height: 1, background: BLUE }} />
-                        <span>[ CODING PRACTICE // BUILT FOR THE AI ERA ]</span>
+                        <span>[ CODING, BUT FUN AGAIN ]</span>
                     </div>
                     <h1 style={{ fontSize: 60, fontWeight: 700, margin: '0 0 20px', lineHeight: 1.02, textTransform: 'uppercase' }}>
-                        Think you can out-code <span style={{ color: ORANGE }}>AI</span>? Give it your best shot<span style={{ color: BLUE }}>_</span>
+                        Remember when coding was <span style={{ color: ORANGE }}>fun</span>? Race your rival and find out again<span style={{ color: BLUE }}>_</span>
                     </h1>
                     <p className={jetbrainsMono.className} style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.85, color: TEXT_DIM, maxWidth: '58ch' }}>
-                        &gt; CodeDuel puts you head-to-head against AI on real coding problems. Same problem. Same time. One winner.
+                        &gt; CodeDuel pairs you with an AI rival on real coding problems. Same problem. Same time. One winner — and an excuse to actually enjoy writing code again.
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
                         <a href="#how-it-works" className={`${jetbrainsMono.className} cd-btn-ghost`} style={{
@@ -281,7 +281,7 @@ export default function LandingPage() {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'var(--cd-tint-orange-strong)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                     <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>AI</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>Rival</span>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>solution.py</span>
                                 </div>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
@@ -318,7 +318,7 @@ export default function LandingPage() {
                     }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel complete</div>
                         <div className={chakraPetch.className} style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '-0.01em', color: winnerColor }}>
-                            {youWon ? 'You Win' : 'AI Wins'}
+                            {youWon ? 'You Win' : 'Rival Wins'}
                         </div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginTop: 10 }}>
                             {scoreYou} <span style={{ color: TEXT_DIMMER }}>—</span> {scoreAi}
@@ -347,7 +347,7 @@ export default function LandingPage() {
                         </video>
                     </div>
                     <p className={jetbrainsMono.className} style={{ textAlign: 'center', fontSize: 12, color: TEXT_DIMMER, marginTop: 14, marginBottom: 0 }}>
-                        A real duel against AI — same problem, same time, scored side by side on correctness, speed, and code quality.
+                        A real duel against your rival — same problem, same time, scored side by side on correctness, speed, and code quality.
                     </p>
                 </div>
             </section>
@@ -381,9 +381,9 @@ export default function LandingPage() {
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20, marginBottom: 26 }}>
                     <div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE, marginBottom: 12 }}>[ MODULE MANIFEST ]</div>
-                        <h2 style={{ fontSize: 40, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Everything you need to stay sharp<span style={{ color: BLUE }}>_</span></h2>
+                        <h2 style={{ fontSize: 40, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Everything you need to enjoy this again<span style={{ color: BLUE }}>_</span></h2>
                     </div>
-                    <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIM }}>&gt; Free to start. Upgrade for the full competitive loop.</span>
+                    <span className={jetbrainsMono.className} style={{ fontSize: 12, color: TEXT_DIM }}>&gt; Free to start. Upgrade for the full rival-racing loop.</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
                     {FEATURES.map((f, i) => (
@@ -408,12 +408,12 @@ export default function LandingPage() {
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER }}>Legacy drill platforms</span>
                         <span style={{ fontSize: 24, fontWeight: 700, textTransform: 'uppercase', color: TEXT_DIM }}>LeetCode: you vs. a timer</span>
-                        <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.85, color: TEXT_DIMMER }}>Built for interview prep. No AI opponent. Nothing to compare your solution against once the tests go green.</span>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.85, color: TEXT_DIMMER }}>Built for interview prep. No opponent, no banter. Nothing but a green checkmark once the tests pass.</span>
                     </div>
                     <div style={{ border: `1px solid oklch(75% 0.15 220 / 0.4)`, background: `linear-gradient(150deg,${CARD},${BG})`, padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 12, clipPath: 'polygon(0 0,100% 0,100% 92%,96% 100%,0 100%)' }}>
                         <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: BLUE }}>This platform</span>
-                        <span style={{ fontSize: 24, fontWeight: 700, textTransform: 'uppercase', color: 'var(--cd-text)' }}>CodeDuel: you vs. the machine</span>
-                        <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.85, color: TEXT_DIM }}>Built for staying sharp. Real competition, a scored diff of both solutions, and an explanation of the approach you missed.</span>
+                        <span style={{ fontSize: 24, fontWeight: 700, textTransform: 'uppercase', color: 'var(--cd-text)' }}>CodeDuel: you vs. a rival</span>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 12, lineHeight: 1.85, color: TEXT_DIM }}>Built to make coding fun again. Real competition, bragging rights, and an explanation of the approach you missed — not a verdict on whether you still "have it."</span>
                     </div>
                 </div>
             </section>
@@ -461,10 +461,10 @@ export default function LandingPage() {
             <section style={{ maxWidth: 1440, margin: '0 auto', padding: '0 40px 64px' }}>
                 <div style={{ border: '1px solid var(--cd-tint-orange-border)', background: `linear-gradient(120deg,var(--cd-tint-orange-strong),${BG})`, padding: '52px 44px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 60, background: `linear-gradient(180deg,${ORANGE_BG},transparent)`, animation: 'cdScanSweep 9s linear infinite', pointerEvents: 'none' }} />
-                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: ORANGE }}>[ FINAL DIAGNOSTIC ]</span>
-                    <h2 style={{ fontSize: 44, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Ready to find out?<span style={{ color: ORANGE }}>_</span></h2>
+                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: ORANGE }}>[ READY WHEN YOU ARE ]</span>
+                    <h2 style={{ fontSize: 44, fontWeight: 700, margin: 0, textTransform: 'uppercase', lineHeight: 1 }}>Ready to have fun again?<span style={{ color: ORANGE }}>_</span></h2>
                     <p className={jetbrainsMono.className} style={{ margin: 0, maxWidth: '62ch', fontSize: 13, lineHeight: 1.85, color: 'oklch(78% 0.04 55)' }}>
-                        &gt; Every developer using AI tools wonders whether their raw skill is slipping. CodeDuel gives you an honest reading — and a way to move it.
+                        &gt; If AI has been doing the coding for you, it's easy to forget why you liked this in the first place. Race a rival that makes it fun to find out again.
                     </p>
                     <Link href="/register" className={`${jetbrainsMono.className} cd-btn-orange`} style={{
                         background: ORANGE, color: 'var(--cd-bg)', fontSize: 12, fontWeight: 700, letterSpacing: '.22em',

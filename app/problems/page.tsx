@@ -443,7 +443,7 @@ export default function ProblemsPage() {
             </section>
 
             <footer style={{ borderTop: `1px solid ${BORDER_SOFT}`, padding: '26px 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, maxWidth: 1440, margin: '0 auto', flexWrap: 'wrap' }}>
-                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>CodeDuel — stay sharp</span>
+                <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: TEXT_DIMMER }}>CodeDuel — race your rival</span>
                 <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 20, fontSize: 11, color: TEXT_DIMMER }}>
                     <Link href="/privacy?from=problems" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy</Link>
                     <Link href="/terms?from=problems" style={{ color: 'inherit', textDecoration: 'none' }}>Terms</Link>

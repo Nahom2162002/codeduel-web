@@ -439,7 +439,7 @@ export default function ReviewPage() {
                     Diagnostics Bay<span style={{ color: BLUE }}>_</span>
                 </h1>
                 <p className={jetbrainsMono.className} style={{ margin: '0 0 32px', fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '64ch' }}>
-                    &gt; Two ways to sharpen up: get AI's eyes on code you wrote, or find the defects in a planted submission before the analyzer does.
+                    &gt; Two ways to get better without the pressure of a duel: get AI's eyes on code you wrote, or find the defects in a planted submission before the analyzer does.
                 </p>
 
                 <div className="cd-mode-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 30, maxWidth: 760 }}>

@@ -18,14 +18,21 @@ const TEXT_DIMMER = 'var(--cd-text-dimmer)';
 
 export const metadata: Metadata = {
     title: 'Blog — CodeDuel',
-    description: 'Thoughts on coding, AI tools, and staying sharp as a developer in the age of AI.',
+    description: 'Thoughts on coding, AI tools, and finding your love for writing code again.',
 };
 
 const POSTS = [
     {
+        slug: 'why-codeduel-is-becoming-a-rival-not-a-benchmark',
+        title: 'Why CodeDuel Is Becoming a Rival, Not a Benchmark',
+        description: 'We built CodeDuel to give you an honest reading on your skills next to AI. That framing was making people feel worse, not better. Here\'s what we\'re changing, and why.',
+        date: 'December 2026',
+        readTime: '4 min read'
+    },
+    {
         slug: 'leetcode-added-ai-assistant-we-built-ai-opponent',
         title: 'LeetCode Added an AI Assistant. We Built an AI Opponent. Here\'s Why That Matters.',
-        description: 'Ask Leet helps you solve coding problems. CodeDuel makes you compete against AI instead. The difference is more important than it sounds.',
+        description: 'Ask Leet helps you solve coding problems. CodeDuel gives you a rival to race instead. The difference is more important than it sounds.',
         date: 'August 2026',
         readTime: '5 min read'
     },
@@ -140,7 +147,7 @@ export default function BlogPage() {
                     Blog<span style={{ color: BLUE }}>_</span>
                 </h1>
                 <p className={jetbrainsMono.className} style={{ fontSize: 14, color: TEXT_DIM, margin: '0 0 48px', lineHeight: 1.85, maxWidth: '58ch' }}>
-                    &gt; Thoughts on coding, AI tools, and staying sharp as a Developer.
+                    &gt; Thoughts on coding, AI tools, and finding your love for writing code again.
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
