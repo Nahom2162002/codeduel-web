@@ -1,6 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 
-// The ground-truth defects Claude planted when generating the sample —
+// The ground-truth defects the AI planted when generating the sample —
 // never sent to the client until the session is submitted, so "locked
 // until submit" is a real guarantee, not just a UI convention.
 const findingSchema = new Schema({

@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
         userId = user._id.toString();
 
-        // Each sample is a real Claude generation call — same abuse-guard shape as review/submit.
+        // Each sample is a real AI generation call — same abuse-guard shape as review/submit.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`diagnostics-start:${user._id}`, 20, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
         const language = isValidLanguage(rawLanguage) ? rawLanguage : 'python';
 
         // Free users get 1 Diagnostics sample per day — reserved here, before
-        // the (real, costly) Claude generation call, so a maxed-out free user
+        // the (real, costly) AI generation call, so a maxed-out free user
         // can't rack up generation calls that will just get thrown away.
         if (user.plan === 'free') {
             dayKey = new Date();

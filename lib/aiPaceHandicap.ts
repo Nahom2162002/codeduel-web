@@ -1,9 +1,9 @@
-// The player picks Claude's pace before each duel (app/duel/[id]/page.tsx) —
+// The player picks the AI's pace before each duel (app/duel/[id]/page.tsx) —
 // this used to scale with problem difficulty automatically, but that meant
 // there was no way to reward someone for choosing a fairer fight. Now it's
 // entirely the player's call: Slow is the safe, no-frills default; Average
 // and Fast are deliberate risk/reward picks — a smaller time handicap makes
-// Claude a tougher opponent, so the ELO swing scales up to match, win or
+// the AI a tougher opponent, so the ELO swing scales up to match, win or
 // lose. Without that second multiplier, always picking the biggest handicap
 // would be a strictly dominant strategy for padding a win record.
 export type AiPace = 'slow' | 'average' | 'fast';
@@ -12,7 +12,7 @@ export const AI_PACES: AiPace[] = ['slow', 'average', 'fast'];
 
 export const DEFAULT_AI_PACE: AiPace = 'slow';
 
-// How much slower Claude's reported/visible solve time is stretched. Fast
+// How much slower the AI's reported/visible solve time is stretched. Fast
 // stays pinned at 1.0 (genuinely real-time, real pace) as the fixed
 // reference point everything else is a handicap relative to — Average and
 // Slow are pushed well past it rather than clustered close by, since a real

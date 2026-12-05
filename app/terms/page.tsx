@@ -121,7 +121,7 @@ export default function TermsOfService() {
                     </Section>
 
                     <Section n="02" id="service" title="Description of Service">
-                        <p style={P}>CodeDuel is a web platform for practicing and maintaining programming skills. Its core mode, Duels, pits you head-to-head against Claude AI on coding problems. CodeDuel also offers several solo training modes: Guided Practice, where Claude tutors you through a problem with escalating hints, either from a queue built from your weak spots or one you pick yourself, Daily Drills, a Sandbox for free-form testing, Flashcards for pattern recognition, and Code Review, where you submit code you've already written for AI feedback. CodeDuel offers a free tier and a paid Pro tier with additional features. We reserve the right to modify, suspend, or discontinue any part of the service at any time.</p>
+                        <p style={P}>CodeDuel is a web platform for practicing and maintaining programming skills. Its core mode, Duels, pits you head-to-head against AI on coding problems. CodeDuel also offers several solo training modes: Guided Practice, where AI tutors you through a problem with escalating hints, either from a queue built from your weak spots or one you pick yourself, Daily Drills, a Sandbox for free-form testing, Flashcards for pattern recognition, and Code Review, where you submit code you've already written for AI feedback. CodeDuel offers a free tier and a paid Pro tier with additional features. We reserve the right to modify, suspend, or discontinue any part of the service at any time.</p>
                     </Section>
 
                     <Section n="03" id="account" title="Account Registration">
@@ -149,8 +149,8 @@ export default function TermsOfService() {
                     <Section n="06" id="submissions" title="Code Submissions">
                         <p style={P_MB}>By submitting code on CodeDuel — whether in a Duel, Guided Practice, Daily Drills, Sandbox, or Code Review — you grant us a limited license to:</p>
                         <ul style={UL}>
-                            <li>Execute your code against test cases via our sandboxed execution environment (not applicable to Code Review, which is evaluated by Claude without executing your code)</li>
-                            <li>Send your code to Claude AI for quality evaluation, comparison, hints, or review feedback</li>
+                            <li>Execute your code against test cases via our sandboxed execution environment (not applicable to Code Review, which is evaluated by AI without executing your code)</li>
+                            <li>Send your code to AI for quality evaluation, comparison, hints, or review feedback</li>
                             <li>Store your submissions as part of your activity history</li>
                         </ul>
                         <p style={P_MB}>Code Review is intended for code you've already written, including code written outside of CodeDuel — from LeetCode, an interview, or your job. You confirm that you have the right to submit any such code for review.</p>
@@ -170,7 +170,7 @@ export default function TermsOfService() {
                     </Section>
 
                     <Section n="08" id="ai" title="AI-Generated Content">
-                        <p style={P}>CodeDuel uses Anthropic's Claude AI to generate competing solutions in Duels, evaluate code quality, provide tutoring hints in Guided Practice, and review submissions in Code Review mode. Claude's output is generated in real time and may vary between sessions. We do not guarantee the accuracy or optimality of AI-generated solutions, hints, or reviews. The educational explanations provided by Claude are for learning purposes only and should not be taken as definitive best practices.</p>
+                        <p style={P}>CodeDuel uses Anthropic's AI to generate competing solutions in Duels, evaluate code quality, provide tutoring hints in Guided Practice, and review submissions in Code Review mode. The AI's output is generated in real time and may vary between sessions. We do not guarantee the accuracy or optimality of AI-generated solutions, hints, or reviews. The educational explanations provided by the AI are for learning purposes only and should not be taken as definitive best practices.</p>
                     </Section>
 
                     <Section n="09" id="warranties" title="Disclaimer of Warranties">

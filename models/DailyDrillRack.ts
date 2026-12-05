@@ -12,7 +12,7 @@ const drillResultSchema = new Schema({
 // it's only ever sent to the client with the answer fields stripped (see
 // app/api/drills/rack and start-slot), the same "locked until submit"
 // principle as Diagnostics Bay. Generated lazily on start, not upfront, so a
-// slot the user never reaches costs zero Claude calls.
+// slot the user never reaches costs zero AI calls.
 const drillSlotSchema = new Schema({
     type:      { type: String, required: true },
     status:    { type: String, enum: ['locked', 'ready', 'done'], default: 'locked' },

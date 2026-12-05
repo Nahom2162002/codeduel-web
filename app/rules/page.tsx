@@ -59,21 +59,21 @@ const TOC = [
 const STEPS = [
     { n: 'STEP 01', label: 'Identical problem issued to both parties' },
     { n: 'STEP 02', label: 'You write and submit in the browser editor' },
-    { n: 'STEP 03', label: 'Claude compiles a fresh solution' },
+    { n: 'STEP 03', label: 'AI compiles a fresh solution' },
     { n: 'STEP 04', label: 'Both run the same hidden tests, scored side by side' },
 ];
 
 const SCORING = [
     { name: 'Correctness', pts: 50, w: '50%', color: BLUE, desc: 'The percentage of hidden test cases your code passes, scaled to 50 points.' },
-    { name: 'Speed', pts: 10, w: '10%', color: ORANGE, desc: 'Not raw clock time — scored relative to how long Claude took, so beating a slow solve is worth more than beating a fast one.' },
-    { name: 'Code quality', pts: 40, w: '40%', color: BLUE, desc: 'Claude reviews both solutions on time complexity, space complexity, readability, edge-case handling and overall elegance.' },
+    { name: 'Speed', pts: 10, w: '10%', color: ORANGE, desc: 'Not raw clock time — scored relative to how long the AI took, so beating a slow solve is worth more than beating a fast one.' },
+    { name: 'Code quality', pts: 40, w: '40%', color: BLUE, desc: 'The AI reviews both solutions on time complexity, space complexity, readability, edge-case handling and overall elegance.' },
 ];
 
 // Picked per duel, before you start typing — see lib/aiPaceHandicap.ts.
 const PACE_OPTIONS = [
     { name: 'Slow', time: '5.0×', elo: '1.0×', desc: 'Biggest time handicap. Standard ELO — the safe default.' },
     { name: 'Average', time: '4.3×', elo: '1.15×', desc: 'Smaller handicap, bigger ELO swings either way.' },
-    { name: 'Fast', time: '3.5×', elo: '1.3×', desc: 'No handicap, Claude at full speed. Biggest ELO swings either way.' },
+    { name: 'Fast', time: '3.5×', elo: '1.3×', desc: 'No handicap, AI at full speed. Biggest ELO swings either way.' },
 ];
 
 const PLANS = [
@@ -99,7 +99,7 @@ const PROHIBITED = [
 const SPECS = [
     { label: 'Languages', value: 'Python · JavaScript · TypeScript · Java · C++ · C · C# · Rust · Go' },
     { label: 'Sandbox limits', value: '5s CPU time and 128MB memory per test case' },
-    { label: 'Opponent behaviour', value: "Claude writes a fresh solution every duel — never cached, never identical, even on the same problem" },
+    { label: 'Opponent behaviour', value: "The AI writes a fresh solution every duel — never cached, never identical, even on the same problem" },
 ];
 
 export default function RulesPage() {
@@ -182,7 +182,7 @@ export default function RulesPage() {
                     Rules &amp; Scoring<span style={{ color: BLUE }}>_</span>
                 </h1>
                 <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '66ch' }}>
-                    &gt; How a duel runs, how the analyzer scores you against Claude, and what's expected of you as an operator.
+                    &gt; How a duel runs, how the analyzer scores you against AI, and what's expected of you as an operator.
                 </p>
             </section>
 
@@ -203,7 +203,7 @@ export default function RulesPage() {
                         <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: BLUE, marginBottom: 12 }}>01 · Duel protocol</div>
                         <h2 style={{ fontSize: 26, fontWeight: 700, margin: '0 0 14px', textTransform: 'uppercase' }}>How a duel works</h2>
                         <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12.5, lineHeight: 1.9, color: TEXT_DIM, maxWidth: '78ch' }}>
-                            You and Claude receive the identical problem at the identical moment. You write your solution in the browser editor and hit Submit; Claude compiles its own. Both run against the same hidden test cases, and results are scored side by side.
+                            You and AI receive the identical problem at the identical moment. You write your solution in the browser editor and hit Submit; AI compiles its own. Both run against the same hidden test cases, and results are scored side by side.
                         </p>
                         <div className="cd-steps-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginTop: 24 }}>
                             {STEPS.map(s => (
@@ -239,9 +239,9 @@ export default function RulesPage() {
                             &gt; Higher total takes the duel. A draw fires only on an exact tie — one point decides otherwise. ELO then moves with the result and the problem's difficulty: wide swings on Hard, narrow on Easy. Draws always return +5.
                         </div>
 
-                        <h3 style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', margin: '28px 0 14px', color: 'var(--cd-text)' }}>Claude's pace</h3>
+                        <h3 style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', margin: '28px 0 14px', color: 'var(--cd-text)' }}>AI's pace</h3>
                         <p className={jetbrainsMono.className} style={{ margin: '0 0 16px', fontSize: 12, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '80ch' }}>
-                            Picked before you start typing. A smaller handicap makes Claude a tougher opponent, so the ELO change from the result — win, loss, or draw — scales up to match. Always picking the biggest handicap keeps things safe, but caps how much a win is worth.
+                            Picked before you start typing. A smaller handicap makes AI a tougher opponent, so the ELO change from the result — win, loss, or draw — scales up to match. Always picking the biggest handicap keeps things safe, but caps how much a win is worth.
                         </p>
                         <div className="cd-specs-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
                             {PACE_OPTIONS.map(p => (

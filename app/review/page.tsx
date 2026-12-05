@@ -439,7 +439,7 @@ export default function ReviewPage() {
                     Diagnostics Bay<span style={{ color: BLUE }}>_</span>
                 </h1>
                 <p className={jetbrainsMono.className} style={{ margin: '0 0 32px', fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '64ch' }}>
-                    &gt; Two ways to sharpen up: get Claude's eyes on code you wrote, or find the defects in a planted submission before the analyzer does.
+                    &gt; Two ways to sharpen up: get AI's eyes on code you wrote, or find the defects in a planted submission before the analyzer does.
                 </p>
 
                 <div className="cd-mode-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 14, marginBottom: 30, maxWidth: 760 }}>
@@ -450,7 +450,7 @@ export default function ReviewPage() {
                     >
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: mode === 'own' ? BLUE : TEXT_DIMMER, marginBottom: 8 }}>Mode 01</div>
                         <div style={{ fontSize: 17, fontWeight: 600, textTransform: 'uppercase', marginBottom: 6 }}>Review my code</div>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: TEXT_DIM }}>Paste your own solution, Claude reviews it. Revise and re-ask.</div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 11.5, lineHeight: 1.6, color: TEXT_DIM }}>Paste your own solution, AI reviews it. Revise and re-ask.</div>
                     </div>
                     <div
                         onClick={() => setMode('diagnostics')}

@@ -43,7 +43,7 @@ const duelSchema = new Schema({
     aiExplanation:    { type: String },
     aiApproach:       { type: String },
     eloChange:        { type: Number, default: 0 },
-    // The pace the player chose for Claude going into this duel (see
+    // The pace the player chose for the AI going into this duel (see
     // lib/aiPaceHandicap.ts) — kept on the record since it's part of why
     // eloChange came out the way it did.
     pace:             { type: String, enum: ['slow', 'average', 'fast'], default: 'slow' },

@@ -110,9 +110,9 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 // Purely decorative scaffold text revealed character-by-character in sync with
-// Claude's real typing pace (see startLiveSolve) — never Claude's actual
+// AI's real typing pace (see startLiveSolve) — never the AI's actual
 // solution, so there's nothing to read or copy mid-duel.
-const CLAUDE_PLACEHOLDER: Record<string, string> = {
+const AI_PLACEHOLDER: Record<string, string> = {
     python: `import json
 import sys
 from collections import defaultdict
@@ -266,18 +266,18 @@ export default function DuelPage() {
     const [timerActive, setTimerActive] = useState(false);
     const [showHint, setShowHint] = useState(false);
     const [limitReached, setLimitReached] = useState(false);
-    const [claudeDots, setClaudeDots] = useState(1);
-    const [claudeChars, setClaudeChars] = useState(0);
-    const [claudeCipher, setClaudeCipher] = useState('');
-    const [claudeSolving, setClaudeSolving] = useState(false);
-    const [claudeDone, setClaudeDone] = useState(false);
-    const [claudeElapsed, setClaudeElapsed] = useState(0);
+    const [aiDots, setAiDots] = useState(1);
+    const [aiChars, setAiChars] = useState(0);
+    const [aiCipher, setAiCipher] = useState('');
+    const [aiSolving, setAiSolving] = useState(false);
+    const [aiDone, setAiDone] = useState(false);
+    const [aiElapsed, setAiElapsed] = useState(0);
     const [pasteBlocked, setPasteBlocked] = useState(false);
     const pasteBlockedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const startTimeRef = useRef<number>(0);
-    const claudeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-    const claudeStartRef = useRef<number>(0);
+    const aiTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const aiStartRef = useRef<number>(0);
     // Ties a live-solve stream to the specific duel attempt that kicked it
     // off (see startLiveSolve/handleSubmit) so /api/duels can look up the
     // exact matching LiveSolveSession instead of just "whatever's newest for
@@ -308,22 +308,22 @@ export default function DuelPage() {
         // without an explicit reset here, a still-active timer/live-solve
         // stream from the PREVIOUS problem would bleed into this one instead
         // of the fresh state a real page load would have. This is also why
-        // Claude sometimes appeared to "finish in 0 seconds" with no code
+        // AI sometimes appeared to "finish in 0 seconds" with no code
         // shown: the new problem inherited timerActive=true from the old one,
         // so typing never re-triggered startLiveSolve at all.
         liveSolveAbortRef.current?.abort();
         if (timerRef.current) clearInterval(timerRef.current);
-        if (claudeTimerRef.current) clearInterval(claudeTimerRef.current);
+        if (aiTimerRef.current) clearInterval(aiTimerRef.current);
         solveTokenRef.current = '';
         setTimerActive(false);
         setTimer(0);
         setSubmitting(false);
         setError('');
-        setClaudeChars(0);
-        setClaudeCipher('');
-        setClaudeSolving(false);
-        setClaudeDone(false);
-        setClaudeElapsed(0);
+        setAiChars(0);
+        setAiCipher('');
+        setAiSolving(false);
+        setAiDone(false);
+        setAiElapsed(0);
         setLimitReached(false);
         setPasteBlocked(false);
 
@@ -363,11 +363,11 @@ export default function DuelPage() {
         loadData();
     }, [id]);
 
-    // Animate "Claude is coding..." dots while a submission is in flight
+    // Animate "AI is coding..." dots while a submission is in flight
     useEffect(() => {
         if (!submitting) return;
         const dotTimer = setInterval(() => {
-            setClaudeDots(d => (d % 3) + 1);
+            setAiDots(d => (d % 3) + 1);
         }, 500);
         return () => clearInterval(dotTimer);
     }, [submitting]);
@@ -376,24 +376,24 @@ export default function DuelPage() {
         return () => {
             liveSolveAbortRef.current?.abort();
             if (timerRef.current) clearInterval(timerRef.current);
-            if (claudeTimerRef.current) clearInterval(claudeTimerRef.current);
+            if (aiTimerRef.current) clearInterval(aiTimerRef.current);
             if (pasteBlockedTimerRef.current) clearTimeout(pasteBlockedTimerRef.current);
         };
     }, []);
 
-    // Kicks off Claude solving the same problem live, in sync with the user's own
+    // Kicks off AI solving the same problem live, in sync with the user's own
     // timer. Only ever receives how many characters landed per chunk — never the
-    // actual text — so the pane can mirror Claude's real pace without leaking
+    // actual text — so the pane can mirror AI's real pace without leaking
     // the solution before the user submits their own.
     const startLiveSolve = async (lang: string, chosenPace: AiPace, solveToken: string) => {
         const controller = new AbortController();
         liveSolveAbortRef.current = controller;
 
-        setClaudeSolving(true);
-        setClaudeCipher(obfuscateCode(CLAUDE_PLACEHOLDER[lang] || CLAUDE_PLACEHOLDER.python));
-        claudeStartRef.current = Date.now();
-        claudeTimerRef.current = setInterval(() => {
-            setClaudeElapsed(Math.floor((Date.now() - claudeStartRef.current) / 1000));
+        setAiSolving(true);
+        setAiCipher(obfuscateCode(AI_PLACEHOLDER[lang] || AI_PLACEHOLDER.python));
+        aiStartRef.current = Date.now();
+        aiTimerRef.current = setInterval(() => {
+            setAiElapsed(Math.floor((Date.now() - aiStartRef.current) / 1000));
         }, 1000);
 
         const token = localStorage.getItem('token');
@@ -423,20 +423,20 @@ export default function DuelPage() {
                 buffer = lines.pop() || '';
                 for (const line of lines) {
                     const n = parseInt(line, 10);
-                    if (!Number.isNaN(n)) setClaudeChars(c => c + n);
+                    if (!Number.isNaN(n)) setAiChars(c => c + n);
                 }
             }
         } catch {
             // Decorative only (including a deliberate abort from switching/leaving
             // the problem) — submission still works via the server-side fallback.
         } finally {
-            if (claudeTimerRef.current) clearInterval(claudeTimerRef.current);
+            if (aiTimerRef.current) clearInterval(aiTimerRef.current);
             // A stale/abandoned run reaching here (problem switched, or the page
             // left) must not announce "finished" over whatever the next attempt
             // has already started rendering.
             if (!controller.signal.aborted) {
-                setClaudeSolving(false);
-                setClaudeDone(true);
+                setAiSolving(false);
+                setAiDone(true);
             }
         }
     };
@@ -507,7 +507,7 @@ export default function DuelPage() {
             }
             // Shift+Enter submits straight from the editor — the click itself
             // costs a second or two of reach-for-the-mouse time that, in a
-            // race against Claude, is worth shaving off. Guarded on the same
+            // race against AI, is worth shaving off. Guarded on the same
             // ref handleSubmit itself checks, so this can't double-fire a
             // submission that's already in flight.
             if (e.shiftKey && e.key === 'Enter' && !submittingRef.current) {
@@ -618,7 +618,7 @@ export default function DuelPage() {
     if (!problem) return null;
 
     const diffBadge = diffColors(problem.difficulty);
-    const claudeDisplayCode = claudeCipher.slice(0, claudeChars);
+    const aiDisplayCode = aiCipher.slice(0, aiChars);
 
     return (
         <div className={`${chakraPetch.className} duel-page`} style={{
@@ -643,9 +643,9 @@ export default function DuelPage() {
                     .duel-page .duel-columns { flex-direction: column !important; overflow-y: auto !important; }
                     .duel-page .duel-problem-panel { width: 100% !important; border-right: none !important; border-bottom: 1px solid ${BORDER} !important; }
                     .duel-page .duel-editor-panel { width: 100% !important; flex: none !important; border-right: none !important; border-bottom: 1px solid ${BORDER} !important; }
-                    .duel-page .duel-claude-panel { width: 100% !important; flex: none !important; }
+                    .duel-page .duel-ai-panel { width: 100% !important; flex: none !important; }
                     .duel-page .duel-editor-mount { flex: none !important; height: 420px !important; min-height: 420px !important; }
-                    .duel-page .duel-claude-mount { flex: none !important; height: 360px !important; min-height: 360px !important; }
+                    .duel-page .duel-ai-mount { flex: none !important; height: 360px !important; min-height: 360px !important; }
                     .duel-page .duel-submit-hint { display: none !important; }
                 }
             `}</style>
@@ -751,7 +751,7 @@ export default function DuelPage() {
                             clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                         }}
                     >
-                        {submitting ? 'Dueling Claude...' : 'Submit ▸'}
+                        {submitting ? 'Dueling AI...' : 'Submit ▸'}
                     </button>
                 </div>
             </nav>
@@ -816,7 +816,7 @@ export default function DuelPage() {
                             padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12
                         }}>
                             <div style={{ fontSize: 13.5, color: 'var(--cd-text-soft)' }}>
-                                Claude is coding<span className={jetbrainsMono.className}>{'.'.repeat(claudeDots)}</span>
+                                AI is coding<span className={jetbrainsMono.className}>{'.'.repeat(aiDots)}</span>
                             </div>
                         </div>
                     )}
@@ -896,22 +896,22 @@ export default function DuelPage() {
                     )}
                 </div>
 
-                <div className="duel-claude-panel" style={{ width: '28%', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <div className="duel-ai-panel" style={{ width: '28%', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <DuelIcon size={15} />
-                            <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Claude</span>
+                            <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>AI</span>
                         </div>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                             <span style={{
-                                width: 6, height: 6, background: claudeDone ? BLUE : claudeSolving ? ORANGE : TEXT_DIMMER,
-                                animation: claudeSolving ? 'cdBlink 1.2s steps(1,end) infinite' : 'none'
+                                width: 6, height: 6, background: aiDone ? BLUE : aiSolving ? ORANGE : TEXT_DIMMER,
+                                animation: aiSolving ? 'cdBlink 1.2s steps(1,end) infinite' : 'none'
                             }} />
                             <span className={jetbrainsMono.className} style={{
                                 fontSize: 11,
-                                color: claudeDone ? BLUE : claudeSolving ? ORANGE : TEXT_DIMMER
+                                color: aiDone ? BLUE : aiSolving ? ORANGE : TEXT_DIMMER
                             }}>
-                                {claudeDone ? `Finished · ${formatTime(claudeElapsed)}` : claudeSolving ? `Coding · ${formatTime(claudeElapsed)}` : 'Waiting for you to start'}
+                                {aiDone ? `Finished · ${formatTime(aiElapsed)}` : aiSolving ? `Coding · ${formatTime(aiElapsed)}` : 'Waiting for you to start'}
                             </span>
                         </span>
                     </div>
@@ -919,7 +919,7 @@ export default function DuelPage() {
                     {!timerActive && (
                         <div style={{ padding: '12px 20px', borderBottom: `1px solid ${BORDER}`, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
                             <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
-                                Claude's pace
+                                AI's pace
                             </span>
                             <div style={{ display: 'flex', gap: 6 }}>
                                 {AI_PACES.map(p => (
@@ -946,11 +946,11 @@ export default function DuelPage() {
                         </div>
                     )}
 
-                    <div className="duel-claude-mount" style={{ flex: 1, minHeight: 0 }}>
+                    <div className="duel-ai-mount" style={{ flex: 1, minHeight: 0 }}>
                         <MonacoEditor
                             height="100%"
                             language={language === 'cpp' ? 'cpp' : language}
-                            value={claudeDisplayCode}
+                            value={aiDisplayCode}
                             theme={MONACO_THEME_NAME[theme]}
                             beforeMount={m => defineMonacoThemes(m, 'blue')}
                             options={{

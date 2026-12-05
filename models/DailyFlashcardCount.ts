@@ -7,7 +7,7 @@ import mongoose, { Schema } from 'mongoose';
 // cap enforced in app/api/flashcards/answer — `count` alone only limits how
 // many *sessions* a free user can start, not how many cards they can answer
 // once they have a problem ID in hand, so it doesn't actually bound the
-// number of Claude calls that route can trigger.
+// number of AI calls that route can trigger.
 const dailyFlashcardCountSchema = new Schema({
     userId:        { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     date:          { type: Date, required: true },

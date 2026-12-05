@@ -114,7 +114,7 @@ export default function PrivacyPolicy() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <Section n="01" id="who" title="Who We Are">
-                        <p style={P}>CodeDuel is a web-based platform operated by Nahom Ashagrea that allows developers to practice coding by competing against Claude AI. You can contact us at <a href="mailto:support@duelai.dev" className="cd-inline-link">support@duelai.dev</a>.</p>
+                        <p style={P}>CodeDuel is a web-based platform operated by Nahom Ashagrea that allows developers to practice coding by competing against AI. You can contact us at <a href="mailto:support@duelai.dev" className="cd-inline-link">support@duelai.dev</a>.</p>
                     </Section>
 
                     <Section n="02" id="data" title="What Data We Collect">
@@ -144,8 +144,8 @@ export default function PrivacyPolicy() {
                     </Section>
 
                     <Section n="04" id="code" title="How Your Code Is Used">
-                        <p style={P_MB}>When you submit a solution in a Duel, Guided Practice session, Daily Drill, or Sandbox run, your code is sent to Judge0 (a sandboxed code execution service) to run against test cases, and is also sent to Anthropic's Claude API for quality evaluation, comparison, or hints.</p>
-                        <p style={P_MB}>In Code Review mode, your submitted code is sent only to Anthropic's Claude API for feedback — it is not executed. Code Review is designed for code you've already written elsewhere (LeetCode, an interview, your job), so submissions there may not have originated on CodeDuel.</p>
+                        <p style={P_MB}>When you submit a solution in a Duel, Guided Practice session, Daily Drill, or Sandbox run, your code is sent to Judge0 (a sandboxed code execution service) to run against test cases, and is also sent to Anthropic's AI API for quality evaluation, comparison, or hints.</p>
+                        <p style={P_MB}>In Code Review mode, your submitted code is sent only to Anthropic's AI API for feedback — it is not executed. Code Review is designed for code you've already written elsewhere (LeetCode, an interview, your job), so submissions there may not have originated on CodeDuel.</p>
                         <p style={P}>We store your submitted code in our database as part of your activity history. We do not use your code submissions to train AI models.</p>
                     </Section>
 
@@ -159,7 +159,7 @@ export default function PrivacyPolicy() {
                             <li>Stripe — payment processing (stripe.com/privacy)</li>
                             <li>MongoDB Atlas — database hosting (mongodb.com/legal/privacy-policy)</li>
                             <li>Vercel — hosting and infrastructure (vercel.com/legal/privacy-policy)</li>
-                            <li>Anthropic — Claude AI for solution generation and evaluation (anthropic.com/privacy)</li>
+                            <li>Anthropic — AI for solution generation and evaluation (anthropic.com/privacy)</li>
                             <li>Judge0 — sandboxed code execution (judge0.com)</li>
                             <li>Google / Gmail — transactional email (policies.google.com/privacy)</li>
                         </ul>

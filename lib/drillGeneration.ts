@@ -18,7 +18,7 @@ function extractJson(raw: string): any {
     return JSON.parse(clean);
 }
 
-async function callClaude(prompt: string, maxTokens: number): Promise<string> {
+async function callAi(prompt: string, maxTokens: number): Promise<string> {
     const message = await anthropic.messages.create({
         model: 'claude-sonnet-4-6',
         max_tokens: maxTokens,
@@ -39,7 +39,7 @@ Respond with ONLY a JSON object, no markdown fences:
 { "items": [ { "code": "...", "complexity": "O(1)" | "O(log n)" | "O(n)" | "O(n log n)" | "O(n²)" | "O(2^n)" } ] }
 Exactly 6 items, using \\n for line breaks inside "code".`;
 
-    const raw = await callClaude(prompt, 1500);
+    const raw = await callAi(prompt, 1500);
     const parsed = extractJson(raw);
     const items: ComplexityItem[] = (parsed.items || []).slice(0, 6).map((it: any) => {
         const idx = COMPLEXITY_OPTIONS.indexOf(String(it.complexity).trim());
@@ -61,7 +61,7 @@ Respond with ONLY a JSON object, no markdown fences:
 { "items": [ { "code": "...", "buggy": true|false, "explanation": "<one sentence: what's wrong, or why it's actually fine>" } ] }
 Exactly 4 items, using \\n for line breaks inside "code".`;
 
-    const raw = await callClaude(prompt, 1200);
+    const raw = await callAi(prompt, 1200);
     const parsed = extractJson(raw);
     const items: OffByOneItem[] = (parsed.items || []).slice(0, 4).map((it: any) => ({
         code: String(it.code || ''),
@@ -73,7 +73,7 @@ Exactly 4 items, using \\n for line breaks inside "code".`;
     return { items: items.slice(0, 4) };
 }
 
-// --- Pattern Match (reuses real problems, no Claude call) ------------------
+// --- Pattern Match (reuses real problems, no AI call) ------------------
 
 export interface PatternMatchItem { problemId: string; title: string; description: string; options: string[]; correctCategory: string; }
 
@@ -110,7 +110,7 @@ Respond with ONLY a JSON object, no markdown fences:
 { "items": [ { "code": "def f(...):\\n    ...", "call": "f(5)", "answer": "<the exact value that call returns, as it would appear printed>" } ] }
 Exactly 4 items, using \\n for line breaks inside "code".`;
 
-    const raw = await callClaude(prompt, 1400);
+    const raw = await callAi(prompt, 1400);
     const parsed = extractJson(raw);
     const items: RecursionTraceItem[] = (parsed.items || []).slice(0, 4).map((it: any) => ({
         code: String(it.code || ''),
@@ -128,7 +128,7 @@ Exactly 4 items, using \\n for line breaks inside "code".`;
 // grading can reuse the platform's existing wrapFunction/executeCode
 // machinery (see lib/drillGrading.ts) in any supported language, without a
 // real Problem document behind it. Content comes from a small hand-authored
-// bank (lib/bigOBudgetProblems.ts) rather than Claude generation — the
+// bank (lib/bigOBudgetProblems.ts) rather than AI generation — the
 // ground truth for a 20k-40k element stress array has to be both correct
 // and fast to compute server-side, which a generated brute force can't
 // reliably guarantee (it may be too slow to run at that size at all).

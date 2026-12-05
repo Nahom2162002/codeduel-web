@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
         // was allowed (Pro, or within the free plan's 1/day allowance in
         // app/api/review/start), and revision rounds on an already-started
         // session are free for everyone.
-        // Each submission is a real Claude call — same abuse-guard as sandbox/step.
+        // Each submission is a real AI call — same abuse-guard as sandbox/step.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`review-submit:${user._id}`, 40, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 

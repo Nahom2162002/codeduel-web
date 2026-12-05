@@ -73,7 +73,7 @@ export async function sendWelcomeEmail(email: string, username: string) {
         replyTo: 'support@duelai.dev',
         to: email,
         subject: 'Welcome to CodeDuel',
-        text: `You're verified, ${username} — your CodeDuel account is live.\n\nHead over to ${appUrl}/problems to pick a problem and duel Claude head-to-head, or ${appUrl}/practice if you'd rather warm up with a tutor first.\n\nSee you on the ladder.`,
+        text: `You're verified, ${username} — your CodeDuel account is live.\n\nHead over to ${appUrl}/problems to pick a problem and duel AI head-to-head, or ${appUrl}/practice if you'd rather warm up with a tutor first.\n\nSee you on the ladder.`,
         html: `
             <!DOCTYPE html>
             <html>
@@ -91,7 +91,7 @@ export async function sendWelcomeEmail(email: string, username: string) {
                                             You're in, ${username}
                                         </h1>
                                         <p style="font-family: 'Chakra Petch', 'Segoe UI', Helvetica, Arial, sans-serif; color: #9aa0ac; font-size: 15px; line-height: 1.7; margin: 0 0 28px;">
-                                            Your email's verified and your account is live. Pick a problem, pick Claude's pace, and see who actually solves it faster — or start in Guided Practice if you'd rather have a tutor alongside you first.
+                                            Your email's verified and your account is live. Pick a problem, pick AI's pace, and see who actually solves it faster — or start in Guided Practice if you'd rather have a tutor alongside you first.
                                         </p>
                                         <table role="presentation" cellpadding="0" cellspacing="0">
                                             <tr>

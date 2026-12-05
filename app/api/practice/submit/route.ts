@@ -6,7 +6,7 @@ import Problem from '@/models/Problem';
 import PracticeAttempt from '@/models/PracticeAttempt';
 import PracticeSession from '@/models/PracticeSession';
 import DailyDuelCount from '@/models/DailyDuelCount';
-import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
+import { buildSolutionPrompt } from '@/lib/aiSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { executeCode, wrapWithIO } from '@/lib/codeExecution';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
@@ -26,10 +26,10 @@ export async function OPTIONS() {
 }
 
 // Practice mode reuses the exact same Judge0 execution pipeline as real duels
-// (see lib/codeExecution.ts) — Claude tutors live in chat instead of racing,
+// (see lib/codeExecution.ts) — AI tutors live in chat instead of racing,
 // scoring purely on correctness, but it never touches ELO. Each call here is
 // one attempt: the solution + score are
-// only generated (and only cost a Claude call) once the attempt is terminal —
+// only generated (and only cost an AI call) once the attempt is terminal —
 // the user passed, they've used all 3 attempts, or they explicitly asked to
 // see the solution early via forceReveal.
 export async function POST(req: NextRequest) {
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         userId = user._id.toString();
 
         // Each submission is a real Judge0 run, and a terminal one adds two
-        // Claude calls (solution + explanation) — same abuse-guard as
+        // AI calls (solution + explanation) — same abuse-guard as
         // sandbox/step.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`practice-submit:${user._id}`, 40, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
 
         // Terminal: the user solved it, burned through all 3 attempts, or
         // asked to see the solution early. Anything else is just a test run —
-        // no solution, no score, no Claude call, no PracticeAttempt row, so a
+        // no solution, no score, no AI call, no PracticeAttempt row, so a
         // failed early attempt doesn't quietly cost anything extra.
         const reveal = passed || attemptNumber >= MAX_ATTEMPTS || forceReveal === true;
 
