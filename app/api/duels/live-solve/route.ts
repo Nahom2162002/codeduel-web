@@ -6,7 +6,7 @@ import Problem from '@/models/Problem';
 import LiveSolveSession from '@/models/LiveSolveSession';
 import { buildSolutionPrompt } from '@/lib/aiSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
-import { AI_PACE_TIME_MULTIPLIER, DEFAULT_AI_PACE, isAiPace } from '@/lib/aiPaceHandicap';
+import { DEFAULT_AI_PACE, getAiTimeMultiplier, isAiPace } from '@/lib/aiPaceHandicap';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
             messages: [{ role: 'user', content: prompt }]
         });
 
-        const paceMultiplier = AI_PACE_TIME_MULTIPLIER[pace];
+        const paceMultiplier = getAiTimeMultiplier(pace, problem.difficulty);
 
         const encoder = new TextEncoder();
         const body = new ReadableStream({
