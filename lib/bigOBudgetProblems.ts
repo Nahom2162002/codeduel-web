@@ -1,5 +1,5 @@
 // Hand-authored canonical problems for the Big-O Budget drill, instead of
-// asking Claude to invent a brute force + ground truth on the fly — the
+// asking the AI to invent a brute force + ground truth on the fly — the
 // grading here depends on the expected output for a 15k-60k element stress
 // array being both CORRECT and fast to compute server-side (the brute force
 // itself is often too slow to run at that size to derive ground truth from),

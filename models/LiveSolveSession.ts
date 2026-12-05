@@ -1,6 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 
-// Claude's solution, generated live while the user's own duel timer runs (see
+// The AI's solution, generated live while the user's own duel timer runs (see
 // /api/duels/live-solve). /api/duels looks this up at submission time and
 // reuses it instead of generating a second solution, so the code the user
 // races against matches what was actually streaming during the duel.
@@ -13,7 +13,7 @@ const liveSolveSessionSchema = new Schema({
     // The pace the player picked when this session started (see
     // lib/aiPaceHandicap.ts) — /api/duels reads this back rather than
     // trusting whatever pace the submission request claims, since this is
-    // what Claude's actual generation was paced against.
+    // what the AI's actual generation was paced against.
     pace:      { type: String, enum: ['slow', 'average', 'fast'], default: 'slow' },
     // Generated client-side the instant a duel's timer starts (see
     // startLiveSolve in app/duel/[id]/page.tsx) and echoed back on submission

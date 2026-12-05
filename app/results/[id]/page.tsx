@@ -75,7 +75,7 @@ interface Me {
 
 const RESULT_CONFIG = {
     win: { label: 'You Won', color: BLUE, bg: BLUE_BG },
-    loss: { label: 'Claude Won', color: ORANGE, bg: ORANGE_BG },
+    loss: { label: 'AI Won', color: ORANGE, bg: ORANGE_BG },
     draw: { label: "It's a Draw", color: NEUTRAL, bg: NEUTRAL_BG }
 };
 
@@ -276,7 +276,7 @@ export default function ResultsPage() {
                         boxShadow: duel.result === 'loss' ? `0 0 24px -10px ${ORANGE}` : 'none',
                         clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center'
                     }}>
-                        <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>Claude</p>
+                        <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>AI</p>
                         <p className={jetbrainsMono.className} style={{ fontSize: 34, fontWeight: 700, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
@@ -317,7 +317,7 @@ export default function ResultsPage() {
                                 {([
                                     { label: 'Correctness', max: 50, user: duel.userCorrectnessScore, ai: duel.aiCorrectnessScore, note: `${duel.userTestsPassed}/${duel.totalTests} vs ${duel.aiTestsPassed}/${duel.totalTests} tests passed` },
                                     { label: 'Speed', max: 10, user: duel.userSpeedScore, ai: duel.aiSpeedScore, note: `${formatTime(duel.userTime)} vs ${formatTime(Math.round(duel.aiTime))}` },
-                                    { label: 'Code Quality', max: 40, user: duel.userQualityScore, ai: duel.aiQualityScore, note: `${duel.userQualityRaw}/100 vs ${duel.aiQualityRaw}/100 rated by Claude` },
+                                    { label: 'Code Quality', max: 40, user: duel.userQualityScore, ai: duel.aiQualityScore, note: `${duel.userQualityRaw}/100 vs ${duel.aiQualityRaw}/100 rated by AI` },
                                 ] as const).map(row => (
                                     <div key={row.label}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
@@ -333,7 +333,7 @@ export default function ResultsPage() {
                                                 <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'var(--cd-text-soft)', width: 44, textAlign: 'right' }}>{row.user}/{row.max}</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, width: 56 }}>Claude</span>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, width: 56 }}>AI</span>
                                                 <div style={{ flex: 1, height: 6, background: BORDER, overflow: 'hidden' }}>
                                                     <div style={{ width: `${Math.min(100, (row.ai / row.max) * 100)}%`, height: '100%', background: ORANGE }} />
                                                 </div>
@@ -346,7 +346,7 @@ export default function ResultsPage() {
                         </div>
 
                         <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
-                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Claude's assessment</div>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>AI's assessment</div>
                             <p style={{ color: 'var(--cd-text-soft)', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{duel.aiExplanation}</p>
                         </div>
                     </div>
@@ -370,7 +370,7 @@ export default function ResultsPage() {
                                                 You {tc.userPassed ? '✓' : '✗'}
                                             </span>
                                             <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.aiPassed ? BLUE_BG : ORANGE_BG, color: tc.aiPassed ? BLUE : ORANGE }}>
-                                                Claude {tc.aiPassed ? '✓' : '✗'}
+                                                AI {tc.aiPassed ? '✓' : '✗'}
                                             </span>
                                         </div>
                                     </div>
@@ -400,7 +400,7 @@ export default function ResultsPage() {
                                                     </pre>
                                                 </div>
                                                 <div>
-                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Claude's Output</p>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>AI's Output</p>
                                                     <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.aiError ? ORANGE : 'var(--cd-text-soft)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                         {tc.aiError || formatValue(tc.aiOutput)}
                                                     </pre>
@@ -432,7 +432,7 @@ export default function ResultsPage() {
 
                         <div style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
                             <div className={jetbrainsMono.className} style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: ORANGE }}>
-                                Claude's Solution
+                                AI's Solution
                             </div>
                             <pre className={jetbrainsMono.className} style={{ padding: 16, margin: 0, fontSize: 12.5, color: 'var(--cd-text-soft)', overflowX: 'auto', lineHeight: 1.6 }}>
                                 {duel.aiCode}
@@ -443,7 +443,7 @@ export default function ResultsPage() {
 
                 {activeTab === 'learn' && (
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Claude's approach</div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>AI's approach</div>
                         <p style={{ color: 'var(--cd-text-soft)', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{duel.aiApproach}</p>
                     </div>
                 )}

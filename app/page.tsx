@@ -34,7 +34,7 @@ const YOU_CODE = `def two_sum(nums, target):
         seen[n] = i
     return []`;
 
-const CLAUDE_CODE = `def two_sum(nums, target):
+const AI_CODE = `def two_sum(nums, target):
     idx = {}
     for i, val in enumerate(nums):
         rem = target - val
@@ -46,14 +46,14 @@ const CLAUDE_CODE = `def two_sum(nums, target):
 const LEVELS = [
     { lv: 'LV01', title: 'Pick a problem', desc: 'Choose from 120+ problems across 36 categories and 3 difficulty levels. New problems added regularly.' },
     { lv: 'LV02', title: 'Write your solution', desc: 'Code in the browser with a full VS Code-style editor. 9 languages supported, including Python, JavaScript, TypeScript, Java, C++, and Go.' },
-    { lv: 'LV03', title: 'Submit and duel', desc: 'Hit submit and Claude races to solve the same problem. Both solutions run against the same test cases.' },
-    { lv: 'LV04', title: 'See who won', desc: 'Results show scores side by side. Claude explains its approach so you actually learn something every time.' }
+    { lv: 'LV03', title: 'Submit and duel', desc: 'Hit submit and AI races to solve the same problem. Both solutions run against the same test cases.' },
+    { lv: 'LV04', title: 'See who won', desc: 'Results show scores side by side. AI explains its approach so you actually learn something every time.' }
 ];
 
 const FEATURES = [
-    { title: 'Real Competition', desc: 'You and Claude receive the same problem simultaneously. Both start coding. One wins.', pro: false },
+    { title: 'Real Competition', desc: 'You and AI receive the same problem simultaneously. Both start coding. One wins.', pro: false },
     { title: 'Scored on 3 Dimensions', desc: 'Correctness, speed, and code quality — the same way a real code review works.', pro: false },
-    { title: 'Learn From Claude', desc: 'After every duel Claude explains its approach and where your solution could improve.', pro: false },
+    { title: 'Learn From AI', desc: 'After every duel AI explains its approach and where your solution could improve.', pro: false },
     { title: 'ELO Rating System', desc: 'Your rating goes up when you win and down when you lose — just like chess.', pro: true },
     { title: 'Weak Spot Detection', desc: 'Your dashboard identifies which categories you consistently lose in and surfaces practice problems.', pro: true },
     { title: 'Progress Dashboard', desc: 'Track your win rate, streak, ELO over time, and performance by difficulty and category.', pro: true },
@@ -61,7 +61,7 @@ const FEATURES = [
     { title: 'Unlimited Duels', desc: 'Free tier is limited to 3 duels per day. Pro unlocks unlimited.', pro: true }
 ].map((f, i) => ({ ...f, code: 'MOD-' + String(i + 1).padStart(2, '0') }));
 
-const FREE_FEATURES = ['3 duels per day', 'Full Monaco editor', 'Claude solution comparison', 'Learn from every duel'];
+const FREE_FEATURES = ['3 duels per day', 'Full Monaco editor', 'AI solution comparison', 'Learn from every duel'];
 const PRO_FEATURES = ['Everything in Free', 'Unlimited duels', 'ELO rating system', 'Progress dashboard', 'Weak spot detection', 'Performance analytics', 'New problems added weekly'];
 
 function DuelIcon({ size = 26 }: { size?: number }) {
@@ -101,10 +101,10 @@ function XIcon({ size = 17 }: { size?: number }) {
 
 export default function LandingPage() {
     const [youIdx, setYouIdx] = useState(0);
-    const [claudeIdx, setClaudeIdx] = useState(0);
+    const [aiIdx, setAiIdx] = useState(0);
     const [cursorOn, setCursorOn] = useState(true);
     const [scoreYou, setScoreYou] = useState(0);
-    const [scoreClaude, setScoreClaude] = useState(0);
+    const [scoreAi, setScoreAi] = useState(0);
     const [showWinner, setShowWinner] = useState(false);
 
     // Blinking cursor
@@ -117,27 +117,27 @@ export default function LandingPage() {
     // just replayed inside the redesigned arena panel.
     useEffect(() => {
         let cancelled = false;
-        let yIdx = 0, cIdx = 0, sYou = 0, sClaude = 0;
+        let yIdx = 0, aIdx = 0, sYou = 0, sAi = 0;
 
         function tick() {
             if (cancelled) return;
             const yDone = yIdx >= YOU_CODE.length;
-            const cDone = cIdx >= CLAUDE_CODE.length;
+            const aDone = aIdx >= AI_CODE.length;
 
-            if (!yDone || !cDone) {
+            if (!yDone || !aDone) {
                 yIdx = Math.min(YOU_CODE.length, yIdx + (yDone ? 0 : 2));
-                cIdx = Math.min(CLAUDE_CODE.length, cIdx + (cDone ? 0 : 2));
+                aIdx = Math.min(AI_CODE.length, aIdx + (aDone ? 0 : 2));
                 setYouIdx(yIdx);
-                setClaudeIdx(cIdx);
+                setAiIdx(aIdx);
                 setTimeout(tick, 45);
                 return;
             }
 
-            if (sYou < 87 || sClaude < 82) {
+            if (sYou < 87 || sAi < 82) {
                 sYou = Math.min(87, sYou + 3);
-                sClaude = Math.min(82, sClaude + 3);
+                sAi = Math.min(82, sAi + 3);
                 setScoreYou(sYou);
-                setScoreClaude(sClaude);
+                setScoreAi(sAi);
                 setTimeout(tick, 45);
                 return;
             }
@@ -145,8 +145,8 @@ export default function LandingPage() {
             setShowWinner(true);
             setTimeout(() => {
                 if (cancelled) return;
-                yIdx = 0; cIdx = 0; sYou = 0; sClaude = 0;
-                setYouIdx(0); setClaudeIdx(0); setScoreYou(0); setScoreClaude(0); setShowWinner(false);
+                yIdx = 0; aIdx = 0; sYou = 0; sAi = 0;
+                setYouIdx(0); setAiIdx(0); setScoreYou(0); setScoreAi(0); setShowWinner(false);
                 setTimeout(tick, 45);
             }, 2500);
         }
@@ -156,10 +156,10 @@ export default function LandingPage() {
     }, []);
 
     const youCodeShown = YOU_CODE.slice(0, youIdx);
-    const claudeCodeShown = CLAUDE_CODE.slice(0, claudeIdx);
+    const aiCodeShown = AI_CODE.slice(0, aiIdx);
     const youCursorOpacity = youIdx < YOU_CODE.length ? (cursorOn ? 1 : 0) : 0;
-    const claudeCursorOpacity = claudeIdx < CLAUDE_CODE.length ? (cursorOn ? 1 : 0) : 0;
-    const youWon = scoreYou >= scoreClaude;
+    const aiCursorOpacity = aiIdx < AI_CODE.length ? (cursorOn ? 1 : 0) : 0;
+    const youWon = scoreYou >= scoreAi;
     const winnerColor = youWon ? BLUE : ORANGE;
 
     const cdStyles = `
@@ -240,10 +240,10 @@ export default function LandingPage() {
                         <span>[ CODING PRACTICE // BUILT FOR THE AI ERA ]</span>
                     </div>
                     <h1 style={{ fontSize: 60, fontWeight: 700, margin: '0 0 20px', lineHeight: 1.02, textTransform: 'uppercase' }}>
-                        Think you can out-code <span style={{ color: ORANGE }}>Claude</span>? Give it your best shot<span style={{ color: BLUE }}>_</span>
+                        Think you can out-code <span style={{ color: ORANGE }}>AI</span>? Give it your best shot<span style={{ color: BLUE }}>_</span>
                     </h1>
                     <p className={jetbrainsMono.className} style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.85, color: TEXT_DIM, maxWidth: '58ch' }}>
-                        &gt; CodeDuel puts you head-to-head against Claude on real coding problems. Same problem. Same time. One winner.
+                        &gt; CodeDuel puts you head-to-head against AI on real coding problems. Same problem. Same time. One winner.
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
                         <a href="#how-it-works" className={`${jetbrainsMono.className} cd-btn-ghost`} style={{
@@ -281,15 +281,15 @@ export default function LandingPage() {
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: `1px solid ${BORDER_SOFT}`, background: 'var(--cd-tint-orange-strong)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                     <span style={{ width: 6, height: 6, background: ORANGE, animation: 'cdBlink 1.2s steps(1,end) infinite' }} />
-                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>Claude</span>
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: ORANGE }}>AI</span>
                                     <span className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIMMER }}>solution.py</span>
                                 </div>
                                 <span className={jetbrainsMono.className} style={{ fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
-                                    Score <span style={{ color: ORANGE, fontWeight: 700 }}>{scoreClaude || '—'}</span>
+                                    Score <span style={{ color: ORANGE, fontWeight: 700 }}>{scoreAi || '—'}</span>
                                 </span>
                             </div>
                             <pre className={jetbrainsMono.className} style={{ margin: 0, padding: '18px 20px', fontSize: 12.5, lineHeight: 1.85, color: 'var(--cd-text-secondary)', height: 232, overflow: 'hidden', whiteSpace: 'pre-wrap' }}>
-                                {claudeCodeShown}<span style={{ opacity: claudeCursorOpacity }}>▍</span>
+                                {aiCodeShown}<span style={{ opacity: aiCursorOpacity }}>▍</span>
                             </pre>
                         </div>
 
@@ -318,10 +318,10 @@ export default function LandingPage() {
                     }}>
                         <div className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.22em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel complete</div>
                         <div className={chakraPetch.className} style={{ fontSize: 20, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '-0.01em', color: winnerColor }}>
-                            {youWon ? 'You Win' : 'Claude Wins'}
+                            {youWon ? 'You Win' : 'AI Wins'}
                         </div>
                         <div className={jetbrainsMono.className} style={{ fontSize: 11, color: TEXT_DIM, marginTop: 10 }}>
-                            {scoreYou} <span style={{ color: TEXT_DIMMER }}>—</span> {scoreClaude}
+                            {scoreYou} <span style={{ color: TEXT_DIMMER }}>—</span> {scoreAi}
                         </div>
                     </div>
                 </div>
@@ -347,7 +347,7 @@ export default function LandingPage() {
                         </video>
                     </div>
                     <p className={jetbrainsMono.className} style={{ textAlign: 'center', fontSize: 12, color: TEXT_DIMMER, marginTop: 14, marginBottom: 0 }}>
-                        A real duel against Claude — same problem, same time, scored side by side on correctness, speed, and code quality.
+                        A real duel against AI — same problem, same time, scored side by side on correctness, speed, and code quality.
                     </p>
                 </div>
             </section>

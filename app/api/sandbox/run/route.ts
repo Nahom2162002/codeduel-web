@@ -26,7 +26,7 @@ export async function OPTIONS() {
 }
 
 // Free-form, unscored test-case runner — no Duel/PracticeAttempt record, no
-// ELO, no Claude call, and (unlike a real submission) never touches hidden
+// ELO, no AI call, and (unlike a real submission) never touches hidden
 // test cases: those exist specifically so a duel can't be won by hardcoding
 // the visible ones, and letting sandbox mode reveal their input/output would
 // undo that the moment a user re-encounters the same problem in a real duel.

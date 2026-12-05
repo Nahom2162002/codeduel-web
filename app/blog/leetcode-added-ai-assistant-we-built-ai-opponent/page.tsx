@@ -192,8 +192,8 @@ export default function BlogPost() {
 
                     <p style={prose}>
                         CodeDuel actually offers both modes. In a competitive duel there's no AI
-                        assistance — just you and Claude racing to solve the same problem. But in
-                        practice modes like Step by Step, Claude acts as a tutor — giving you hints
+                        assistance — just you and the AI racing to solve the same problem. But in
+                        practice modes like Step by Step, the AI acts as a tutor — giving you hints
                         one at a time without revealing the full solution, helping you develop the
                         approach yourself rather than copying it.
                     </p>
@@ -225,12 +225,12 @@ export default function BlogPost() {
                     </p>
 
                     <p style={prose}>
-                        Here's how a duel works. You and Claude receive the same coding problem simultaneously.
+                        Here's how a duel works. You and the AI receive the same coding problem simultaneously.
                         Both start working. You write your solution in a Monaco editor — the same editor
-                        that powers VS Code — while Claude generates its solution via the Anthropic API
+                        that powers VS Code — while the AI generates its solution via the Anthropic API
                         in real time. Both solutions run against the same hidden test cases in a sandboxed
                         execution environment. You're scored on three dimensions: correctness, code quality,
-                        and speed. Claude explains its approach and gives you specific feedback on where
+                        and speed. The AI explains its approach and gives you specific feedback on where
                         your solution differed.
                     </p>
 
@@ -319,7 +319,7 @@ export default function BlogPost() {
                             Find out where your unassisted skills stand
                         </h3>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.75, margin: '0 0 22px' }}>
-                            CodeDuel puts you head-to-head against Claude AI on real coding problems.
+                            CodeDuel puts you head-to-head against AI on real coding problems.
                             No hints. No assistance. Just your ELO rating at the end.
                         </p>
                         <Link

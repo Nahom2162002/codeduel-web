@@ -1,32 +1,32 @@
 # CodeDuel
 
-**CodeDuel** puts you head-to-head against Claude on real coding problems. Same problem, same time, one winner — the idea being that the best way to know if AI is making you worse at coding is to race it directly and get an honest, scored answer.
+**CodeDuel** puts you head-to-head against AI on real coding problems. Same problem, same time, one winner — the idea being that the best way to know if AI is making you worse at coding is to race it directly and get an honest, scored answer.
 
 Live at [duelai.dev](https://duelai.dev).
 
 ## How it works
 
 1. **Pick a problem** from 300+ problems across 36 categories (Arrays, Trees, Graphs, Dynamic Programming, Backtracking, Concurrency, System Design, and more) and three difficulties.
-2. **Pick Claude's pace** — Slow, Average, or Fast, chosen before you start typing. A smaller handicap makes Claude tougher to beat but scales up the ELO swing (win, loss, or draw alike); Slow is the safe default, Fast is full-speed, no-handicap Claude for the biggest stakes.
-3. **Start coding** in a full Monaco editor, in any of 9 languages (Python, JavaScript, TypeScript, Java, C++, C, C#, Rust, Go). The moment you type your first character, your timer starts — and so does Claude's. A second, read-only editor pane shows Claude typing live alongside you, paced according to the handicap you picked. That pane never reveals actual code (it streams only character-count deltas from the server and renders obfuscated placeholder text), so there's nothing to read or copy mid-duel — it's there for the competitive pressure, not as a hint.
+2. **Pick AI's pace** — Slow, Average, or Fast, chosen before you start typing. A smaller handicap makes the AI tougher to beat but scales up the ELO swing (win, loss, or draw alike); Slow is the safe default, Fast is full-speed, no-handicap AI for the biggest stakes.
+3. **Start coding** in a full Monaco editor, in any of 9 languages (Python, JavaScript, TypeScript, Java, C++, C, C#, Rust, Go). The moment you type your first character, your timer starts — and so does the AI's. A second, read-only editor pane shows the AI typing live alongside you, paced according to the handicap you picked. That pane never reveals actual code (it streams only character-count deltas from the server and renders obfuscated placeholder text), so there's nothing to read or copy mid-duel — it's there for the competitive pressure, not as a hint.
 4. **Submit**, and both solutions run against the same hidden test cases via [Judge0](https://judge0.com/).
-5. **Get scored** out of 100 points: 50 for correctness (% of tests passed), 10 for speed (relative to your opponent's time — beating a slow solution is worth less than beating a fast one), and 40 for code quality (Claude reviews both solutions for complexity, readability, and edge-case handling). 
-6. **See the results**: side-by-side scores, your ELO change (bigger swings on Hard problems and on a smaller Claude handicap), and Claude's own explanation of its approach so every duel teaches you something.
+5. **Get scored** out of 100 points: 50 for correctness (% of tests passed), 10 for speed (relative to your opponent's time — beating a slow solution is worth less than beating a fast one), and 40 for code quality (AI reviews both solutions for complexity, readability, and edge-case handling). 
+6. **See the results**: side-by-side scores, your ELO change (bigger swings on Hard problems and on a smaller AI handicap), and the AI's own explanation of its approach so every duel teaches you something.
 
 ## Features
 
 **Compete**
-- **ELO rating system** — climb or drop based on results, scaled by problem difficulty and by how big a handicap you gave Claude.
-- **Claude pace handicap** — pick Slow (5.0x time, 1.0x ELO), Average (4.3x time, 1.15x ELO), or Fast (no handicap, 3.5x, 1.3x ELO) before each duel. Applied live to the streamed "Claude is typing" pane, not just the final score, and the ELO multiplier is computed from whatever pace Claude actually solved at (read back from the live-solve record) rather than trusted from the submission itself.
+- **ELO rating system** — climb or drop based on results, scaled by problem difficulty and by how big a handicap you gave the AI.
+- **AI pace handicap** — pick Slow (5.0x time, 1.0x ELO), Average (4.3x time, 1.15x ELO), or Fast (no handicap, 3.5x, 1.3x ELO) before each duel. Applied live to the streamed "AI is typing" pane, not just the final score, and the ELO multiplier is computed from whatever pace the AI actually solved at (read back from the live-solve record) rather than trusted from the submission itself.
 - **Global leaderboard** (`/leaderboard`) — public, ranks players by ELO, works whether you're logged in or not, and surfaces your own rank even outside the top 100.
 - **Dashboard** (`/dashboard`) — win rate, streaks, ELO history chart, weak-spot detection by category, and recent duel history (Pro only).
 
 **Learn**
-- **Guided Practice** (`/practice`) — no opponent, no ELO. Work a problem with a live Claude tutor chat alongside the editor (up to 3 attempts before it offers to reveal the solution), scored on pure correctness once you submit. Pro gets a weak-spot queue pulled from your own missed categories; everyone can pick any problem from a topic-grouped, searchable list. Free tier gets 2 sessions/day.
+- **Guided Practice** (`/practice`) — no opponent, no ELO. Work a problem with a live AI tutor chat alongside the editor (up to 3 attempts before it offers to reveal the solution), scored on pure correctness once you submit. Pro gets a weak-spot queue pulled from your own missed categories; everyone can pick any problem from a topic-grouped, searchable list. Free tier gets 2 sessions/day.
 - **Daily Drills** (`/drills`) — a 5-slot daily rack of short timed exercises (Complexity Call, Off-By-One Sweep, Pattern Match, Recursion Trace, Big-O Budget), unlocked in order, with a day-streak counter for clearing the full rack. Pro only.
 - **Flashcard Mode** (`/flashcards`) — see a problem, pick the right algorithmic approach from 4 options, no coding required. Trains pattern recognition in isolation. Free tier gets 2 rounds/day (5 cards each, 10 total — matching a single Pro round); Pro gets unlimited 10-card rounds.
-- **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and Claude reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Free tier gets 1 new session/day; Pro is unlimited.
-- **Diagnostics Bay** (`/review`) — the reverse exercise: Claude generates a solution with 2-5 planted defects (mixed severity, randomized per sample) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
+- **Code Review** (`/review`) — paste code you've already written (from here, LeetCode, an interview, your day job) and AI reviews it on complexity, readability, and edge cases across as many revision rounds as you want. No ELO, purely educational. Free tier gets 1 new session/day; Pro is unlimited.
+- **Diagnostics Bay** (`/review`) — the reverse exercise: AI generates a solution with 2-5 planted defects (mixed severity, randomized per sample) and you flag the buggy lines yourself, then get graded against the real defect list. Free tier gets 1 sample/day; Pro is unlimited.
 - **Sandbox mode** — run and iterate on any problem's visible test cases without it counting as a real submission, from a "Sandbox" link on each problem.
 
 **Execution engine**
@@ -49,7 +49,7 @@ Live at [duelai.dev](https://duelai.dev).
 
 - **[Next.js 16](https://nextjs.org/)** (App Router, Turbopack) + React 19 + TypeScript
 - **MongoDB** via Mongoose
-- **[Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript)** — Claude generates solutions (including streamed, live generation), judges code quality, tutors Guided Practice, and reviews code in Code Review mode
+- **[Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript)** — The AI generates solutions (including streamed, live generation), judges code quality, tutors Guided Practice, and reviews code in Code Review mode
 - **[Judge0](https://judge0.com/)** — sandboxed code execution for scoring, across 9 languages
 - **[Monaco Editor](https://microsoft.github.io/monaco-editor/)** — the in-browser code editor
 - **Stripe** — one-time checkout, webhook
@@ -64,7 +64,7 @@ Live at [duelai.dev](https://duelai.dev).
 app/
   api/
     auth/            login + 2FA code verification, register, verify/resend email, forgot/reset password
-    duels/           duel submission + scoring, live Claude solving stream
+    duels/           duel submission + scoring, live AI solving stream
     practice/        guided practice: next problem, tutor chat, submit
     drills/          daily drill set + submission (Pro)
     flashcards/      flashcard session, answer grading, stats
@@ -76,8 +76,8 @@ app/
     stripe/          checkout (one-time $49 Pro purchase), webhook (grants Pro on payment)
     user/            profile, plan, stats, settings
     contact/         contact form submission (rate-limited email)
-  duel/[id]/         the duel page (editor + live Claude pane)
-  results/[id]/      post-duel results and Claude's explanation
+  duel/[id]/         the duel page (editor + live AI pane)
+  results/[id]/      post-duel results and the AI's explanation
   practice/[id]/     guided practice workspace
   drills/            daily drills page
   flashcards/        flashcard mode page
@@ -98,7 +98,7 @@ models/              Mongoose schemas — User, Problem, Duel, LiveSolveSession,
 lib/                 Anthropic client, auth helpers, Stripe client, Mongo connection, mailer,
                      code execution + per-language codegen, rate limiter, input validation,
                      weak-category/drill-selection logic, hidden-test-case redaction,
-                     Claude pace handicap (time + ELO multipliers)
+                     AI pace handicap (time + ELO multipliers)
 scripts/             seedProblems.ts (problem bank source of truth) + migration/codegen scripts
                      that derive per-language starter code and drivers from it
 middleware.ts        CORS handling for /api/*
@@ -130,7 +130,7 @@ Create a `.env.local` with:
 MONGODB_URI=
 JWT_SECRET=
 
-# Anthropic (Claude solves problems, judges quality, tutors, reviews code)
+# Anthropic (AI solves problems, judges quality, tutors, reviews code)
 ANTHROPIC_API_KEY=
 
 # Judge0 (sandboxed code execution)

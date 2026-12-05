@@ -30,8 +30,8 @@ export async function POST(req: NextRequest) {
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
         userId = user._id.toString();
 
-        // Each answer is a real Claude call — same automation guard as every
-        // other Claude/Judge0-consuming route.
+        // Each answer is a real AI call — same automation guard as every
+        // other AI/Judge0-consuming route.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`flashcards-answer:${user._id}`, 40, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
 
         // /api/flashcards/session is what actually reserves a free user's 2
         // rounds/day, but that only limits how many *sessions* get started —
-        // this route is what actually spends a Claude call, and nothing
+        // this route is what actually spends an AI call, and nothing
         // previously stopped it from being hit directly, for any valid
         // problem ID, as many times as wanted. This is the real cap: 10
         // cards/day free (2 rounds x 5 cards, matching sessionSizeFor), Pro

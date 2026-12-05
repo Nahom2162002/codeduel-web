@@ -290,7 +290,7 @@ export default function BlogPost() {
                             Find out where you stand
                         </h3>
                         <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 13, lineHeight: 1.75, margin: '0 0 22px' }}>
-                            CodeDuel puts you head-to-head against Claude AI on real coding problems.
+                            CodeDuel puts you head-to-head against AI on real coding problems.
                             Your ELO rating gives you an honest answer to the question this article asks.
                         </p>
                         <Link

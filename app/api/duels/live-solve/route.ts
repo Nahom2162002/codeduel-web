@@ -4,7 +4,7 @@ import { getUserFromRequest } from '@/lib/auth';
 import { anthropic } from '@/lib/anthropic';
 import Problem from '@/models/Problem';
 import LiveSolveSession from '@/models/LiveSolveSession';
-import { buildSolutionPrompt } from '@/lib/claudeSolutionPrompt';
+import { buildSolutionPrompt } from '@/lib/aiSolutionPrompt';
 import { isValidObjectId, isValidLanguage } from '@/lib/inputValidator';
 import { AI_PACE_TIME_MULTIPLIER, DEFAULT_AI_PACE, isAiPace } from '@/lib/aiPaceHandicap';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
@@ -21,9 +21,9 @@ export async function OPTIONS() {
     return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
 
-// Starts Claude solving the problem the instant the user's duel timer starts,
+// Starts the AI solving the problem the instant the user's duel timer starts,
 // so both sides race from the same moment. The client only ever receives how
-// many characters landed in each chunk — never the text itself — so the "Claude
+// many characters landed in each chunk — never the text itself — so the "AI
 // is typing" pane can mirror the real pace live without leaking the solution
 // over the network before the user submits their own.
 export async function POST(req: NextRequest) {
@@ -32,9 +32,9 @@ export async function POST(req: NextRequest) {
         const user = await getUserFromRequest(req);
         if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
 
-        // One full Claude streaming completion per call, and unlike a real
+        // One full AI streaming completion per call, and unlike a real
         // submission this isn't gated by DailyDuelCount at all — this is the
-        // only thing standing between this route and unmetered Claude usage.
+        // only thing standing between this route and unmetered AI usage.
         const { allowed, retryAfterSeconds } = await checkRateLimit(`duel-live-solve:${user._id}`, 20, 10 * 60 * 1000);
         if (!allowed) return rateLimitResponse(retryAfterSeconds, corsHeaders);
 
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
 
         const prompt = buildSolutionPrompt(problem, language);
         const startTime = Date.now();
-        const claudeStream = anthropic.messages.stream({
+        const aiStream = anthropic.messages.stream({
             model: 'claude-sonnet-4-6',
             max_tokens: 1024,
             messages: [{ role: 'user', content: prompt }]
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         const body = new ReadableStream({
             async start(controller) {
                 let fullText = '';
-                // Chunks Claude has actually produced, each tagged with when it
+                // Chunks the AI has actually produced, each tagged with when it
                 // really arrived (unthrottled) — separate from when it gets
                 // forwarded to the client below.
                 const events: { length: number; realElapsedMs: number }[] = [];
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
                 // That's what was actually happening before this rewrite.
                 const producer = (async () => {
                     try {
-                        for await (const event of claudeStream) {
+                        for await (const event of aiStream) {
                             if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
                                 fullText += event.delta.text;
                                 events.push({ length: event.delta.text.length, realElapsedMs: Date.now() - startTime });
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
                         });
                     }
                 } catch {
-                    // Submission falls back to generating Claude's solution fresh
+                    // Submission falls back to generating the AI's solution fresh
                     // if no session was saved — nothing to clean up here.
                 } finally {
                     controller.close();

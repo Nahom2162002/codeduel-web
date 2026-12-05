@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 
 // One row per practice-mode submission. Unlike Duel, there's no opponent or
-// ELO change — Claude tutors live in chat instead of racing, scoring purely
+// ELO change — the AI tutors live in chat instead of racing, scoring purely
 // on correctness. Also the record /api/practice/next reads from to skip
 // problems already cleared when building the next weak-category queue entry.
 const practiceAttemptSchema = new Schema({
