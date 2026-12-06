@@ -291,25 +291,52 @@ export async function POST(req: NextRequest) {
         // to beat, so the swing is bigger both ways, win or lose.
         const eloChange = Math.round(calculateEloChange(result, problem.difficulty) * AI_PACE_ELO_MULTIPLIER[effectivePace]);
 
-        // Get the AI's explanation of its approach
+        // Get the AI's explanation of its approach, plus a short in-character
+        // reaction to the result — one call covers both so this doesn't cost
+        // a second round trip. rivalOutcome is phrased from the AI's own
+        // perspective (the user's "win" is the rival's loss) so the reaction
+        // comes out pointed the right direction.
+        const rivalOutcome = result === 'win' ? 'lost' : result === 'loss' ? 'won' : 'tied';
         const explanationMessage = await anthropic.messages.create({
             model: 'claude-sonnet-4-6',
             max_tokens: 512,
             messages: [{
                 role: 'user',
-                content: `You just solved "${problem.title}" in ${language}. Here's your solution:
+                content: `You just ${rivalOutcome} a coding duel against a developer on "${problem.title}" in ${language}. Here's your solution:
 
 \`\`\`${language}
 ${aiCode}
 \`\`\`
 
-In 2-3 sentences, explain your approach and the key insight that makes this solution efficient. Be direct and educational.`
+Give two things:
+1. A 2-3 sentence technical explanation of your approach and the key insight that makes it efficient. Be direct and educational.
+2. A short, one-sentence reaction in character as a friendly rival — confident and playful, never mean or condescending. If you won, be a little smug but good-natured and invite a rematch. If you lost, be a good sport and hint you want revenge next time. If it was a tie, acknowledge it playfully and say next duel settles it.
+
+Respond with ONLY a JSON object in this exact format:
+{
+  "approach": "<2-3 sentence technical explanation>",
+  "banter": "<one playful sentence, in character, reacting to the result>"
+}`
             }]
         });
 
-        const approachExplanation = explanationMessage.content[0].type === 'text'
-            ? explanationMessage.content[0].text
-            : '';
+        const explanationText = explanationMessage.content[0].type === 'text'
+            ? explanationMessage.content[0].text.trim()
+            : '{}';
+
+        let approachExplanation = '';
+        let aiBanter = '';
+        try {
+            const clean = explanationText.replace(/```json|```/g, '').trim();
+            const parsed = JSON.parse(clean);
+            approachExplanation = typeof parsed.approach === 'string' ? parsed.approach : '';
+            aiBanter = typeof parsed.banter === 'string' ? parsed.banter : '';
+        } catch {
+            // Older prompt shape or a malformed response — fall back to
+            // treating the whole reply as the approach explanation so a
+            // duel never loses its writeup over this.
+            approachExplanation = explanationText;
+        }
 
         // Save duel
         const duel = new Duel({
@@ -337,6 +364,7 @@ In 2-3 sentences, explain your approach and the key insight that makes this solu
             result,
             aiExplanation: explanation,
             aiApproach: approachExplanation,
+            aiBanter,
             eloChange,
             pace: effectivePace
         });
@@ -388,6 +416,7 @@ In 2-3 sentences, explain your approach and the key insight that makes this solu
             aiCode,
             aiExplanation: explanation,
             aiApproach: approachExplanation,
+            aiBanter,
             eloChange,
             newElo: Math.max(0, user.stats.eloRating + eloChange),
             pace: effectivePace

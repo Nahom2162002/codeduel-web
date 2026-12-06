@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Space_Grotesk, JetBrains_Mono, Chakra_Petch } from 'next/font/google';
 import UserMenu from '../components/UserMenu';
 import UpgradeBanner from '../components/UpgradeBanner';
+import { getRivalryTitle, getStreakBadge } from '../../lib/rivalryTitles';
 
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
@@ -252,8 +253,10 @@ export default function DashboardPage() {
 
     if (!stats) return null;
 
-    const { wins, losses, draws, currentStreak, totalDuels, eloRating } = stats.stats;
+    const { wins, losses, draws, currentStreak, bestStreak, totalDuels, eloRating } = stats.stats;
     const winRate = totalDuels > 0 ? Math.round((wins / totalDuels) * 100) : 0;
+    const rivalryTitle = getRivalryTitle(totalDuels, bestStreak);
+    const streakBadge = getStreakBadge(currentStreak);
 
     const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const eloThisWeek = stats.recentDuels
@@ -290,7 +293,7 @@ export default function DashboardPage() {
     const stat = (label: string, value: string | number, sub: string, accent: string) => ({ label, value, sub, accent });
     const statCards = [
         stat('ELO Rating', eloRating.toLocaleString(), `${eloThisWeek >= 0 ? '+' : ''}${eloThisWeek} this week`, BLUE),
-        stat('Win Rate', `${winRate}%`, `${wins}W – ${losses}L${draws > 0 ? ` – ${draws}D` : ''}`, ORANGE),
+        stat('Head-to-Head', draws > 0 ? `${wins}-${losses}-${draws}` : `${wins}-${losses}`, `${winRate}% win rate vs your rival`, ORANGE),
         stat('Current Streak', String(currentStreak), currentStreak > 0 ? 'Wins in a row' : 'No active streak', BLUE),
         stat('Duels Played', String(totalDuels), 'All time', ORANGE),
     ];
@@ -335,6 +338,16 @@ export default function DashboardPage() {
                     <h1 style={{ fontSize: 52, fontWeight: 700, margin: '0 0 12px', lineHeight: 1, textTransform: 'uppercase' }}>
                         Welcome back, {me?.username}<span style={{ color: BLUE }}>_</span>
                     </h1>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                        <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '5px 10px', border: `1px solid ${BLUE}55`, background: BLUE_BG, color: BLUE }}>
+                            {rivalryTitle}
+                        </span>
+                        {streakBadge && (
+                            <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', padding: '5px 10px', border: `1px solid ${ORANGE}55`, background: ORANGE_BG, color: ORANGE }}>
+                                {streakBadge}
+                            </span>
+                        )}
+                    </div>
                     <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '60ch' }}>
                         &gt; {totalDuels} duel{totalDuels === 1 ? '' : 's'} logged · {weakSpots.length > 0 ? `${weakSpots.length} categor${weakSpots.length === 1 ? 'y' : 'ies'} flagged for practice` : 'no weak spots detected'}.
                     </p>
