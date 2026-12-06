@@ -9,6 +9,8 @@ import { ThemeToggle, useTheme } from '../../components/ThemeProvider';
 import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 import posthog from 'posthog-js';
 import { AI_PACES, AI_PACE_ELO_MULTIPLIER, DEFAULT_AI_PACE, type AiPace } from '../../../lib/aiPaceHandicap';
+import { pickRivalTaunt } from '../../../lib/rivalTaunts';
+import { formatHeadToHead } from '../../../lib/rivalryTitles';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -56,6 +58,10 @@ interface ProblemSummary {
     _id: string;
     title: string;
     difficulty: 'easy' | 'medium' | 'hard';
+}
+
+interface Me {
+    stats: { wins: number; losses: number; draws: number };
 }
 
 const LANGUAGES = [
@@ -255,6 +261,7 @@ export default function DuelPage() {
     const { theme } = useTheme();
     const [problem, setProblem] = useState<Problem | null>(null);
     const [problemList, setProblemList] = useState<ProblemSummary[]>([]);
+    const [me, setMe] = useState<Me | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     const [language, setLanguage] = useState('python');
     const [pace, setPace] = useState<AiPace>(DEFAULT_AI_PACE);
@@ -353,6 +360,7 @@ export default function DuelPage() {
                 }
 
                 if (Array.isArray(listData)) setProblemList(listData);
+                if (meData?.stats) setMe(meData);
                 setLoading(false);
             } catch {
                 setError('Failed to load problem');
@@ -898,9 +906,16 @@ export default function DuelPage() {
 
                 <div className="duel-ai-panel" style={{ width: '28%', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <DuelIcon size={15} />
-                            <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Rival</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <DuelIcon size={15} />
+                                <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Rival</span>
+                            </div>
+                            {me && (
+                                <span className={jetbrainsMono.className} style={{ fontSize: 9.5, color: TEXT_DIMMER, paddingLeft: 23 }}>
+                                    {formatHeadToHead(me.stats.wins, me.stats.losses, me.stats.draws)}
+                                </span>
+                            )}
                         </div>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                             <span style={{
@@ -943,6 +958,11 @@ export default function DuelPage() {
                                 {pace === 'average' && `Smaller handicap — ELO swings ${AI_PACE_ELO_MULTIPLIER.average}x.`}
                                 {pace === 'fast' && `No handicap — ELO swings ${AI_PACE_ELO_MULTIPLIER.fast}x.`}
                             </span>
+                            {problem && (
+                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, fontStyle: 'italic', color: 'var(--cd-text-soft)', lineHeight: 1.6 }}>
+                                    &ldquo;{pickRivalTaunt(problem.difficulty, problem._id + pace)}&rdquo;
+                                </span>
+                            )}
                         </div>
                     )}
 

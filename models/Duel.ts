@@ -42,6 +42,10 @@ const duelSchema = new Schema({
     result:           { type: String, enum: ['win', 'loss', 'draw'], required: true },
     aiExplanation:    { type: String },
     aiApproach:       { type: String },
+    // A short in-character one-liner reacting to the result (see
+    // explanationMessage in app/api/duels/route.ts) — separate from
+    // aiApproach, which stays purely technical.
+    aiBanter:         { type: String },
     eloChange:        { type: Number, default: 0 },
     // The pace the player chose for the AI going into this duel (see
     // lib/aiPaceHandicap.ts) — kept on the record since it's part of why

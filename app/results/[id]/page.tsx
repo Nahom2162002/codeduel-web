@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
@@ -57,6 +57,7 @@ interface DuelResult {
     aiCode: string;
     aiExplanation: string;
     aiApproach: string;
+    aiBanter?: string;
     eloChange: number;
     newElo: number;
     problemId: {
@@ -85,6 +86,32 @@ function DuelIcon({ size = 28 }: { size?: number }) {
             <path d="M4 4L14 12L4 20" stroke={BLUE} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M28 4L18 12L28 20" stroke={ORANGE} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
+    );
+}
+
+// A small, dependency-free confetti burst for a win — this only ever
+// mounts client-side (results page fetches its data in useEffect, so the
+// first render is always the loading state), so randomizing positions
+// here can't cause a server/client hydration mismatch.
+function Confetti({ color }: { color: string }) {
+    const pieces = useMemo(() => Array.from({ length: 24 }, () => ({
+        left: Math.random() * 100,
+        delay: Math.random() * 0.3,
+        duration: 1.1 + Math.random() * 0.6,
+        hue: Math.random() > 0.5 ? color : ORANGE,
+        size: 5 + Math.random() * 4
+    })), [color]);
+
+    return (
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+            {pieces.map((p, i) => (
+                <span key={i} style={{
+                    position: 'absolute', top: 0, left: `${p.left}%`, width: p.size, height: p.size * 0.5,
+                    background: p.hue, opacity: 0.9,
+                    animation: `cdConfettiFall ${p.duration}s ease-in ${p.delay}s 1`
+                }} />
+            ))}
+        </div>
     );
 }
 
@@ -208,6 +235,22 @@ export default function ResultsPage() {
             <style>{`
                 @keyframes cdBootIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
                 @keyframes cdScanSweep { from { transform: translateY(-100%); } to { transform: translateY(700%); } }
+                @keyframes cdRivalPop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+                @keyframes cdRivalShake {
+                    0%, 100% { transform: translateX(0); }
+                    20% { transform: translateX(-6px); }
+                    40% { transform: translateX(5px); }
+                    60% { transform: translateX(-3px); }
+                    80% { transform: translateX(2px); }
+                }
+                @keyframes cdDrawPulse {
+                    0%, 100% { box-shadow: 0 0 32px -10px ${NEUTRAL}; }
+                    50% { box-shadow: 0 0 44px -6px ${NEUTRAL}; }
+                }
+                @keyframes cdConfettiFall {
+                    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+                    100% { transform: translateY(220px) rotate(360deg); opacity: 0; }
+                }
                 .cd-tab { transition: background .15s, color .15s; }
                 .cd-rematch:hover { background: oklch(82% 0.15 220) !important; }
                 .cd-back:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
@@ -227,7 +270,8 @@ export default function ResultsPage() {
                 <div style={{
                     background: `linear-gradient(180deg,${CARD},${PANEL})`, border: `1px solid ${config.color}`,
                     boxShadow: `0 0 32px -10px ${config.color}`, position: 'relative', overflow: 'hidden',
-                    clipPath: 'polygon(0 0,100% 0,100% 94%,96% 100%,0 100%)', padding: '32px 28px', textAlign: 'center', marginBottom: 32
+                    clipPath: 'polygon(0 0,100% 0,100% 94%,96% 100%,0 100%)', padding: '32px 28px', textAlign: 'center', marginBottom: 32,
+                    animation: duel.result === 'loss' ? 'cdRivalShake .5s ease .1s' : duel.result === 'draw' ? 'cdDrawPulse 1.6s ease-in-out 1' : 'none'
                 }}>
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 44, background: `linear-gradient(180deg,${config.bg},transparent)`, animation: 'cdScanSweep 6s linear infinite', pointerEvents: 'none' }} />
                     <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel result</div>
@@ -245,6 +289,17 @@ export default function ResultsPage() {
                             → {duel.newElo} ELO
                         </span>
                     </div>
+
+                    {duel.aiBanter && (
+                        <p className={jetbrainsMono.className} style={{
+                            margin: '18px 0 0', fontSize: 13, fontStyle: 'italic', color: 'var(--cd-text-soft)',
+                            animation: 'cdRivalPop .4s ease .2s both'
+                        }}>
+                            &ldquo;{duel.aiBanter}&rdquo;<span style={{ color: TEXT_DIMMER, fontStyle: 'normal' }}> — your rival</span>
+                        </p>
+                    )}
+
+                    {duel.result === 'win' && <Confetti color={BLUE} />}
                 </div>
 
                 <div className="score-grid" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 16, marginBottom: 32, alignItems: 'center' }}>
