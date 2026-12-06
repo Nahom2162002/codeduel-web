@@ -59,6 +59,7 @@ interface Stats {
 interface Me {
     username: string;
     plan: string;
+    rivalName: string | null;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -131,7 +132,31 @@ export default function DashboardPage() {
     const [requiresPro, setRequiresPro] = useState(false);
     const [me, setMe] = useState<Me | null>(null);
     const [drills, setDrills] = useState<DrillsToday | null>(null);
+    const [editingRivalName, setEditingRivalName] = useState(false);
+    const [rivalNameInput, setRivalNameInput] = useState('');
+    const [savingRivalName, setSavingRivalName] = useState(false);
     const router = useRouter();
+
+    const saveRivalName = async (value: string) => {
+        setSavingRivalName(true);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/user/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ rivalName: value })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setMe(prev => prev ? { ...prev, rivalName: data.rivalName ?? null } : prev);
+                setEditingRivalName(false);
+            }
+        } catch {
+            // Cosmetic setting — silently leave editing open so the player can retry.
+        } finally {
+            setSavingRivalName(false);
+        }
+    };
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -257,6 +282,7 @@ export default function DashboardPage() {
     const winRate = totalDuels > 0 ? Math.round((wins / totalDuels) * 100) : 0;
     const rivalryTitle = getRivalryTitle(totalDuels, bestStreak);
     const streakBadge = getStreakBadge(currentStreak);
+    const rivalLabel = me?.rivalName || 'Rival';
 
     const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const eloThisWeek = stats.recentDuels
@@ -293,7 +319,7 @@ export default function DashboardPage() {
     const stat = (label: string, value: string | number, sub: string, accent: string) => ({ label, value, sub, accent });
     const statCards = [
         stat('ELO Rating', eloRating.toLocaleString(), `${eloThisWeek >= 0 ? '+' : ''}${eloThisWeek} this week`, BLUE),
-        stat('Head-to-Head', draws > 0 ? `${wins}-${losses}-${draws}` : `${wins}-${losses}`, `${winRate}% win rate vs your rival`, ORANGE),
+        stat('Head-to-Head', draws > 0 ? `${wins}-${losses}-${draws}` : `${wins}-${losses}`, `${winRate}% win rate vs ${rivalLabel}`, ORANGE),
         stat('Current Streak', String(currentStreak), currentStreak > 0 ? 'Wins in a row' : 'No active streak', BLUE),
         stat('Duels Played', String(totalDuels), 'All time', ORANGE),
     ];
@@ -351,6 +377,33 @@ export default function DashboardPage() {
                     <p className={jetbrainsMono.className} style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: TEXT_DIM, maxWidth: '60ch' }}>
                         &gt; {totalDuels} duel{totalDuels === 1 ? '' : 's'} logged · {weakSpots.length > 0 ? `${weakSpots.length} categor${weakSpots.length === 1 ? 'y' : 'ies'} flagged for practice` : 'no weak spots detected'}.
                     </p>
+                    {editingRivalName ? (
+                        <div className={jetbrainsMono.className} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12 }}>
+                            <input
+                                autoFocus
+                                value={rivalNameInput}
+                                onChange={e => setRivalNameInput(e.target.value)}
+                                onKeyDown={e => { if (e.key === 'Enter') saveRivalName(rivalNameInput); if (e.key === 'Escape') setEditingRivalName(false); }}
+                                placeholder="Rival"
+                                maxLength={24}
+                                style={{ background: PANEL, border: `1px solid ${BORDER}`, color: 'var(--cd-text)', padding: '6px 10px', fontSize: 12, fontFamily: jetbrainsMono.style.fontFamily, width: 160 }}
+                            />
+                            <button onClick={() => saveRivalName(rivalNameInput)} disabled={savingRivalName} className={jetbrainsMono.className} style={{ border: 'none', background: BLUE, color: 'var(--cd-card-alt)', padding: '7px 12px', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
+                                Save
+                            </button>
+                            <button onClick={() => setEditingRivalName(false)} className={jetbrainsMono.className} style={{ border: 'none', background: 'transparent', color: TEXT_DIMMER, padding: '7px 4px', fontSize: 11, cursor: 'pointer' }}>
+                                Cancel
+                            </button>
+                        </div>
+                    ) : (
+                        <button
+                            onClick={() => { setRivalNameInput(me?.rivalName || ''); setEditingRivalName(true); }}
+                            className={jetbrainsMono.className}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, border: 'none', background: 'transparent', color: TEXT_DIMMER, fontSize: 11.5, letterSpacing: '.04em', cursor: 'pointer', padding: 0 }}
+                        >
+                            {`Dueling ${rivalLabel} ✎`}
+                        </button>
+                    )}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                     <Link href="/problems" className={`${jetbrainsMono.className} cd-btn-primary`} style={{

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { getUserFromRequest } from '@/lib/auth';
 import DailyDuelCount from '@/models/DailyDuelCount';
+import Duel from '@/models/Duel';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -29,9 +30,21 @@ export async function GET(req: NextRequest) {
             practiceSessionsRemainingToday = Math.max(0, 2 - (existing?.practiceCount || 0));
         }
 
+        // Last 5 results only, for the duel page's rival "confidence" meter
+        // (see lib/rivalryTitles.ts) — a cheap, indexed, limited query (see
+        // the userId+completedAt index on Duel) rather than the heavier
+        // Pro-gated aggregation /api/user/stats already does.
+        const recentDuels = await Duel.find({ userId: user._id })
+            .sort({ completedAt: -1 })
+            .limit(5)
+            .select('result')
+            .lean();
+
         return NextResponse.json({
             username: user.username,
             plan: user.plan,
+            rivalName: user.rivalName ?? null,
+            recentResults: recentDuels.map(d => d.result),
             stats: {
                 wins: user.stats.wins,
                 losses: user.stats.losses,

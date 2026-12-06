@@ -42,6 +42,10 @@ const userSchema = new Schema({
     },
     weakCategories:     { type: [String], default: [] },
     strongCategories:   { type: [String], default: [] },
+    // Cosmetic only — what the AI opponent is called throughout the app
+    // instead of the generic "Rival" (see app/api/user/settings). Free for
+    // everyone since it's personalization, not a Pro feature.
+    rivalName:          { type: String, default: null },
     // Daily Drills streak — separate from stats.currentStreak (which tracks
     // consecutive duel wins). This tracks consecutive calendar days on which
     // the full 5-slot drill rack was completed; see app/api/drills/submit.
