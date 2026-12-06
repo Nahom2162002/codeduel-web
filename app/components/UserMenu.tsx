@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UpgradeBanner from './UpgradeBanner';
@@ -24,8 +24,24 @@ interface UserMenuProps {
 export default function UserMenu({ username, plan }: UserMenuProps) {
     const [open, setOpen] = useState(false);
     const [showUpgrade, setShowUpgrade] = useState(false);
+    const [rivalName, setRivalName] = useState<string | null>(null);
+    const [editingRival, setEditingRival] = useState(false);
+    const [rivalInput, setRivalInput] = useState('');
+    const [savingRival, setSavingRival] = useState(false);
     const router = useRouter();
     const isPro = plan === 'pro';
+
+    // Self-fetched rather than threaded through as a prop — this menu is
+    // rendered from nine different pages, and most of them don't otherwise
+    // need rivalName, so pulling it here keeps all of them untouched.
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        fetch('/api/user/settings', { headers: { authorization: `Bearer ${token}` } })
+            .then(res => res.json())
+            .then(data => { if (typeof data.rivalName !== 'undefined') setRivalName(data.rivalName); })
+            .catch(() => {});
+    }, []);
 
     const handleLogout = () => {
         localStorage.removeItem('token');
@@ -39,6 +55,32 @@ export default function UserMenu({ username, plan }: UserMenuProps) {
         posthog.capture('upgrade_clicked', {
             source: 'navbar'
         });
+    };
+
+    const startEditingRival = () => {
+        setRivalInput(rivalName || '');
+        setEditingRival(true);
+    };
+
+    const saveRivalName = async () => {
+        setSavingRival(true);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/user/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ rivalName: rivalInput })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setRivalName(data.rivalName ?? null);
+                setEditingRival(false);
+            }
+        } catch {
+            // Cosmetic setting — leave editing open so the player can retry.
+        } finally {
+            setSavingRival(false);
+        }
     };
 
     const itemStyle: React.CSSProperties = {
@@ -86,12 +128,42 @@ export default function UserMenu({ username, plan }: UserMenuProps) {
                 <>
                     <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
                     <div style={{
-                        position: 'absolute', top: 36, right: 0, width: 220,
+                        position: 'absolute', top: 36, right: 0, width: 240,
                         background: `linear-gradient(180deg,${CARD},${PANEL})`, border: `1px solid ${BORDER}`,
                         padding: 8, zIndex: 100,
                         clipPath: 'polygon(0 0,100% 0,100% 94%,95% 100%,0 100%)',
                         boxShadow: '0 12px 32px oklch(0% 0 0 / 0.5)'
                     }}>
+                        {editingRival ? (
+                            <div style={{ padding: '6px 4px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 9, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIM }}>
+                                    Rename your rival
+                                </span>
+                                <input
+                                    autoFocus
+                                    value={rivalInput}
+                                    onChange={e => setRivalInput(e.target.value)}
+                                    onKeyDown={e => { if (e.key === 'Enter') saveRivalName(); if (e.key === 'Escape') setEditingRival(false); }}
+                                    placeholder="Rival"
+                                    maxLength={24}
+                                    style={{ background: BG, border: `1px solid ${BORDER}`, color: 'var(--cd-text)', padding: '7px 9px', fontSize: 12, fontFamily: jetbrainsMono.style.fontFamily, width: '100%', boxSizing: 'border-box' }}
+                                />
+                                <div style={{ display: 'flex', gap: 6 }}>
+                                    <button onClick={saveRivalName} disabled={savingRival} className={jetbrainsMono.className} style={{ flex: 1, border: 'none', background: BLUE, color: 'var(--cd-bg)', padding: '7px 0', fontSize: 10.5, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
+                                        Save
+                                    </button>
+                                    <button onClick={() => setEditingRival(false)} className={jetbrainsMono.className} style={{ border: 'none', background: 'transparent', color: TEXT_DIM, padding: '7px 10px', fontSize: 10.5, cursor: 'pointer' }}>
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <button onClick={startEditingRival} className={`${jetbrainsMono.className} cd-menu-item`} style={itemStyle}>
+                                {`Rename rival (${rivalName || 'Rival'})`}
+                            </button>
+                        )}
+                        <div style={{ height: 1, background: BORDER, margin: '6px 4px' }} />
+
                         {!isPro && (
                             <>
                                 <button onClick={handleUpgradeClick} className={`${jetbrainsMono.className} cd-menu-item`} style={itemStyle}>
