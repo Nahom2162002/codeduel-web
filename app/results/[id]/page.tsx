@@ -1,10 +1,11 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
 import UserMenu from '../../components/UserMenu';
 import posthog from 'posthog-js';
+import { playWinSound, playLossSound, playDrawSound } from '../../../lib/sounds';
 
 const chakraPetch = Chakra_Petch({ subsets: ['latin'], weight: ['500', '600', '700'] });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '700'] });
@@ -72,6 +73,7 @@ interface DuelResult {
 interface Me {
     username: string;
     plan: string;
+    rivalName: string | null;
 }
 
 const RESULT_CONFIG = {
@@ -79,6 +81,94 @@ const RESULT_CONFIG = {
     loss: { label: 'Rival Won', color: ORANGE, bg: ORANGE_BG },
     draw: { label: "It's a Draw", color: NEUTRAL, bg: NEUTRAL_BG }
 };
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
+    const words = text.split(' ');
+    let line = '';
+    let cursorY = y;
+    for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+            ctx.fillText(line, x, cursorY);
+            line = word;
+            cursorY += lineHeight;
+        } else {
+            line = test;
+        }
+    }
+    if (line) ctx.fillText(line, x, cursorY);
+}
+
+// A dependency-free, standalone shareable PNG of a duel result — drawn on a
+// throwaway canvas, downloaded, never shown on-page. Uses fixed hex colors
+// rather than the CSS theme variables used everywhere else, since a shared
+// image should look the same regardless of the viewer's (or the sharer's
+// current) light/dark preference.
+function shareResultCard(duel: DuelResult, rivalLabel: string) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const accent = duel.result === 'win' ? BLUE : duel.result === 'loss' ? ORANGE : '#9aa4b2';
+
+    const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+    bg.addColorStop(0, '#141a26');
+    bg.addColorStop(1, '#0a0d13');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1200, 630);
+
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(3, 3, 1194, 624);
+
+    ctx.fillStyle = '#6b7685';
+    ctx.font = `600 20px ${jetbrainsMono.style.fontFamily}`;
+    ctx.fillText('CODEDUEL', 60, 68);
+
+    const label = duel.result === 'loss' ? `${rivalLabel} Won` : duel.result === 'win' ? 'You Won' : "It's a Draw";
+    ctx.fillStyle = accent;
+    ctx.font = `700 62px ${chakraPetch.style.fontFamily}`;
+    ctx.fillText(label.toUpperCase(), 60, 175);
+
+    ctx.fillStyle = '#9aa4b2';
+    ctx.font = `500 22px ${jetbrainsMono.style.fontFamily}`;
+    ctx.fillText(`${duel.problemId?.title || ''} — ${duel.problemId?.difficulty || ''}`, 60, 218);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 46px ${jetbrainsMono.style.fontFamily}`;
+    ctx.fillText(`${duel.userScore} — ${duel.aiScore}`, 60, 300);
+    ctx.fillStyle = '#6b7685';
+    ctx.font = `500 15px ${jetbrainsMono.style.fontFamily}`;
+    ctx.fillText(`YOU vs ${rivalLabel.toUpperCase()}`, 60, 326);
+
+    ctx.fillStyle = duel.eloChange >= 0 ? BLUE : ORANGE;
+    ctx.font = `700 26px ${jetbrainsMono.style.fontFamily}`;
+    ctx.fillText(`${duel.eloChange >= 0 ? '+' : ''}${duel.eloChange} ELO → ${duel.newElo}`, 60, 390);
+
+    if (duel.aiBanter) {
+        ctx.fillStyle = '#c3cad3';
+        ctx.font = `italic 400 22px ${jetbrainsMono.style.fontFamily}`;
+        wrapText(ctx, `"${duel.aiBanter}"`, 60, 460, 1080, 32);
+    }
+
+    ctx.fillStyle = '#4b5563';
+    ctx.font = `500 16px ${jetbrainsMono.style.fontFamily}`;
+    ctx.fillText('duelai.dev', 60, 580);
+
+    canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `codeduel-${duel.result}-${(duel.problemId?.title || 'result').toLowerCase().replace(/\s+/g, '-')}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    }, 'image/png');
+}
 
 function DuelIcon({ size = 28 }: { size?: number }) {
     return (
@@ -132,6 +222,15 @@ export default function ResultsPage() {
         });
     };
     const [me, setMe] = useState<Me | null>(null);
+    const soundPlayedRef = useRef(false);
+
+    useEffect(() => {
+        if (!duel || soundPlayedRef.current) return;
+        soundPlayedRef.current = true;
+        if (duel.result === 'win') playWinSound();
+        else if (duel.result === 'loss') playLossSound();
+        else playDrawSound();
+    }, [duel]);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -219,6 +318,8 @@ export default function ResultsPage() {
     );
 
     const config = RESULT_CONFIG[duel.result];
+    const rivalLabel = me?.rivalName || 'Rival';
+    const resultLabel = duel.result === 'loss' ? `${rivalLabel} Won` : config.label;
     const formatTime = (s: number) => s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
     const formatValue = (v: unknown): string => {
         if (v === undefined) return '—';
@@ -254,6 +355,7 @@ export default function ResultsPage() {
                 .cd-tab { transition: background .15s, color .15s; }
                 .cd-rematch:hover { background: oklch(82% 0.15 220) !important; }
                 .cd-back:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
+                .cd-share:hover { border-color: ${BLUE} !important; color: var(--cd-text) !important; }
                 @media (max-width: 768px) {
                     .app-page nav { padding: 16px 20px !important; flex-wrap: wrap !important; row-gap: 12px !important; }
                     .app-page .app-nav-left { gap: 20px !important; row-gap: 10px !important; flex-wrap: wrap !important; }
@@ -276,7 +378,7 @@ export default function ResultsPage() {
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 44, background: `linear-gradient(180deg,${config.bg},transparent)`, animation: 'cdScanSweep 6s linear infinite', pointerEvents: 'none' }} />
                     <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.24em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 10 }}>Duel result</div>
                     <h1 className={chakraPetch.className} style={{ fontSize: 30, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '-0.01em', color: config.color, margin: '0 0 12px' }}>
-                        {config.label}
+                        {resultLabel}
                     </h1>
                     <p style={{ color: TEXT_DIM, fontSize: 14, margin: '0 0 16px' }}>
                         {duel.problemId?.title} — <span style={{ textTransform: 'capitalize' }}>{duel.problemId?.difficulty}</span>
@@ -295,7 +397,7 @@ export default function ResultsPage() {
                             margin: '18px 0 0', fontSize: 13, fontStyle: 'italic', color: 'var(--cd-text-soft)',
                             animation: 'cdRivalPop .4s ease .2s both'
                         }}>
-                            &ldquo;{duel.aiBanter}&rdquo;<span style={{ color: TEXT_DIMMER, fontStyle: 'normal' }}> — your rival</span>
+                            &ldquo;{duel.aiBanter}&rdquo;<span style={{ color: TEXT_DIMMER, fontStyle: 'normal' }}> — {rivalLabel}</span>
                         </p>
                     )}
 
@@ -331,7 +433,7 @@ export default function ResultsPage() {
                         boxShadow: duel.result === 'loss' ? `0 0 24px -10px ${ORANGE}` : 'none',
                         clipPath: 'polygon(0 0,100% 0,100% 88%,90% 100%,0 100%)', padding: 20, textAlign: 'center'
                     }}>
-                        <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>Rival</p>
+                        <p className={jetbrainsMono.className} style={{ color: TEXT_DIM, fontSize: 11, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '.1em' }}>{rivalLabel}</p>
                         <p className={jetbrainsMono.className} style={{ fontSize: 34, fontWeight: 700, color: ORANGE, margin: '0 0 12px' }}>{duel.aiScore}</p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
@@ -388,7 +490,7 @@ export default function ResultsPage() {
                                                 <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: 'var(--cd-text-soft)', width: 44, textAlign: 'right' }}>{row.user}/{row.max}</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, width: 56 }}>Rival</span>
+                                                <span className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, width: 56 }}>{rivalLabel}</span>
                                                 <div style={{ flex: 1, height: 6, background: BORDER, overflow: 'hidden' }}>
                                                     <div style={{ width: `${Math.min(100, (row.ai / row.max) * 100)}%`, height: '100%', background: ORANGE }} />
                                                 </div>
@@ -401,7 +503,7 @@ export default function ResultsPage() {
                         </div>
 
                         <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
-                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Rival's assessment</div>
+                            <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>{`${rivalLabel}'s assessment`}</div>
                             <p style={{ color: 'var(--cd-text-soft)', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{duel.aiExplanation}</p>
                         </div>
                     </div>
@@ -425,7 +527,7 @@ export default function ResultsPage() {
                                                 You {tc.userPassed ? '✓' : '✗'}
                                             </span>
                                             <span className={jetbrainsMono.className} style={{ fontSize: 10.5, padding: '3px 8px', background: tc.aiPassed ? BLUE_BG : ORANGE_BG, color: tc.aiPassed ? BLUE : ORANGE }}>
-                                                Rival {tc.aiPassed ? '✓' : '✗'}
+                                                {rivalLabel} {tc.aiPassed ? '✓' : '✗'}
                                             </span>
                                         </div>
                                     </div>
@@ -455,7 +557,7 @@ export default function ResultsPage() {
                                                     </pre>
                                                 </div>
                                                 <div>
-                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>Rival's Output</p>
+                                                    <p className={jetbrainsMono.className} style={{ fontSize: 10.5, color: ORANGE, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 6px' }}>{`${rivalLabel}'s Output`}</p>
                                                     <pre className={jetbrainsMono.className} style={{ margin: 0, fontSize: 12, color: tc.aiError ? ORANGE : 'var(--cd-text-soft)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                         {tc.aiError || formatValue(tc.aiOutput)}
                                                     </pre>
@@ -487,7 +589,7 @@ export default function ResultsPage() {
 
                         <div style={{ border: `1px solid ${BORDER}`, background: PANEL, overflow: 'hidden' }}>
                             <div className={jetbrainsMono.className} style={{ padding: '12px 16px', borderBottom: `1px solid ${BORDER}`, fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: ORANGE }}>
-                                Rival's Solution
+                                {`${rivalLabel}'s Solution`}
                             </div>
                             <pre className={jetbrainsMono.className} style={{ padding: 16, margin: 0, fontSize: 12.5, color: 'var(--cd-text-soft)', overflowX: 'auto', lineHeight: 1.6 }}>
                                 {duel.aiCode}
@@ -498,12 +600,12 @@ export default function ResultsPage() {
 
                 {activeTab === 'learn' && (
                     <div style={{ border: `1px solid ${BORDER}`, background: PANEL, padding: 24 }}>
-                        <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>Rival's approach</div>
+                        <div className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: TEXT_DIMMER, marginBottom: 12 }}>{`${rivalLabel}'s approach`}</div>
                         <p style={{ color: 'var(--cd-text-soft)', fontSize: 14, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{duel.aiApproach}</p>
                     </div>
                 )}
 
-                <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 12, marginTop: 24, fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>
+                <div className={jetbrainsMono.className} style={{ display: 'flex', gap: 12, marginTop: 24, fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', flexWrap: 'wrap' }}>
                     <Link
                         href="/problems"
                         className="cd-back"
@@ -515,7 +617,7 @@ export default function ResultsPage() {
                         ← Back to Problems
                     </Link>
                     <Link
-                        href={`/duel/${duel.problemId?._id}`}
+                        href={`/duel/${duel.problemId?._id}${duel.result === 'loss' ? '?revenge=1' : ''}`}
                         className="cd-rematch"
                         style={{
                             flex: 1, padding: '13px', border: 'none', background: BLUE,
@@ -523,8 +625,19 @@ export default function ResultsPage() {
                             clipPath: 'polygon(0 0,100% 0,100% 68%,92% 100%,0 100%)'
                         }}
                     >
-                        Rematch
+                        {duel.result === 'loss' ? 'Revenge Rematch' : 'Rematch'}
                     </Link>
+                    <button
+                        onClick={() => shareResultCard(duel, rivalLabel)}
+                        className={`${jetbrainsMono.className} cd-share`}
+                        style={{
+                            flex: 1, padding: '13px', border: `1px solid ${BORDER}`, cursor: 'pointer',
+                            background: 'transparent', color: TEXT_DIM, textAlign: 'center',
+                            fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase'
+                        }}
+                    >
+                        Share result ↓
+                    </button>
                 </div>
             </div>
         </div>

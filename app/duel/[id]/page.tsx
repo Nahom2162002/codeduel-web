@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Chakra_Petch, JetBrains_Mono } from 'next/font/google';
@@ -10,7 +10,8 @@ import { defineMonacoThemes, MONACO_THEME_NAME } from '@/lib/monacoThemes';
 import posthog from 'posthog-js';
 import { AI_PACES, AI_PACE_ELO_MULTIPLIER, DEFAULT_AI_PACE, type AiPace } from '../../../lib/aiPaceHandicap';
 import { pickRivalTaunt } from '../../../lib/rivalTaunts';
-import { formatHeadToHead } from '../../../lib/rivalryTitles';
+import { formatHeadToHead, getRivalConfidence } from '../../../lib/rivalryTitles';
+import { playSubmitSound } from '../../../lib/sounds';
 
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), { ssr: false });
 
@@ -61,6 +62,8 @@ interface ProblemSummary {
 }
 
 interface Me {
+    rivalName: string | null;
+    recentResults: ('win' | 'loss' | 'draw')[];
     stats: { wins: number; losses: number; draws: number };
 }
 
@@ -258,10 +261,14 @@ function DuelIcon({ size = 24 }: { size?: number }) {
 export default function DuelPage() {
     const { id } = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const isRevenge = searchParams.get('revenge') === '1';
     const { theme } = useTheme();
     const [problem, setProblem] = useState<Problem | null>(null);
     const [problemList, setProblemList] = useState<ProblemSummary[]>([]);
     const [me, setMe] = useState<Me | null>(null);
+    const rivalLabel = me?.rivalName || 'Rival';
+    const rivalConfidence = getRivalConfidence(me?.recentResults || []);
     const [menuOpen, setMenuOpen] = useState(false);
     const [language, setLanguage] = useState('python');
     const [pace, setPace] = useState<AiPace>(DEFAULT_AI_PACE);
@@ -556,6 +563,7 @@ export default function DuelPage() {
         setTimerActive(false);
         setSubmitting(true);
         setError('');
+        playSubmitSound();
 
         const token = localStorage.getItem('token');
         const userTime = timerActive ? Math.floor((Date.now() - startTimeRef.current) / 1000) : timer;
@@ -759,7 +767,7 @@ export default function DuelPage() {
                             clipPath: 'polygon(0 0,100% 0,100% 62%,88% 100%,0 100%)'
                         }}
                     >
-                        {submitting ? 'Dueling your rival...' : 'Submit ▸'}
+                        {submitting ? `Dueling ${rivalLabel}...` : 'Submit ▸'}
                     </button>
                 </div>
             </nav>
@@ -824,7 +832,7 @@ export default function DuelPage() {
                             padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12
                         }}>
                             <div style={{ fontSize: 13.5, color: 'var(--cd-text-soft)' }}>
-                                Your rival is coding<span className={jetbrainsMono.className}>{'.'.repeat(aiDots)}</span>
+                                {rivalLabel} is coding<span className={jetbrainsMono.className}>{'.'.repeat(aiDots)}</span>
                             </div>
                         </div>
                     )}
@@ -909,11 +917,16 @@ export default function DuelPage() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <DuelIcon size={15} />
-                                <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Rival</span>
+                                <span className={jetbrainsMono.className} style={{ fontSize: 12.5, color: 'var(--cd-text-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>{rivalLabel}</span>
+                                {isRevenge && (
+                                    <span className={jetbrainsMono.className} style={{ fontSize: 8.5, letterSpacing: '.1em', textTransform: 'uppercase', padding: '2px 6px', background: ORANGE_BG, color: ORANGE }}>
+                                        Revenge match
+                                    </span>
+                                )}
                             </div>
                             {me && (
                                 <span className={jetbrainsMono.className} style={{ fontSize: 9.5, color: TEXT_DIMMER, paddingLeft: 23 }}>
-                                    {formatHeadToHead(me.stats.wins, me.stats.losses, me.stats.draws)}
+                                    {formatHeadToHead(me.stats.wins, me.stats.losses, me.stats.draws, rivalLabel)}
                                 </span>
                             )}
                         </div>
@@ -931,10 +944,22 @@ export default function DuelPage() {
                         </span>
                     </div>
 
+                    {me && (
+                        <div style={{ padding: '8px 20px 10px', borderBottom: `1px solid ${BORDER}`, display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
+                            <div className={jetbrainsMono.className} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, letterSpacing: '.08em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
+                                <span>{`${rivalLabel}'s confidence`}</span>
+                                <span>{rivalConfidence}%</span>
+                            </div>
+                            <div style={{ height: 4, background: BORDER, overflow: 'hidden' }}>
+                                <div style={{ width: `${rivalConfidence}%`, height: '100%', background: ORANGE, transition: 'width .3s ease' }} />
+                            </div>
+                        </div>
+                    )}
+
                     {!timerActive && (
                         <div style={{ padding: '12px 20px', borderBottom: `1px solid ${BORDER}`, display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
                             <span className={jetbrainsMono.className} style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: TEXT_DIMMER }}>
-                                Rival's pace
+                                {`${rivalLabel}'s pace`}
                             </span>
                             <div style={{ display: 'flex', gap: 6 }}>
                                 {AI_PACES.map(p => (
@@ -960,7 +985,7 @@ export default function DuelPage() {
                             </span>
                             {problem && (
                                 <span className={jetbrainsMono.className} style={{ fontSize: 10.5, fontStyle: 'italic', color: 'var(--cd-text-soft)', lineHeight: 1.6 }}>
-                                    &ldquo;{pickRivalTaunt(problem.difficulty, problem._id + pace)}&rdquo;
+                                    &ldquo;{pickRivalTaunt(problem.difficulty, problem._id + pace, isRevenge)}&rdquo;
                                 </span>
                             )}
                         </div>
